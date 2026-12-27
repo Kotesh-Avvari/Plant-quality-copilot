@@ -69,6 +69,10 @@ canvas{width:100%!important;max-width:100%;display:block}
 :focus-visible{outline:3px solid #84adff;outline-offset:2px;border-radius:6px}
 .skip{position:absolute;left:-9999px;top:0;background:#fff;color:#14243d;padding:12px 16px;z-index:99;font-weight:750}.skip:focus{left:12px;top:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.roleBadge{background:#fff3cd;color:#7a4a00;padding:6px 10px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap}
+.userRow{display:grid;grid-template-columns:1.4fr 1.6fr .8fr auto;gap:10px;align-items:center;border:1px solid #e2e9f2;border-radius:12px;padding:12px;margin:10px 0}
+.formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;align-items:end}
+@media(max-width:700px){.userRow{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.andon{grid-template-columns:1fr 1fr}.andon div{padding:11px 12px;font-size:14px}.btn{padding:11px 13px}.chip{padding:8px 10px;font-size:14px}h1{font-size:25px}.sub{font-size:15px}}
 </style></head><body><a class="skip" href="#overview">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
@@ -77,13 +81,13 @@ canvas{width:100%!important;max-width:100%;display:block}
 <p class="muted">For line owners, quality engineers and shift leads. This rehearsal uses sample data only — no plant system is connected.</p>
 <div class="tabs"><button id="tabPass" class="on" onclick="authTab('pass')">Password</button><button id="tabOtp" onclick="authTab('otp')">Email OTP</button></div>
 <div id="passForm">
-<label for="uid">Email or mobile number</label><input id="uid" value="kotesh.avvari@plant.example" autocomplete="username">
+<label for="uid">Email or mobile number</label><input id="uid" value="avvari.kotesh@ranegroup.com" autocomplete="username">
 <label for="pwd">Password</label><input id="pwd" type="password" value="demo" autocomplete="current-password">
-<div class="row" style="margin-top:12px"><span class="small muted">Demo login — any password works.</span><span class="spacer"></span><a href="#" onclick="forgot(event)">Forgot password?</a></div>
+<div class="row" style="margin-top:12px"><span class="small muted">Demo auth only — role is picked from the email below. Admin: avvari.kotesh@ranegroup.com. Any password works in this rehearsal; real login needs a backend (see README).</span><span class="spacer"></span><a href="#" onclick="forgot(event)">Forgot password?</a></div>
 <button class="btn" style="width:100%;margin-top:20px" onclick="signIn()">Sign in →</button>
 </div>
 <div id="otpForm" class="hidden">
-<label for="otpEmail">Work email</label><input id="otpEmail" value="kotesh.avvari@plant.example">
+<label for="otpEmail">Work email</label><input id="otpEmail" value="avvari.kotesh@ranegroup.com">
 <button class="btn ghost" style="width:100%;margin-top:14px" onclick="sendOtp()">Send one-time code</button>
 <p id="otpNote" class="small muted"></p>
 <label>Enter the 6-digit code</label><div class="otp" id="otpBoxes"></div>
@@ -91,7 +95,7 @@ canvas{width:100%!important;max-width:100%;display:block}
 </div>
 <div id="forgotForm" class="hidden">
 <h2>Reset your password</h2><p class="muted">Enter your work email. We will send a reset link and a one-time code.</p>
-<label>Work email</label><input id="resetEmail" value="kotesh.avvari@plant.example">
+<label>Work email</label><input id="resetEmail" value="avvari.kotesh@ranegroup.com">
 <button class="btn" style="width:100%;margin-top:16px" onclick="resetSent()">Send reset link</button>
 <p id="resetNote" class="small muted"></p><a href="#" onclick="backLogin(event)">← Back to sign in</a>
 </div>
@@ -100,14 +104,14 @@ canvas{width:100%!important;max-width:100%;display:block}
 
 <div id="app" class="hidden">
 <header><div class="wrap top"><div class="brand"><span class="mark">◆</span> Plant Quality Copilot</div>
-<nav><a class="on" href="#overview">Overview</a><a href="#lines">Lines</a><a href="#incidents">Incidents<span class="badge">3</span></a><a href="#copilot">Copilot</a><a href="#manual">Setup</a></nav>
-<span class="demo">● Rehearsal · sample data</span><span class="avatar">KA</span>
+<nav><a class="on" href="#overview">Overview</a><a href="#lines">Lines</a><a href="#incidents">Incidents<span class="badge">3</span></a><a href="#copilot">Copilot</a><a href="#manual">Setup</a><a href="#admin" class="adminOnly">Admin</a></nav>
+<span class="demo">● Rehearsal · sample data</span><span class="roleBadge" id="roleBadge">admin</span><span class="avatar" id="avatar">KA</span>
 <button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
 <main class="wrap" id="overview">
 <h1>Quality overview</h1>
 <div class="row" style="margin-bottom:14px"><span class="pill red">● FS1 needs attention</span><span class="pill green">3 lines in control</span><span class="pill">Shift B · sample data</span><span class="small muted" id="updated">Updated just now</span></div>
 <p class="sub">Quality overview for the last 180 days — 12,960 inspection records across SPR4.1, SPR8, FS1 and ESA4.0. FS1 needs attention first: scratch rejects have crossed the 2% critical limit.</p>
-<section class="andon" aria-label="Line status"><div style="background:#067647">SPR4.1 · Running<span>1.18% rejects · in control</span></div><div style="background:#067647">SPR8 · Running<span>1.03% rejects · in control</span></div><div style="background:#b42318">FS1 · Attention<span>2.81% rejects · above 2% limit</span></div><div style="background:#067647">ESA4.0 · Running<span>0.69% rejects · in control</span></div></section>
+<section class="andon" id="andon" aria-label="Line status"><div style="background:#067647">SPR4.1 · Running<span>1.18% rejects · in control</span></div><div style="background:#067647">SPR8 · Running<span>1.03% rejects · in control</span></div><div style="background:#b42318">FS1 · Attention<span>2.81% rejects · above 2% limit</span></div><div style="background:#067647">ESA4.0 · Running<span>0.69% rejects · in control</span></div></section>
 <section class="grid kpis" id="kpis"></section>
 
 <section class="grid two" style="margin-top:18px">
@@ -125,7 +129,12 @@ canvas{width:100%!important;max-width:100%;display:block}
 
 <section id="lines" style="margin-top:34px"><h1 style="font-size:27px">Lines</h1>
 <p class="sub">Live view by line. Each chart updates as new inspection windows arrive; the layout below it shows where the checkpoint sits.</p>
-<div class="grid lines" id="lineCards"></div></section>
+<div class="grid lines" id="lineCards"></div>
+<article class="card editOnly" style="margin-top:18px"><h2>Add a new line</h2><p class="muted">Edit and admin users can add a line. It gets its own live chart, layout and status tile, and is saved in this browser.</p>
+<div class="formGrid"><div><label for="newLineName">Line name</label><input id="newLineName" placeholder="e.g. FS2"></div>
+<div><label for="newLineStations">Stations (comma separated)</label><input id="newLineStations" placeholder="OP10 Load, OP20 Fit, OP30 Check, OP40 Pack"></div>
+<div><label for="newLineChk">Checkpoint station</label><input id="newLineChk" placeholder="e.g. OP30"></div>
+<button class="btn" onclick="addLine()">Add line</button></div><p id="lineNote" class="small muted"></p></article></section>
 
 <section class="grid two" style="margin-top:18px">
 <article class="card"><h2>Checkpoint monitor · OP12 torque</h2>
@@ -157,7 +166,7 @@ canvas{width:100%!important;max-width:100%;display:block}
 <label for="mailTo">To</label><input id="mailTo" value="avvari.kotesh@ranegroup.com">
 <label for="mailSubject">Subject</label><input id="mailSubject">
 <label for="mailBody">Message</label><textarea id="mailBody" rows="11"></textarea>
-<div class="row" style="margin-top:14px"><button class="btn red" onclick="sendMail()">✉ Trigger escalation email</button><span class="small muted">Rehearsal routing: alerts go to avvari.kotesh@ranegroup.com. This button simulates the send; the live alert was emailed separately.</span></div>
+<div class="row" style="margin-top:14px"><button class="btn red editOnly" onclick="sendMail()">✉ Trigger escalation email</button><span class="small muted">Rehearsal routing: alerts go to avvari.kotesh@ranegroup.com. This button simulates the send; the live alert was emailed separately.</span></div>
 <p id="mailNote" class="small muted"></p></article>
 </section>
 
@@ -170,13 +179,21 @@ canvas{width:100%!important;max-width:100%;display:block}
 <div class="node"><b>ESA4.0 owner</b><span>Demo route: avvari.kotesh@ranegroup.com</span></div>
 <div class="node"><b>Shift quality lead</b><span>Copied on every case above the limit</span></div>
 </div>
-<div class="row" style="margin-top:16px"><button class="btn" onclick="ack()">Acknowledge INC-001</button><span id="ackNote" class="small muted">Not acknowledged yet — escalation timer running.</span></div>
+<div class="row" style="margin-top:16px"><button class="btn editOnly" onclick="ack()">Acknowledge INC-001</button><span id="ackNote" class="small muted">Not acknowledged yet — escalation timer running.</span></div>
 <h3 style="margin-top:22px">Containment checklist — INC-001</h3>
 <label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> Hold stock since the last good check and record the hold reference</label>
 <label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> Inspect fixture padding and conveyor guides at OP12</label>
 <label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> Clean contact surfaces and check the last tooling change</label>
 <label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> First-piece check passed before restart</label>
 <p id="checkNote" class="small muted">0 of 4 done. The case cannot close until all four are recorded.</p></section>
+<section class="card adminOnly" id="admin" style="margin-top:18px"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">People and access</h2>
+<p class="muted">Add people and choose what they can do. <b>View</b> is read-only. <b>Edit</b> can add checkpoints and new lines. <b>Admin</b> can also manage people, including making someone else an admin. This rehearsal stores the list in this browser only (demo auth) — real accounts need the backend in the README.</p>
+<div class="formGrid"><div><label for="newUserName">Name</label><input id="newUserName" placeholder="Full name"></div>
+<div><label for="newUserEmail">Work email</label><input id="newUserEmail" placeholder="name@ranegroup.com"></div>
+<div><label for="newUserRole">Access</label><select id="newUserRole"><option value="view">View — read-only</option><option value="edit">Edit — lines & checkpoints</option><option value="admin">Admin — full access</option></select></div>
+<button class="btn" onclick="addUser()">Add person</button></div>
+<div id="userList"></div>
+<div class="row"><button class="btn ghost" onclick="resetDemo()">Reset demo data</button><span class="small muted">Clears added people, lines and checkpoints from this browser.</span></div></section>
 <section class="card" id="manual" style="margin-top:18px"><h2>How this runs in the plant</h2>
 <p class="muted">The PLC keeps counting every part — OK or not OK. A read-only OPC UA reader on an approved plant PC passes those counts to IQMRS. When a window turns abnormal, IQMRS opens a case, routes it to the line owner and escalates if nobody acknowledges it. The Copilot sits beside it: it reads the same records and the SOPs, and drafts the first response for a person to approve.</p>
 <div class="arch">
@@ -203,16 +220,61 @@ function backLogin(e){e.preventDefault();authTab('pass')}
 function resetSent(){$('resetNote').textContent='Reset link sent to '+$('resetEmail').value+' (simulation). The link expires in 30 minutes.';toast('Password reset link sent (simulation)')}
 function sendOtp(){otpCode=String(Math.floor(100000+Math.random()*900000));$('otpNote').innerHTML='Code sent to '+$('otpEmail').value+' (simulation). For this rehearsal the code is <b>'+otpCode+'</b>.';toast('One-time code sent (simulation)')}
 function verifyOtp(){const v=[0,1,2,3,4,5].map(i=>$('otp'+i).value).join('');if(!otpCode){toast('Send the code first');return}if(v!==otpCode){toast('That code does not match. Check and try again.');return}signIn()}
-function signIn(){$('login').classList.add('hidden');$('app').classList.remove('hidden');init();toast('Signed in as Kotesh Avvari · Senior Engineer, Quality')}
-function signOut(){$('app').classList.add('hidden');$('login').classList.remove('hidden')}
+const ADMIN_EMAIL='avvari.kotesh@ranegroup.com';
+let USERS=JSON.parse(localStorage.getItem('pqc_users')||'null')||[{name:'Kotesh Avvari',email:ADMIN_EMAIL,role:'admin'}];
+let CURRENT=USERS[0];
+function saveUsers(){localStorage.setItem('pqc_users',JSON.stringify(USERS))}
+function roleOf(email){email=(email||'').trim().toLowerCase();return USERS.find(u=>u.email.toLowerCase()===email)||{name:email.split('@')[0]||'Guest',email,role:'view',guest:1}}
+function canEdit(){return CURRENT.role==='edit'||CURRENT.role==='admin'}
+function applyRole(){document.querySelectorAll('.adminOnly').forEach(e=>e.classList.toggle('hidden',CURRENT.role!=='admin'));
+document.querySelectorAll('.editOnly').forEach(e=>e.classList.toggle('hidden',!canEdit()));
+document.querySelectorAll('input[type=checkbox]').forEach(e=>e.disabled=!canEdit());
+$('roleBadge').textContent=CURRENT.role+(CURRENT.guest?' (not on list)':'');
+$('avatar').textContent=(CURRENT.name||'U').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+if(CURRENT.role==='admin')buildUsers()}
+function buildUsers(){$('userList').innerHTML=USERS.map((u,i)=>`<div class="userRow"><b>${u.name}</b><span class="muted small">${u.email}</span>
+<select aria-label="Access for ${u.email}" onchange="setRole(${i},this.value)">${['view','edit','admin'].map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select>
+<button class="btn ghost" onclick="removeUser(${i})">Remove</button></div>`).join('')}
+function addUser(){const name=$('newUserName').value.trim(),email=$('newUserEmail').value.trim().toLowerCase(),role=$('newUserRole').value;
+if(!name||!email.includes('@')){toast('Enter a name and a valid work email');return}
+if(USERS.some(u=>u.email.toLowerCase()===email)){toast('That email is already on the list');return}
+USERS.push({name,email,role});saveUsers();buildUsers();$('newUserName').value='';$('newUserEmail').value='';toast(name+' added with '+role+' access')}
+function setRole(i,role){if(USERS[i].email===ADMIN_EMAIL&&role!=='admin'){toast('The main admin stays admin');buildUsers();return}
+if(USERS[i].role==='admin'&&role!=='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');buildUsers();return}
+USERS[i].role=role;saveUsers();if(USERS[i].email===CURRENT.email){CURRENT=USERS[i];applyRole()}toast(USERS[i].name+' is now '+role)}
+function removeUser(i){if(USERS[i].email===ADMIN_EMAIL){toast('The main admin cannot be removed');return}
+if(USERS[i].role==='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');return}
+const n=USERS[i].name;USERS.splice(i,1);saveUsers();buildUsers();toast(n+' removed')}
+function resetDemo(){localStorage.removeItem('pqc_users');localStorage.removeItem('pqc_lines');toast('Demo data cleared — sign in again to reload');setTimeout(()=>location.reload(),900)}
+function signIn(){const email=($('passForm').classList.contains('hidden')?$('otpEmail').value:$('uid').value);
+CURRENT=roleOf(email);localStorage.setItem('pqc_session',CURRENT.email);
+$('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();
+toast('Signed in as '+CURRENT.name+' · '+CURRENT.role+' access'+(CURRENT.guest?' · email not on the admin list, so view-only':''))}
+function signOut(){localStorage.removeItem('pqc_session');$('app').classList.add('hidden');$('login').classList.remove('hidden')}
 /* ---------- data ---------- */
-const LINES=[
+let LINES=[
 {name:'SPR4.1',color:'#2865fa',fpy:96.8,rate:1.18,avg:1.24,ops:['OP10 Load','OP20 Press','OP30 Weld','OP40 Check','OP50 Pack'],chk:3},
 {name:'SPR8',color:'#12b76a',fpy:97.6,rate:1.03,avg:1.08,ops:['OP10 Load','OP20 Rivet','OP30 Torque','OP40 Check','OP50 Pack'],chk:3},
 {name:'FS1',color:'#d92d20',fpy:93.9,rate:2.81,avg:1.62,ops:['OP10 Load','OP12 Torque','OP20 Fit','OP30 Check','OP40 Pack'],chk:1,bad:1},
 {name:'ESA4.0',color:'#7a5af8',fpy:98.2,rate:0.69,avg:0.74,ops:['OP10 Load','OP20 Crimp','OP30 Test','OP40 Check','OP50 Pack'],chk:3}];
 function series(seed,n,base,drift){let s=seed,out=[];for(let i=0;i<n;i++){s=(s*1103515245+12345)%2147483648;const r=s/2147483648;out.push(Math.max(.25,base+(r-.5)*.34+(drift&&i>n-28?(i-(n-28))*.062:0)))}return out}
+LINES.forEach(l=>l.checkpoints=[l.chk]);
+try{(JSON.parse(localStorage.getItem('pqc_lines')||'[]')).forEach(l=>{if(!LINES.some(x=>x.name===l.name))LINES.push(l)})}catch(e){}
 LINES.forEach((l,i)=>l.data=series(1234+i*777,180,l.avg,l.bad));
+function saveLines(){localStorage.setItem('pqc_lines',JSON.stringify(LINES.map(({data,...rest})=>rest)))}
+function addLine(){if(!canEdit()){toast('View access is read-only');return}
+const name=$('newLineName').value.trim(),ops=$('newLineStations').value.split(',').map(x=>x.trim()).filter(Boolean);
+if(!name||ops.length<2){toast('Give the line a name and at least two stations');return}
+if(LINES.some(l=>l.name.toLowerCase()===name.toLowerCase())){toast('A line with that name already exists');return}
+const chkName=$('newLineChk').value.trim().toUpperCase();let chk=ops.findIndex(o=>o.toUpperCase().startsWith(chkName));if(chk<0)chk=ops.length-2;
+const colors=['#0e9384','#dc6803','#6941c6','#175cd3'];
+LINES.push({name,color:colors[LINES.length%4],fpy:97.4,rate:0.92,avg:0.98,ops,chk,checkpoints:[chk],data:series(9000+LINES.length*131,180,0.98,0)});
+saveLines();buildLines();drawTrend();buildAndon();applyRole();
+$('lineNote').textContent=name+' added with '+ops.length+' stations. Checkpoint: '+ops[chk]+'. Saved in this browser.';
+toast(name+' is now being tracked')}
+function addCheckpoint(i){if(!canEdit()){toast('View access is read-only');return}
+const inp=$('chkInput'+i),v=inp.value.trim();if(!v){toast('Type the checkpoint, e.g. OP25 Vision check');return}
+const l=LINES[i];l.ops.push(v);l.checkpoints.push(l.ops.length-1);saveLines();buildLines();applyRole();toast('Checkpoint added on '+l.name+': '+v)}
 const INCIDENTS=[
 {id:'INC-001',title:'FS1 scratch spike',sev:'High',cls:'red',meta:'FS1 · OP12 · scratch 0.65% → 2.81%',
  intro:'Top event: scratch rejects on FS1 crossed the 2% critical limit. Each branch below is a possible cause that still has to be checked against evidence.',
@@ -254,9 +316,11 @@ function buildLines(){$('lineCards').innerHTML=LINES.map((l,i)=>`<article class=
 <canvas data-line="${i}" height="190" role="img" aria-label="${l.name} rejection chart"></canvas>
 <p class="small muted">Weekly bars with the daily rejection rate over them. Dashed line: 2% critical limit. <span id="live${i}"></span></p>
 <div class="bar"><i style="width:${l.fpy}%"></i></div>
-<div class="layout"><h3>${l.name} line layout</h3><div class="flow">${l.ops.map((op,k)=>`${k?'<span class="arr">→</span>':''}<div class="op ${l.bad&&k===l.chk?'bad':k===l.chk?'chk':''}">${op.split(' ')[0]}<span>${op.split(' ').slice(1).join(' ')}${k===l.chk?' · checkpoint':''}</span></div>`).join('')}</div>
-<p class="small muted" style="margin:8px 0 0">${l.bad?'The rise was first seen at OP12. Start the checks there.':'Checkpoint is reporting normally.'}</p></div></article>`).join('');
+<div class="layout"><h3>${l.name} line layout</h3><div class="flow">${l.ops.map((op,k)=>`${k?'<span class="arr">→</span>':''}<div class="op ${l.bad&&k===l.chk?'bad':(l.checkpoints||[l.chk]).includes(k)?'chk':''}">${op.split(' ')[0]}<span>${op.split(' ').slice(1).join(' ')}${(l.checkpoints||[l.chk]).includes(k)?' · checkpoint':''}</span></div>`).join('')}</div>
+<p class="small muted" style="margin:8px 0 0">${l.bad?'The rise was first seen at OP12. Start the checks there.':'Checkpoint is reporting normally.'} Checkpoints: ${(l.checkpoints||[l.chk]).map(k=>l.ops[k]).join(', ')}.</p>
+<div class="row editOnly" style="margin-top:10px"><input id="chkInput${i}" style="flex:1;min-width:180px" placeholder="New checkpoint, e.g. OP25 Vision check"><button class="btn ghost" onclick="addCheckpoint(${i})">Add checkpoint</button></div></div></article>`).join('');
 LINES.forEach(drawLine)}
+function buildAndon(){const a=$('andon');if(a)a.innerHTML=LINES.map(l=>`<div style="background:${l.rate>2?'#b42318':'#067647'}">${l.name} · ${l.rate>2?'Attention':'Running'}<span>${l.rate}% rejects · ${l.rate>2?'above 2% limit':'in control'}</span></div>`).join('')}
 function treeSvg(node){const W=760;function leaves(n){return n.c?n.c.reduce((a,c)=>a+leaves(c),0):1}
 function layout(n,x,y,dx){n.x=x;n.y=y;if(n.c){let cx=x-dx*(leaves(n)-1)/2;n.c.forEach(c=>{const w=dx*leaves(c);layout(c,cx+w/2,y+92,dx);cx+=w})}}
 layout(node,W/2,34,150);let edges='',boxes='';
@@ -312,7 +376,7 @@ let tick=0;
 function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
 const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});drawTrend()}
 let started=false;
-function init(){if(started)return;started=true;buildKpis();buildLines();drawTrend();drawPareto();drawTorque();selectIncident(0);
+function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();selectIncident(0);
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
 setInterval(()=>{if(!document.hidden)liveTick()},6000)}
