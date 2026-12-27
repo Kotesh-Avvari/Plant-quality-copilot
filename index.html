@@ -73,6 +73,10 @@ canvas{width:100%!important;max-width:100%;display:block}
 .userRow{display:grid;grid-template-columns:1.4fr 1.6fr .8fr auto;gap:10px;align-items:center;border:1px solid #e2e9f2;border-radius:12px;padding:12px;margin:10px 0}
 .formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;align-items:end}
 @media(max-width:700px){.userRow{grid-template-columns:1fr 1fr}}
+.card{transition:box-shadow .2s}.card:hover{box-shadow:0 16px 40px #0a1d3914}
+.chkChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chkChips span{background:#ecfdf3;border:1px solid #a6f4c5;color:#05603a;border-radius:99px;padding:4px 9px;font-size:12px;font-weight:700}
+.roleHelp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin:14px 0}.roleHelp div{border:1px solid #e2e9f2;border-radius:14px;padding:14px;background:#f7faff}
+@media print{header,.login,.toast,.editOnly,.adminOnly{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
 @media(max-width:420px){.andon{grid-template-columns:1fr 1fr}.andon div{padding:11px 12px;font-size:14px}.btn{padding:11px 13px}.chip{padding:8px 10px;font-size:14px}h1{font-size:25px}.sub{font-size:15px}}
 </style></head><body><a class="skip" href="#overview">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
@@ -110,7 +114,7 @@ canvas{width:100%!important;max-width:100%;display:block}
 <main class="wrap" id="overview">
 <h1>Quality overview</h1>
 <div class="row" style="margin-bottom:14px"><span class="pill red">● FS1 needs attention</span><span class="pill green">3 lines in control</span><span class="pill">Shift B · sample data</span><span class="small muted" id="updated">Updated just now</span></div>
-<p class="sub">Quality overview for the last 180 days — 12,960 inspection records across SPR4.1, SPR8, FS1 and ESA4.0. FS1 needs attention first: scratch rejects have crossed the 2% critical limit.</p>
+<p class="small muted" id="whoami"></p><p class="sub">Quality overview for the last 180 days — 12,960 inspection records across SPR4.1, SPR8, FS1 and ESA4.0. FS1 needs attention first: scratch rejects have crossed the 2% critical limit.</p>
 <section class="andon" id="andon" aria-label="Line status"><div style="background:#067647">SPR4.1 · Running<span>1.18% rejects · in control</span></div><div style="background:#067647">SPR8 · Running<span>1.03% rejects · in control</span></div><div style="background:#b42318">FS1 · Attention<span>2.81% rejects · above 2% limit</span></div><div style="background:#067647">ESA4.0 · Running<span>0.69% rejects · in control</span></div></section>
 <section class="grid kpis" id="kpis"></section>
 
@@ -192,7 +196,7 @@ canvas{width:100%!important;max-width:100%;display:block}
 <div><label for="newUserEmail">Work email</label><input id="newUserEmail" placeholder="name@ranegroup.com"></div>
 <div><label for="newUserRole">Access</label><select id="newUserRole"><option value="view">View — read-only</option><option value="edit">Edit — lines & checkpoints</option><option value="admin">Admin — full access</option></select></div>
 <button class="btn" onclick="addUser()">Add person</button></div>
-<div id="userList"></div>
+<div class="roleHelp"><div><b>👁 View</b><p class="small muted">Sees overview, charts, incidents and Copilot. Edit controls are hidden.</p></div><div><b>✏️ Edit</b><p class="small muted">Everything in View, plus add checkpoints, add new lines, acknowledge and record containment.</p></div><div><b>🛡 Admin</b><p class="small muted">Everything in Edit, plus add/remove people and change anyone's access, including making another admin.</p></div></div><div id="userList"></div>
 <div class="row"><button class="btn ghost" onclick="resetDemo()">Reset demo data</button><span class="small muted">Clears added people, lines and checkpoints from this browser.</span></div></section>
 <section class="card" id="manual" style="margin-top:18px"><h2>How this runs in the plant</h2>
 <p class="muted">The PLC keeps counting every part — OK or not OK. A read-only OPC UA reader on an approved plant PC passes those counts to IQMRS. When a window turns abnormal, IQMRS opens a case, routes it to the line owner and escalates if nobody acknowledges it. The Copilot sits beside it: it reads the same records and the SOPs, and drafts the first response for a person to approve.</p>
@@ -230,6 +234,7 @@ function applyRole(){document.querySelectorAll('.adminOnly').forEach(e=>e.classL
 document.querySelectorAll('.editOnly').forEach(e=>e.classList.toggle('hidden',!canEdit()));
 document.querySelectorAll('input[type=checkbox]').forEach(e=>e.disabled=!canEdit());
 $('roleBadge').textContent=CURRENT.role+(CURRENT.guest?' (not on list)':'');
+$('whoami').textContent='Signed in as '+CURRENT.name+' ('+CURRENT.email+') · '+CURRENT.role+' access'+(CURRENT.role==='view'?' — read-only':'');
 $('avatar').textContent=(CURRENT.name||'U').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
 if(CURRENT.role==='admin')buildUsers()}
 function buildUsers(){$('userList').innerHTML=USERS.map((u,i)=>`<div class="userRow"><b>${u.name}</b><span class="muted small">${u.email}</span>
@@ -317,7 +322,7 @@ function buildLines(){$('lineCards').innerHTML=LINES.map((l,i)=>`<article class=
 <p class="small muted">Weekly bars with the daily rejection rate over them. Dashed line: 2% critical limit. <span id="live${i}"></span></p>
 <div class="bar"><i style="width:${l.fpy}%"></i></div>
 <div class="layout"><h3>${l.name} line layout</h3><div class="flow">${l.ops.map((op,k)=>`${k?'<span class="arr">→</span>':''}<div class="op ${l.bad&&k===l.chk?'bad':(l.checkpoints||[l.chk]).includes(k)?'chk':''}">${op.split(' ')[0]}<span>${op.split(' ').slice(1).join(' ')}${(l.checkpoints||[l.chk]).includes(k)?' · checkpoint':''}</span></div>`).join('')}</div>
-<p class="small muted" style="margin:8px 0 0">${l.bad?'The rise was first seen at OP12. Start the checks there.':'Checkpoint is reporting normally.'} Checkpoints: ${(l.checkpoints||[l.chk]).map(k=>l.ops[k]).join(', ')}.</p>
+<p class="small muted" style="margin:8px 0 0">${l.bad?'The rise was first seen at OP12. Start the checks there.':'Checkpoint is reporting normally.'} </p><div class="chkChips">${(l.checkpoints||[l.chk]).map(k=>`<span>✓ ${l.ops[k]}</span>`).join('')}</div>
 <div class="row editOnly" style="margin-top:10px"><input id="chkInput${i}" style="flex:1;min-width:180px" placeholder="New checkpoint, e.g. OP25 Vision check"><button class="btn ghost" onclick="addCheckpoint(${i})">Add checkpoint</button></div></div></article>`).join('');
 LINES.forEach(drawLine)}
 function buildAndon(){const a=$('andon');if(a)a.innerHTML=LINES.map(l=>`<div style="background:${l.rate>2?'#b42318':'#067647'}">${l.name} · ${l.rate>2?'Attention':'Running'}<span>${l.rate}% rejects · ${l.rate>2?'above 2% limit':'in control'}</span></div>`).join('')}
