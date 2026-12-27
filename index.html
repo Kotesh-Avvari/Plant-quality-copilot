@@ -149,13 +149,29 @@ canvas{width:100%!important;max-width:100%;display:block}
 <div class="chips" id="chips"></div><div class="chat" id="chat"></div>
 <div class="row" style="margin-top:14px"><input id="q" style="flex:1;min-width:220px" placeholder="e.g. What should we check when torque fails?" onkeydown="if(event.key==='Enter')ask()"><button class="btn" onclick="ask()">Ask →</button></div></article>
 <article class="card"><h2>Escalation email</h2><p class="muted">Drafted from the incident, the failure tree and the SOP. A person reviews and sends it — nothing goes out on its own.</p>
-<label>To</label><input id="mailTo" value="shift.quality.lead@plant.example, fs1.line.owner@plant.example">
+<label>To</label><input id="mailTo" value="avvari.kotesh@ranegroup.com">
 <label>Subject</label><input id="mailSubject">
 <label>Message</label><textarea id="mailBody" rows="11"></textarea>
-<div class="row" style="margin-top:14px"><button class="btn red" onclick="sendMail()">✉ Trigger escalation email</button><span class="small muted">Simulation only. No mail has been sent.</span></div>
+<div class="row" style="margin-top:14px"><button class="btn red" onclick="sendMail()">✉ Trigger escalation email</button><span class="small muted">Rehearsal routing: alerts go to avvari.kotesh@ranegroup.com. This button simulates the send; the live alert was emailed separately.</span></div>
 <p id="mailNote" class="small muted"></p></article>
 </section>
 
+<section class="card" style="margin-top:18px"><h2>Who gets told, and when</h2>
+<p class="muted">When a line crosses its limit, the case goes to that line's owner first and the shift quality lead is copied. If nobody acknowledges it in 30 minutes, it escalates to the quality manager. For tomorrow's rehearsal every alert is routed to one inbox so nothing reaches the wrong person.</p>
+<div class="arch">
+<div class="node"><b>SPR4.1 owner</b><span>Demo route: avvari.kotesh@ranegroup.com</span></div>
+<div class="node"><b>SPR8 owner</b><span>Demo route: avvari.kotesh@ranegroup.com</span></div>
+<div class="node"><b>FS1 owner</b><span>Demo route: avvari.kotesh@ranegroup.com</span></div>
+<div class="node"><b>ESA4.0 owner</b><span>Demo route: avvari.kotesh@ranegroup.com</span></div>
+<div class="node"><b>Shift quality lead</b><span>Copied on every case above the limit</span></div>
+</div>
+<div class="row" style="margin-top:16px"><button class="btn" onclick="ack()">Acknowledge INC-001</button><span id="ackNote" class="small muted">Not acknowledged yet — escalation timer running.</span></div>
+<h3 style="margin-top:22px">Containment checklist — INC-001</h3>
+<label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> Hold stock since the last good check and record the hold reference</label>
+<label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> Inspect fixture padding and conveyor guides at OP12</label>
+<label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> Clean contact surfaces and check the last tooling change</label>
+<label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> First-piece check passed before restart</label>
+<p id="checkNote" class="small muted">0 of 4 done. The case cannot close until all four are recorded.</p></section>
 <section class="card" id="manual" style="margin-top:18px"><h2>How this runs in the plant</h2>
 <p class="muted">The PLC keeps counting every part — OK or not OK. A read-only OPC UA reader on an approved plant PC passes those counts to IQMRS. When a window turns abnormal, IQMRS opens a case, routes it to the line owner and escalates if nobody acknowledges it. The Copilot sits beside it: it reads the same records and the SOPs, and drafts the first response for a person to approve.</p>
 <div class="arch">
@@ -250,6 +266,8 @@ $('timeline').innerHTML=`<div><b>Detected</b><br><span class="muted">Abnormal wi
 <div><b>Quality review</b><br><span class="muted">Cause confirmed against evidence, then the lesson is saved for the next shift.</span></div>`;
 $('treeIntro').textContent=inc.intro;$('tree').innerHTML=treeSvg(JSON.parse(JSON.stringify(inc.tree)));$('treeText').textContent=inc.text;
 $('mailSubject').value=`[${inc.id}] ${inc.title} — containment requested`;$('mailBody').value=inc.mail;$('mailNote').textContent=''}
+function ack(){$('ackNote').textContent='Acknowledged by Kotesh Avvari · '+new Date().toLocaleTimeString()+' · escalation timer stopped.';toast('INC-001 acknowledged')}
+function checklist(){const boxes=document.querySelectorAll('input[type=checkbox]');const done=[...boxes].filter(b=>b.checked).length;$('checkNote').textContent=done+' of 4 done.'+(done===4?' Ready for quality review and closure.':' The case cannot close until all four are recorded.')}
 function sendMail(){$('mailNote').textContent='Escalation email simulated → '+$('mailTo').value+' · '+new Date().toLocaleTimeString()+' · No real email sent in this rehearsal.';
 $('timeline').innerHTML+=`<div><b>Escalation email triggered (simulated)</b><br><span class="muted">${$('mailSubject').value}</span></div>`;toast('Escalation email simulated — no real mail sent')}
 /* ---------- PLC ---------- */
@@ -280,6 +298,8 @@ else if(s.includes('scratch'))a=PRESETS[0][1];
 else if(s.includes('worst')||s.includes('which line'))a=PRESETS[2][1];
 else if(s.includes('contamin'))a='SOP-04: quarantine affected lots, check filter change dates and glove discipline, follow the wipe-down schedule, and re-inspect before release.';
 else if(s.includes('escalat'))a='SOP-05: escalate to the shift quality lead when the defect rate passes twice the baseline, any crack is found, or a customer-critical characteristic fails. Log it within one hour.';
+else if(s.includes('pareto')||s.includes('most defects'))a='Scratch (842) and torque failure (611) are the top two over 180 days. Together they are more than half of all rejects, so they get fixed first.';
+else if(s.includes('acknowledge')||s.includes('owner'))a='INC-001 is routed to the FS1 line owner with the shift quality lead copied. If it is not acknowledged in 30 minutes it escalates to the quality manager. In this rehearsal all alerts route to avvari.kotesh@ranegroup.com.';
 else if(s.includes('salary')||s.includes('policy'))a=PRESETS[3][1];
 setTimeout(()=>addMsg(a),350)}
 /* ---------- live tick + init ---------- */
