@@ -12,7 +12,7 @@ nav a.on{color:#fff}nav a.on:after{content:"";position:absolute;left:0;right:0;b
 .demo{margin-left:auto;background:#19385c;color:#b6d8ff;padding:8px 12px;border-radius:99px;font-size:12px;font-weight:650}
 .avatar{width:38px;height:38px;border-radius:50%;background:#d0e5ff;color:#144478;display:grid;place-items:center;font-weight:800}
 main{padding:30px 0 50px}h1{font-size:34px;letter-spacing:-.8px;margin:0 0 6px}.sub{color:#63748b;font-size:16px;margin:0 0 24px;line-height:1.55;max-width:900px}
-.grid{display:grid;gap:18px}.kpis{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.two{grid-template-columns:1.65fr 1fr}.lines{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.grid{display:grid;gap:18px}.kpis{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}.two{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}.lines{grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}
 @media(max-width:900px){.two{grid-template-columns:1fr}nav{display:none}}
 .card{background:#fff;border:1px solid #e2e9f2;border-radius:18px;padding:22px;box-shadow:0 10px 32px #0a1d390d}
 .card h2{font-size:19px;margin:0 0 6px;letter-spacing:-.3px}.muted{color:#63748b;line-height:1.55}.small{font-size:13px}
@@ -32,12 +32,38 @@ input,textarea,select{width:100%;padding:12px 13px;border:1px solid #cfdaea;bord
 .chat{display:flex;flex-direction:column;gap:12px;max-height:470px;overflow:auto;padding:4px}.msg{max-width:90%;padding:14px 16px;border-radius:16px;line-height:1.6;white-space:pre-wrap}.msg.me{align-self:flex-end;background:#2865fa;color:#fff}.msg.bot{background:#f2f6fc}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{border:1px solid #b9cdf0;background:#fff;color:#144478;border-radius:99px;padding:8px 12px;font-weight:650}
 .tree{overflow-x:auto;background:#fbfdff;border:1px solid #e2e9f2;border-radius:14px;padding:8px}
-.arch{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.node{background:#f7faff;border:1px solid #e2e9f2;border-radius:14px;padding:16px;text-align:center}.node b{display:block;margin:7px 0}.node span{color:#63748b;font-size:13px;line-height:1.45}
+.arch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}.node{background:#f7faff;border:1px solid #e2e9f2;border-radius:14px;padding:16px;text-align:center}.node b{display:block;margin:7px 0}.node span{color:#63748b;font-size:13px;line-height:1.45}
 .login{min-height:100vh;display:grid;place-items:center;background:radial-gradient(900px 500px at 20% 0,#1d4fc4,transparent),#0a1d39;padding:22px}
 .loginCard{background:#fff;width:min(480px,100%);border-radius:24px;padding:34px;box-shadow:0 30px 80px #0008}.loginCard h1{font-size:30px}.tabs{display:grid;grid-template-columns:1fr 1fr;background:#eef2f7;border-radius:12px;padding:4px;margin:20px 0}.tabs button{border:0;background:transparent;padding:10px;border-radius:9px;font-weight:750;color:#475467}.tabs button.on{background:#fff;color:#14243d;box-shadow:0 2px 10px #0001}
 .otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.otp input{text-align:center;font-size:20px;font-weight:800;padding:13px 0}
 .toast{position:fixed;right:20px;bottom:20px;background:#0a1d39;color:#fff;padding:15px 18px;border-radius:14px;box-shadow:0 16px 40px #0005;display:none;z-index:50;max-width:90vw}
 footer{color:#63748b;line-height:1.6;padding:26px 0}.hidden{display:none!important}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.spacer{flex:1}
+
+/* mobile responsiveness fix */
+html,body{overflow-x:hidden;max-width:100%}
+.wrap{width:min(calc(100% - 24px),1480px)}
+.grid>*,.card,.layout,.tree,.flow{min-width:0;max-width:100%}
+canvas{width:100%!important;max-width:100%;display:block}
+#trend,#pareto{height:280px}#torque{height:240px}canvas[data-line]{height:190px}
+.tree{overflow:hidden}.tree svg{width:100%;height:auto;display:block}
+.flow{flex-wrap:wrap;overflow:visible}.op{flex:1 1 54px;min-width:54px;overflow-wrap:anywhere}.arr{flex:none}
+.avatar{flex:none;aspect-ratio:1/1}.mark{flex:none;aspect-ratio:1/1}.demo{white-space:nowrap}
+.top{flex-wrap:wrap;height:auto;min-height:72px;padding:10px 0;gap:14px}
+.brand{min-width:0}.msg,.inc,.node{overflow-wrap:anywhere}input,textarea,select{min-width:0}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .wrap{width:calc(100% - 20px)}main{padding:20px 0 40px}h1{font-size:28px}
+ .top{gap:10px;min-height:60px}.brand{font-size:17px;gap:8px}.mark{width:32px;height:32px}
+ .demo{display:none}.avatar{width:34px;height:34px;font-size:12px}
+ header .btn{padding:8px 11px;font-size:14px;margin-left:auto}
+ .card{padding:16px;border-radius:14px}.grid{gap:14px}
+ #trend,#pareto{height:220px}#torque{height:210px}canvas[data-line]{height:170px}
+ .kpi{gap:12px}.ring{width:76px;height:76px}.ring svg{width:76px;height:76px}.big{font-size:26px}
+ .login{padding:14px}.loginCard{padding:24px 18px;border-radius:18px}.loginCard h1{font-size:25px}
+ .otp{gap:6px}.otp input{padding:11px 0;font-size:18px}
+ .metrics{gap:12px}.chat{max-height:400px}.msg{max-width:96%}
+ .op{flex-basis:48px;min-width:48px;font-size:10.5px}
+}
 </style></head><body>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
@@ -181,7 +207,7 @@ const INCIDENTS=[
  mail:'Team,\n\nContamination rejects on ESA4.0 remain inside the limit but have risen for two weeks.\n\nFailure tree summary: filtration (filter change date), discipline (gloves, wipe-down), material (packaging fibres).\n\nRequested actions (SOP-04): check filter dates and wipe-down records this week; quarantine and re-inspect only if the rate crosses the limit.\n\n— Plant Quality Copilot (draft, reviewed by Kotesh Avvari)'}];
 let curIncident=0;
 /* ---------- charts ---------- */
-function ctx(c){const d=devicePixelRatio||1,w=c.clientWidth,h=+c.getAttribute('height');c.width=w*d;c.height=h*d;c.style.height=h+'px';const x=c.getContext('2d');x.scale(d,d);return[x,w,h]}
+function ctx(c){const d=devicePixelRatio||1,w=Math.max(280,c.clientWidth||280),h=c.clientHeight||+c.getAttribute('height');c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);return[x,w,h]}
 function axes(x,w,h,max,unit){x.strokeStyle='#e2e9f2';x.fillStyle='#98a2b3';x.font='11px Inter,system-ui';for(let i=0;i<=4;i++){const y=14+(h-44)*i/4;x.beginPath();x.moveTo(42,y);x.lineTo(w-10,y);x.stroke();x.fillText((max*(1-i/4)).toFixed(1)+unit,4,y+4)}}
 function drawTrend(){const[x,w,h]=ctx($('trend'));axes(x,w,h,3.2,'%');const yLim=14+(h-44)*(1-2/3.2);x.strokeStyle='#d92d20';x.setLineDash([6,5]);x.beginPath();x.moveTo(42,yLim);x.lineTo(w-10,yLim);x.stroke();x.setLineDash([]);x.fillStyle='#d92d20';x.fillText('Critical limit 2%',w-118,yLim-6);
 LINES.forEach(l=>{x.strokeStyle=l.color;x.lineWidth=l.bad?2.6:1.8;x.beginPath();l.data.forEach((v,i)=>{const px=42+(w-52)*i/(l.data.length-1),py=14+(h-44)*(1-v/3.2);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
@@ -212,7 +238,7 @@ function layout(n,x,y,dx){n.x=x;n.y=y;if(n.c){let cx=x-dx*(leaves(n)-1)/2;n.c.fo
 layout(node,W/2,34,150);let edges='',boxes='';
 (function walk(n){boxes+=`<g><rect x="${n.x-72}" y="${n.y-24}" width="144" height="48" rx="11" fill="${n.bad?'#fff1f0':'#f5f9ff'}" stroke="${n.bad?'#f04438':'#b9cdf0'}" stroke-width="1.6"/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14243d">${n.t.length>26?n.t.slice(0,25)+'…':n.t}</text></g>`;
 (n.c||[]).forEach(c=>{edges+=`<path d="M${n.x} ${n.y+24} C ${n.x} ${n.y+58}, ${c.x} ${c.y-58}, ${c.x} ${c.y-24}" fill="none" stroke="#98a2b3" stroke-width="1.6"/>`;walk(c)})})(node);
-return `<svg width="${W}" height="330" viewBox="0 0 ${W} 330" role="img" aria-label="Failure tree">${edges}${boxes}</svg>`}
+return `<svg width="100%" height="auto" viewBox="0 0 ${W} 330" preserveAspectRatio="xMidYMid meet" style="display:block;max-width:100%" role="img" aria-label="Failure tree">${edges}${boxes}</svg>`}
 function selectIncident(i){curIncident=i;const inc=INCIDENTS[i];
 $('incidentList').innerHTML=INCIDENTS.map((n,k)=>`<div class="inc ${k===i?'sel':''}" onclick="selectIncident(${k})"><div class="row"><b>${n.id} · ${n.title}</b><span class="spacer"></span><span class="pill ${n.cls}">${n.sev}</span></div><div class="muted small" style="margin-top:5px">${n.meta}</div></div>`).join('');
 $('timeline').innerHTML=`<div><b>Detected</b><br><span class="muted">Abnormal window crossed the limit. Case opened and routed to the line owner.</span></div>
