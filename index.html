@@ -115,6 +115,32 @@ html[data-theme=dark] .subnav button{background:#12233d;color:#cfe3ff;border-col
 .wfSteps{display:grid;gap:10px;margin-top:14px}.wfStep{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;border:1px solid #e2e9f2;border-radius:14px;padding:13px 15px;background:#f7faff}.wfStep .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#e6edf6;color:#475467}.wfStep.done{border-color:#a6f4c5;background:#ecfdf3}.wfStep.done .n{background:#067647;color:#fff}.wfStep.current{border-color:#f79009;background:#fffaf0}.wfStep.current .n{background:#dc6803;color:#fff}.wfStep b{display:block}.wfStep .owner{font-size:12.5px;color:#63748b}.wfStep .st{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
 html[data-theme=dark] .wfStep{background:#0f2038;border-color:#27405f}html[data-theme=dark] .wfStep.done{background:#0c2b1e}html[data-theme=dark] .wfStep.current{background:#2e2110}
 @media(max-width:600px){.wfStep{grid-template-columns:34px 1fr}.wfStep .st{grid-column:2}}
+
+/* loop polish: transitions, search, empty states */
+.page{animation:pageIn .38s cubic-bezier(.22,.8,.32,1) both}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.page{animation:none}.card{transition:none}}
+.card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 16px 40px #0a1d3914;border-color:#c9d9f2}
+html[data-theme=dark] .card:hover{box-shadow:0 16px 40px #0008}
+.btn{transition:transform .12s ease,background .15s ease,box-shadow .15s ease}.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px #2865fa33}.btn:active{transform:none}
+nav a{transition:color .15s ease}nav a:hover{color:#fff}
+.searchBar{position:relative;margin:0 0 22px;max-width:720px}
+.searchBar input{padding:14px 46px 14px 44px;border-radius:14px;box-shadow:0 8px 26px #0a1d390d;font-size:15px}
+.searchBar .ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);opacity:.55;pointer-events:none}
+.searchBar kbd{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:#eef2f7;border:1px solid #d7e1ee;border-bottom-width:2px;border-radius:6px;padding:2px 7px;font-size:11px;color:#63748b}
+html[data-theme=dark] .searchBar kbd{background:#12233d;border-color:#355273;color:#9db4d4}
+.searchResults{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 8px);background:#fff;border:1px solid #dbe5f3;border-radius:14px;box-shadow:0 24px 60px #0a1d3926;overflow:hidden;max-height:380px;overflow-y:auto}
+html[data-theme=dark] .searchResults{background:#0f2038;border-color:#355273}
+.searchResults button{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #eef2f7;padding:13px 16px;color:inherit}
+.searchResults button:hover,.searchResults button:focus-visible{background:#f2f7ff;outline:none}
+html[data-theme=dark] .searchResults button{border-color:#1d3557}html[data-theme=dark] .searchResults button:hover{background:#162c4c}
+.searchResults .tag{flex:none;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:#e8f1ff;color:#144478;border-radius:99px;padding:3px 9px;margin-top:2px}
+.emptyState{text-align:center;padding:34px 20px;border:1.5px dashed #c9d9f2;border-radius:14px;background:#f7faff}
+html[data-theme=dark] .emptyState{background:#0f2038;border-color:#355273}
+.emptyState .eico{font-size:30px;display:block;margin-bottom:8px;opacity:.75}
+.emptyState b{display:block;margin-bottom:4px}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#b9cdf0;border-radius:99px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-track{background:transparent}
 </style></head><body><a class="skip" href="#overview" onclick="return showPage('overview')">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
@@ -148,7 +174,7 @@ html[data-theme=dark] .wfStep{background:#0f2038;border-color:#27405f}html[data-
 <nav aria-label="Pages"><a class="on" href="#overview" data-nav="overview" onclick="return showPage('overview')">Overview</a><a href="#lines" data-nav="lines" onclick="return showPage('lines')">Lines</a><a href="#incidents" data-nav="incidents" onclick="return showPage('incidents')">Incidents<span class="badge">3</span></a><a href="#copilot" data-nav="copilot" onclick="return showPage('copilot')">Copilot</a><a href="#admin" data-nav="admin" class="editOnly" onclick="return showPage('admin')">Admin</a></nav>
 <span class="livePill">● Alerts route to Kotesh Avvari + Bharath K</span><span class="roleBadge" id="roleBadge">admin</span><span class="avatar" id="avatar">KA</span>
 <button class="btn ghost" onclick="toggleTheme()" id="themeBtn" title="Dark / light (D)">🌙</button><button class="btn ghost" onclick="startTour()" title="Guided tour (T)">▶ Tour</button><button class="btn ghost" onclick="showKeys()" title="Keyboard shortcuts (?)">?</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
-<main class="wrap" id="main">
+<main class="wrap" id="main"><div class="searchBar" role="search"><span class="ico" aria-hidden="true">🔍</span><input id="globalQ" aria-label="Search lines, incidents, lessons and pages" placeholder="Search lines, incidents, lessons, SOPs…" autocomplete="off" oninput="globalSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';globalSearch('')}"><kbd>Ctrl K</kbd><div id="searchResults" class="searchResults hidden" role="listbox" aria-label="Search results"></div></div>
 <div class="page" data-page="overview" id="page-overview">
 <h1>Quality overview</h1>
 <div class="row" style="margin-bottom:14px"><span class="pill red">● FS1 needs attention</span><span class="pill green">3 lines in control</span><span class="pill">Shift B</span><span class="small muted" id="updated">Updated just now</span></div>
@@ -348,7 +374,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';set
 /* ---------- audit log ---------- */
 let AUDIT=[];try{AUDIT=JSON.parse(localStorage.getItem('pqc_audit')||'[]')}catch(e){}
 function audit(action,detail){AUDIT.unshift({t:new Date().toLocaleString(),who:(typeof CURRENT!=='undefined'&&CURRENT?CURRENT.email:'—'),action,detail:detail||''});AUDIT=AUDIT.slice(0,200);localStorage.setItem('pqc_audit',JSON.stringify(AUDIT));buildAudit()}
-function buildAudit(){const b=$('auditBody');if(!b)return;b.innerHTML=AUDIT.length?AUDIT.map(a=>`<tr><td>${a.t}</td><td>${a.who}</td><td><b>${a.action}</b></td><td>${a.detail}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">Nothing recorded yet. Sign in, acknowledge an incident or tick containment and it will appear here.</td></tr>'}
+function buildAudit(){const b=$('auditBody');if(!b)return;b.innerHTML=AUDIT.length?AUDIT.map(a=>`<tr><td>${a.t}</td><td>${a.who}</td><td><b>${a.action}</b></td><td>${a.detail}</td></tr>`).join(''):'<tr><td colspan="4"><div class="emptyState"><span class="eico">🧾</span><b>Nothing recorded yet</b><span class="muted small">Sign in, acknowledge an incident or tick containment and it will appear here.</span></div></td></tr>'}
 function clearAudit(){AUDIT=[];localStorage.removeItem('pqc_audit');buildAudit();toast('Audit log cleared')}
 /* ---------- sign in ---------- */
 let otpCode='';
@@ -688,7 +714,7 @@ let LESSONS=JSON.parse(localStorage.getItem('pqc_lessons')||'null')||[
 {line:'SPR8',title:'Misalignment after conveyor guide loosened',body:'Guide bolt vibration-loosened → misalignment cluster on night shift. Fix: torque-mark bolts, check in shift handover.',date:'Knowledge base'}];
 function buildLessons(){const q=($('lessonQ').value||'').toLowerCase(),ln=$('lessonLine').value;
 const rows=LESSONS.filter(l=>(ln==='All lines'||l.line===ln)&&(!q||(l.title+l.body+l.line).toLowerCase().includes(q)));
-$('lessonList').innerHTML=rows.length?rows.map(l=>`<div class="lessonRow"><b>${l.line}</b><div><b>${l.title}</b><p class="small muted" style="margin:4px 0 0">${l.body} <span>· ${l.date}</span></p></div></div>`).join(''):'<p class="muted">No lesson matches. Try “scratch”, “torque” or clear the line filter.</p>'}
+$('lessonList').innerHTML=rows.length?rows.map(l=>`<div class="lessonRow"><b>${l.line}</b><div><b>${l.title}</b><p class="small muted" style="margin:4px 0 0">${l.body} <span>· ${l.date}</span></p></div></div>`).join(''):'<div class="emptyState"><span class="eico">📚</span><b>No lesson matches that search</b><span class="muted small">Try “scratch”, “torque”, a line name, or clear the line filter.</span></div>'}
 function addLesson(){if(!canEdit()){toast('View access cannot add lessons');return}
 const t=$('lesTitle').value.trim(),b=$('lesBody').value.trim();if(!t||!b){toast('Give the lesson a title and cause → fix');return}
 LESSONS.unshift({line:$('lesLine').value,title:t,body:b,date:new Date().toLocaleDateString()});
@@ -769,4 +795,22 @@ if(k==='escape'){hideKeys();endTour()}else if(k==='d')toggleTheme();else if(k===
 else if(k==='p'&&typeof printReport==='function')printReport();
 else if(k==='/'){e.preventDefault();const q=$('q')||document.querySelector('#copilot input,#copilot textarea');showPage('copilot');if(q)setTimeout(()=>q.focus(),80)}
 else if(['1','2','3','4','5'].includes(k)){showPage(['overview','lines','incidents','copilot','admin'][+k-1])}});
+
+/* ---------- global search ---------- */
+function searchIndex(){const idx=[['Page','Quality overview','Andon strip, KPIs, rejection trend','overview'],['Page','Lines','Live charts, layouts, OEE, SPC, downtime','lines'],['Page','Incidents','Failure tree, lessons, 8D / CAPA','incidents'],['Page','Copilot','Ask SOPs, escalation email, who gets told','copilot']];
+if(canEdit())idx.push(['Page','Admin','People and access, edit lines, thresholds','admin']);
+try{LINES.forEach(l=>idx.push(['Line',l.name+' line','Reject rate, layout, checkpoints','lines']))}catch(e){}
+try{INCIDENTS.forEach((x,i)=>idx.push(['Incident',x.id+' · '+x.title,x.meta+' · '+x.sev,'incidents',i]))}catch(e){}
+try{LESSONS.forEach(l=>idx.push(['Lesson',l.title,l.line+' · '+l.body,'incidents']))}catch(e){}
+try{USERS.forEach(u=>idx.push(['Person',u.name,u.email+' · '+u.role+' access','admin']))}catch(e){}
+return idx}
+function globalSearch(q){const box=$('searchResults');q=(q||'').trim().toLowerCase();
+if(!q){box.classList.add('hidden');box.innerHTML='';return}
+const hits=searchIndex().filter(r=>(r[0]+' '+r[1]+' '+r[2]).toLowerCase().includes(q)).slice(0,9);
+box.innerHTML=hits.length?hits.map(r=>`<button role="option" onclick="goSearch('${r[3]}',${r[4]===undefined?'null':r[4]})"><span class="tag">${r[0]}</span><span><b>${r[1]}</b><br><span class="small muted">${r[2]}</span></span></button>`).join('')
+:'<div class="emptyState" style="border:0"><span class="eico">🔍</span><b>Nothing found</b><span class="muted small">Try a line name, INC-001, scratch or torque.</span></div>';
+box.classList.remove('hidden')}
+function goSearch(page,inc){$('globalQ').value='';globalSearch('');if(inc!==null&&typeof selectIncident==='function')selectIncident(inc);showPage(page)}
+document.addEventListener('click',e=>{if(!e.target.closest('.searchBar')){const b=$('searchResults');if(b)b.classList.add('hidden')}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();const q=$('globalQ');if(q){q.focus();q.select()}}});
 </script></body></html>
