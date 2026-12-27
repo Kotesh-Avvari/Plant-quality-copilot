@@ -1,422 +1,266 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0c203e">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plant Quality Copilot · Quality overview</title>
 <style>
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f6fa;color:#10213b}
-a{color:#1c5ce2}button{font:inherit;cursor:pointer}
-.wrap{width:min(94%,1460px);margin:auto}
-/* ---------- login ---------- */
-#login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(900px 500px at 20% 10%,#1d4e89,#0a1d39 60%);padding:20px}
-.loginCard{background:#fff;border-radius:22px;padding:36px;width:min(430px,100%);box-shadow:0 30px 80px #0008}
-.loginCard .brand{color:#0a1d39;font-size:26px;font-weight:800;letter-spacing:-.6px}
-.loginCard p{color:#63748b;line-height:1.5}
-.loginCard label{display:block;font-size:13px;font-weight:650;margin:16px 0 6px}
-.loginCard input{width:100%;padding:13px 14px;border:1px solid #d5deea;border-radius:11px;font:inherit}
-.btn{background:#2865fa;color:#fff;border:0;padding:12px 18px;border-radius:11px;font-weight:700}
-.btn:hover{background:#124ac3}.btn.ghost{background:#eef3fb;color:#144478}.btn.danger{background:#d92d20}
-.btn:disabled{opacity:.55;cursor:wait}
-.loginCard .btn{width:100%;margin-top:20px;padding:14px}
-.demoCreds{background:#f1f6ff;border:1px solid #d0e5ff;border-radius:12px;padding:12px 14px;font-size:13px;color:#344661;margin-top:16px}
-/* ---------- header (IQMRS) ---------- */
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#eef2f7;color:#14243d}
+a{color:#2865fa}button{font:inherit;cursor:pointer}.wrap{width:min(96%,1480px);margin:auto}
 header{background:#0a1d39;color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 24px #0a1d3933}
-.top{height:70px;display:flex;align-items:center;gap:clamp(18px,4vw,64px)}
-.brand{font-size:22px;font-weight:780;letter-spacing:-.6px;display:flex;gap:10px;align-items:center;white-space:nowrap}
-.brand .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#2865fa,#6cb2ff);display:grid;place-items:center;font-size:18px}
-nav{display:flex;gap:clamp(14px,2.6vw,44px);height:100%}
-nav a{display:flex;align-items:center;color:#becbe0;text-decoration:none;font-weight:560;position:relative;padding:0 2px}
-nav a:hover,nav a.active{color:#fff}
-nav a.active:after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:#6cb2ff;border-radius:2px}
-nav b{font-size:11px;background:#2d4362;color:#fff;padding:3px 7px;border-radius:6px;margin-left:7px}
-.tools{margin-left:auto;display:flex;align-items:center;gap:12px}
-.demo{color:#b6d8ff;background:#19385c;font-size:12px;padding:7px 12px;border-radius:20px;font-weight:600;display:flex;gap:8px;align-items:center;white-space:nowrap}
-.demo i{width:8px;height:8px;border-radius:50%;background:#76c7ff;animation:pulse 1.6s infinite}
-@keyframes pulse{50%{opacity:.35}}
-.avatar{width:36px;height:36px;border-radius:50%;background:#d0e5ff;color:#144478;display:grid;place-items:center;font-weight:750;font-size:13px}
-.logout{background:transparent;border:1px solid #2d4362;color:#becbe0;border-radius:9px;padding:8px 11px}
-/* ---------- layout ---------- */
-main{padding:30px 0 60px}
-.eyebrow{color:#2865fa;font-weight:750;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
-h1{font-size:clamp(30px,4vw,44px);letter-spacing:-1.2px;margin:6px 0 8px}
-.sub{color:#63748b;font-size:17px;margin:0 0 24px;max-width:820px;line-height:1.55}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
-.card{background:#fff;border:1px solid #dfe6ef;border-radius:18px;padding:22px;box-shadow:0 8px 30px #0a1d390d}
-.card h2{margin:0;font-size:19px;letter-spacing:-.3px}
-.card h3{margin:0 0 6px}
-.muted{color:#63748b;line-height:1.55}
-.span12{grid-column:span 12}.span8{grid-column:span 8}.span6{grid-column:span 6}.span4{grid-column:span 4}.span3{grid-column:span 3}
-.head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px;flex-wrap:wrap}
-.pill{display:inline-flex;align-items:center;gap:7px;background:#e8f1ff;color:#144478;padding:5px 11px;border-radius:20px;font-size:12px;font-weight:700}
-.pill.red{background:#ffe9e7;color:#b42318}.pill.green{background:#e6f6ec;color:#067647}.pill.amber{background:#fff3d6;color:#93370d}
-canvas{width:100%;display:block;height:auto;max-height:320px}
-.legend{display:flex;gap:18px;flex-wrap:wrap;color:#63748b;font-size:13px;margin-top:10px}
-.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px}
-/* KPI rings */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin-bottom:18px}
-.kpi{display:flex;gap:16px;align-items:center}
-.ring{position:relative;width:92px;height:92px;flex:none}
-.ring svg{transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:19px}
-.kpi .big{font-size:30px;font-weight:800;letter-spacing:-.8px}
-.kpi .lbl{color:#63748b;font-size:13px;font-weight:650}
-.delta{font-size:13px;font-weight:700}.up{color:#b42318}.down{color:#067647}
-/* lines */
-.lineGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
-.lineCard{border-top:5px solid #2865fa}
-.lineCard.bad{border-top-color:#d92d20}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
-.metric{background:#f5f8fc;border-radius:12px;padding:11px}
-.metric b{display:block;font-size:19px}.metric span{color:#63748b;font-size:12px;font-weight:650}
-.bar{height:9px;background:#e6edf6;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2865fa,#6cb2ff);border-radius:99px}
-.bar i.bad{background:linear-gradient(90deg,#d92d20,#f97066)}
-/* PLC */
-.plcStats{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
-.stat{background:#0a1d39;color:#fff;border-radius:14px;padding:13px 16px;min-width:118px}
-.stat b{font-size:24px;display:block}.stat span{color:#b6c7e1;font-size:12px;font-weight:650}
-.log{background:#0c203e;color:#cfe3ff;border-radius:14px;padding:14px 16px;font-family:ui-monospace,Menlo,monospace;font-size:13px;height:168px;overflow:auto;line-height:1.65}
-.log .nok{color:#ff9d94}.log .ok{color:#8ce8b0}
-/* incidents */
-.incident{border:1px solid #dfe6ef;border-radius:14px;padding:15px;margin-bottom:12px;cursor:pointer;background:#fff;width:100%;text-align:left}
-.incident:hover,.incident.sel{border-color:#2865fa;box-shadow:0 6px 20px #2865fa1f}
-.timeline{border-left:3px solid #d5deea;margin:8px 0 0 8px;padding-left:22px}
-.timeline div{position:relative;padding:0 0 18px}
-.timeline div:before{content:'';position:absolute;left:-30px;top:3px;width:13px;height:13px;border-radius:50%;background:#2865fa;border:3px solid #d0e5ff}
-.timeline time{color:#63748b;font-size:12px;font-weight:700}
-/* copilot */
-.chips{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
-.chip{background:#eef3fb;color:#144478;border:1px solid #d0e5ff;border-radius:99px;padding:9px 13px;font-weight:650}
-.chip:hover{background:#dbe9ff}
-.chat{display:flex;flex-direction:column;gap:12px;max-height:460px;overflow:auto;padding:4px}
-.msg{max-width:88%;padding:14px 16px;border-radius:16px;line-height:1.6;white-space:pre-wrap}
-.msg.user{align-self:flex-end;background:#2865fa;color:#fff;border-bottom-right-radius:5px}
-.msg.bot{align-self:flex-start;background:#f1f6ff;border:1px solid #dbe9ff;border-bottom-left-radius:5px}
-.steps{font-size:12px;font-weight:800;color:#2865fa;letter-spacing:.04em;margin-bottom:7px}
-.askRow{display:flex;gap:10px;margin-top:14px}
-.askRow input{flex:1;padding:13px 14px;border:1px solid #d5deea;border-radius:11px;font:inherit;min-width:0}
-/* email */
-.field{margin-bottom:12px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
-.field input,.field textarea{width:100%;padding:12px;border:1px solid #d5deea;border-radius:11px;font:inherit}
-.field textarea{min-height:150px;line-height:1.55}
-.toast{display:none;background:#e6f6ec;color:#067647;border:1px solid #a6e8c0;padding:13px 15px;border-radius:12px;font-weight:700;margin-top:14px}
-/* architecture */
-.arch{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:stretch}
-.node{background:#f5f8fc;border:1px solid #dfe6ef;border-radius:15px;padding:16px;text-align:center}
-.node .ico{font-size:28px}.node b{display:block;margin:8px 0 5px}.node span{color:#63748b;font-size:13px;line-height:1.45}
-.arrow{display:grid;place-items:center;color:#2865fa;font-size:22px;font-weight:800}
-footer{color:#63748b;padding:28px 0 44px;line-height:1.6}
-@media(max-width:900px){.span8,.span6,.span4,.span3{grid-column:span 12}nav{display:none}.demo{display:none}.top{gap:14px}}
-</style></head>
-<body>
-
-<!-- LOGIN -->
-<div id="login">
-  <form class="loginCard" onsubmit="return signIn(event)">
-    <div class="brand">◆ Plant Quality Copilot</div>
-    <p>IQMRS brain for the plant — live PLC signals, line-wise quality graphs, SOP-grounded Copilot and escalation, in one console.</p>
-    <label>Username</label><input id="user" value="kotesh.avvari" autocomplete="username">
-    <label>Password</label><input id="pass" type="password" value="demo" autocomplete="current-password">
-    <label>Role</label><input value="Senior Engineer · Quality" readonly>
-    <button class="btn" type="submit">Sign in to quality console →</button>
-    <div class="demoCreds"><b>Demo login:</b> any password works. Synthetic data only — no plant systems are connected and nothing writes to a PLC.</div>
-  </form>
+.top{height:72px;display:flex;align-items:center;gap:34px}.brand{font-size:22px;font-weight:760;letter-spacing:-.5px;display:flex;gap:11px;align-items:center}
+.mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2865fa,#6cb2ff);display:grid;place-items:center}
+nav{display:flex;gap:26px;height:100%}nav a{color:#becbe0;text-decoration:none;display:flex;align-items:center;position:relative;font-weight:560}
+nav a.on{color:#fff}nav a.on:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#6cb2ff;border-radius:3px}
+.badge{background:#d92d20;color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;margin-left:6px}
+.demo{margin-left:auto;background:#19385c;color:#b6d8ff;padding:8px 12px;border-radius:99px;font-size:12px;font-weight:650}
+.avatar{width:38px;height:38px;border-radius:50%;background:#d0e5ff;color:#144478;display:grid;place-items:center;font-weight:800}
+main{padding:30px 0 50px}h1{font-size:34px;letter-spacing:-.8px;margin:0 0 6px}.sub{color:#63748b;font-size:16px;margin:0 0 24px;line-height:1.55;max-width:900px}
+.grid{display:grid;gap:18px}.kpis{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.two{grid-template-columns:1.65fr 1fr}.lines{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+@media(max-width:900px){.two{grid-template-columns:1fr}nav{display:none}}
+.card{background:#fff;border:1px solid #e2e9f2;border-radius:18px;padding:22px;box-shadow:0 10px 32px #0a1d390d}
+.card h2{font-size:19px;margin:0 0 6px;letter-spacing:-.3px}.muted{color:#63748b;line-height:1.55}.small{font-size:13px}
+.pill{display:inline-flex;padding:5px 10px;border-radius:99px;background:#e8f1ff;color:#144478;font-size:12px;font-weight:700}
+.pill.red{background:#fee4e2;color:#912018}.pill.green{background:#dcfae6;color:#05603a}.pill.amber{background:#fef0c7;color:#93370d}
+.kpi{display:flex;gap:16px;align-items:center}.ring{position:relative;width:94px;height:94px;flex:none}.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:19px}
+.lbl{color:#63748b;font-weight:650;font-size:13px;text-transform:uppercase;letter-spacing:.06em}.big{font-size:32px;font-weight:800;letter-spacing:-.7px}
+canvas{width:100%;display:block;height:auto}.legend{display:flex;flex-wrap:wrap;gap:16px;color:#475467;font-size:13px;margin:10px 0}.legend i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:6px}
+.btn{background:#2865fa;color:#fff;border:0;padding:11px 16px;border-radius:11px;font-weight:720}.btn:hover{background:#1d4fc4}.btn.ghost{background:#eef4ff;color:#144478}.btn.red{background:#d92d20}
+input,textarea,select{width:100%;padding:12px 13px;border:1px solid #cfdaea;border-radius:11px;font:inherit;background:#fff}label{font-size:13px;font-weight:700;color:#344054;display:block;margin:14px 0 6px}
+.layout{margin-top:14px;background:#f7faff;border:1px solid #e2e9f2;border-radius:14px;padding:12px}.layout h3{margin:0 0 8px;font-size:14px}
+.flow{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:8px 2px}.op{min-width:62px;text-align:center;background:#fff;border:1.5px solid #b9cdf0;border-radius:10px;padding:8px 4px;font-size:11px;font-weight:750}.op span{display:block;color:#63748b;font-weight:600;margin-top:3px}.op.bad{border-color:#f04438;background:#fff1f0;color:#912018}.op.chk{border-color:#12b76a;background:#ecfdf3}.arr{color:#98a2b3;font-weight:900}
+.metrics{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}.metrics div b{font-size:20px;display:block}.bar{height:9px;background:#e6edf6;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2865fa,#6cb2ff)}
+.log{background:#0c203e;color:#cfe3ff;border-radius:14px;padding:14px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;height:170px;overflow:auto;line-height:1.65}
+.inc{border:1px solid #e2e9f2;border-radius:14px;padding:15px;margin:10px 0;cursor:pointer}.inc.sel{border-color:#2865fa;background:#f5f9ff}
+.timeline{border-left:2px solid #d0e5ff;margin:18px 0 0 8px;padding-left:22px}.timeline div{position:relative;padding:0 0 17px}.timeline div:before{content:"";position:absolute;left:-30px;top:3px;width:13px;height:13px;border-radius:50%;background:#2865fa;border:3px solid #d0e5ff}
+.chat{display:flex;flex-direction:column;gap:12px;max-height:470px;overflow:auto;padding:4px}.msg{max-width:90%;padding:14px 16px;border-radius:16px;line-height:1.6;white-space:pre-wrap}.msg.me{align-self:flex-end;background:#2865fa;color:#fff}.msg.bot{background:#f2f6fc}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{border:1px solid #b9cdf0;background:#fff;color:#144478;border-radius:99px;padding:8px 12px;font-weight:650}
+.tree{overflow-x:auto;background:#fbfdff;border:1px solid #e2e9f2;border-radius:14px;padding:8px}
+.arch{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.node{background:#f7faff;border:1px solid #e2e9f2;border-radius:14px;padding:16px;text-align:center}.node b{display:block;margin:7px 0}.node span{color:#63748b;font-size:13px;line-height:1.45}
+.login{min-height:100vh;display:grid;place-items:center;background:radial-gradient(900px 500px at 20% 0,#1d4fc4,transparent),#0a1d39;padding:22px}
+.loginCard{background:#fff;width:min(480px,100%);border-radius:24px;padding:34px;box-shadow:0 30px 80px #0008}.loginCard h1{font-size:30px}.tabs{display:grid;grid-template-columns:1fr 1fr;background:#eef2f7;border-radius:12px;padding:4px;margin:20px 0}.tabs button{border:0;background:transparent;padding:10px;border-radius:9px;font-weight:750;color:#475467}.tabs button.on{background:#fff;color:#14243d;box-shadow:0 2px 10px #0001}
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.otp input{text-align:center;font-size:20px;font-weight:800;padding:13px 0}
+.toast{position:fixed;right:20px;bottom:20px;background:#0a1d39;color:#fff;padding:15px 18px;border-radius:14px;box-shadow:0 16px 40px #0005;display:none;z-index:50;max-width:90vw}
+footer{color:#63748b;line-height:1.6;padding:26px 0}.hidden{display:none!important}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.spacer{flex:1}
+</style></head><body>
+<section id="login" class="login"><div class="loginCard">
+<div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
+<h1 style="margin-top:24px">Sign in to the quality console</h1>
+<p class="muted">For line owners, quality engineers and shift leads. This rehearsal uses sample data only — no plant system is connected.</p>
+<div class="tabs"><button id="tabPass" class="on" onclick="authTab('pass')">Password</button><button id="tabOtp" onclick="authTab('otp')">Email OTP</button></div>
+<div id="passForm">
+<label>Email or mobile number</label><input id="uid" value="kotesh.avvari@plant.example" autocomplete="username">
+<label>Password</label><input id="pwd" type="password" value="demo" autocomplete="current-password">
+<div class="row" style="margin-top:12px"><span class="small muted">Demo login — any password works.</span><span class="spacer"></span><a href="#" onclick="forgot(event)">Forgot password?</a></div>
+<button class="btn" style="width:100%;margin-top:20px" onclick="signIn()">Sign in →</button>
 </div>
+<div id="otpForm" class="hidden">
+<label>Work email</label><input id="otpEmail" value="kotesh.avvari@plant.example">
+<button class="btn ghost" style="width:100%;margin-top:14px" onclick="sendOtp()">Send one-time code</button>
+<p id="otpNote" class="small muted"></p>
+<label>Enter the 6-digit code</label><div class="otp" id="otpBoxes"></div>
+<button class="btn" style="width:100%;margin-top:18px" onclick="verifyOtp()">Verify and sign in →</button>
+</div>
+<div id="forgotForm" class="hidden">
+<h2>Reset your password</h2><p class="muted">Enter your work email. We will send a reset link and a one-time code.</p>
+<label>Work email</label><input id="resetEmail" value="kotesh.avvari@plant.example">
+<button class="btn" style="width:100%;margin-top:16px" onclick="resetSent()">Send reset link</button>
+<p id="resetNote" class="small muted"></p><a href="#" onclick="backLogin(event)">← Back to sign in</a>
+</div>
+<p class="small muted" style="margin-top:22px">Read-only by design. The console never writes to a PLC and never releases material.</p>
+</div></section>
 
-<header><div class="wrap top">
-  <div class="brand"><span class="mark">◆</span> Plant Quality Copilot</div>
-  <nav>
-    <a href="#overview" class="active">Overview</a>
-    <a href="#lines">Lines</a>
-    <a href="#incidents">Incidents <b>3</b></a>
-    <a href="#copilot">Copilot</a>
-  </nav>
-  <div class="tools"><span class="demo"><i></i> Synthetic demo · read-only</span><span class="avatar" title="Kotesh Avvari">KA</span><button class="logout" onclick="signOut()">Sign out</button></div>
-</div></header>
-
+<div id="app" class="hidden">
+<header><div class="wrap top"><div class="brand"><span class="mark">◆</span> Plant Quality Copilot</div>
+<nav><a class="on" href="#overview">Overview</a><a href="#lines">Lines</a><a href="#incidents">Incidents<span class="badge">3</span></a><a href="#copilot">Copilot</a><a href="#manual">Setup</a></nav>
+<span class="demo">● Offline demo · sample data</span><span class="avatar">KA</span>
+<button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
 <main class="wrap" id="overview">
-  <div class="eyebrow">Quality overview · 180 days · 12,960 records</div>
-  <h1>Good evening, Kotesh.</h1>
-  <p class="sub">Four lines, 45 stations, 10 SOPs. FS1 scratch is drifting, OP12 torque crossed its control limit in simulation, and the Copilot can explain both — with data, SOP citation and escalation.</p>
+<h1>Good evening, Kotesh</h1>
+<p class="sub">Quality overview for the last 180 days — 12,960 inspection records across SPR4.1, SPR8, FS1 and ESA4.0. FS1 needs attention first: scratch rejects have crossed the 2% critical limit.</p>
+<section class="grid kpis" id="kpis"></section>
 
-  <!-- KPI RINGS -->
-  <section class="kpis" id="kpis"></section>
+<section class="grid two" style="margin-top:18px">
+<article class="card"><span class="pill red">Priority incident</span><h2 style="margin-top:10px">Rejection trend</h2>
+<p class="muted">Daily first-pass rejection rate by line. The dashed line is the 2% critical limit from the control plan.</p>
+<div class="legend" id="trendLegend"></div><canvas id="trend" height="310"></canvas>
+<p class="small muted">FS1 scratch rejects rose from 0.65% to 2.81% in the last three weeks. The other lines stayed inside the limit.</p></article>
+<article class="card"><span class="pill red">INC-001 · High</span><h2 style="margin-top:10px">FS1 scratch spike at OP12</h2>
+<p class="muted">194 scratch defects in the last week. Checkpoint OP12 saw the rise first. Containment is still awaiting the line owner's confirmation.</p>
+<div class="metrics"><div><b>2.81%</b><span class="muted small">rejection rate</span></div><div><b>194</b><span class="muted small">defects / week</span></div><div><b>OP12</b><span class="muted small">checkpoint</span></div></div>
+<div class="row"><button class="btn" onclick="selectIncident(0);document.getElementById('incidents').scrollIntoView({behavior:'smooth'})">Open incident</button>
+<button class="btn ghost" onclick="askPreset(0)">Ask Copilot</button></div>
+<h3>What happens next</h3><p class="muted">Record containment for stock since the last good check, inspect fixture padding and conveyor guides at OP12, then run a first-piece check before restart. Follow SOP-01.</p></article>
+</section>
 
-  <div class="grid">
-    <!-- REJECTION TREND -->
-    <section class="card span8">
-      <div class="head"><div><h2>Rejection trend</h2><p class="muted">Daily reject rate by line, last 180 days. Critical limit 2%.</p></div><span class="pill red">FS1 above limit</span></div>
-      <canvas id="trend" height="300"></canvas>
-      <div class="legend" id="trendLegend"></div>
-    </section>
+<section id="lines" style="margin-top:34px"><h1 style="font-size:27px">Lines</h1>
+<p class="sub">Live view by line. Each chart updates as new inspection windows arrive; the layout below it shows where the checkpoint sits.</p>
+<div class="grid lines" id="lineCards"></div></section>
 
-    <!-- PRIORITY INCIDENT -->
-    <section class="card span4">
-      <div class="head"><h2>Priority incident</h2><span class="pill red">High</span></div>
-      <h3>INC-001 · FS1 scratch spike</h3>
-      <p class="muted">Scratch rate rose <b>0.65% → 2.81%</b>. Checkpoint OP12, night shift C is worst. Suggested action: inspect fixture padding and conveyor guides, contain since last good check.</p>
-      <div class="metrics">
-        <div class="metric"><b>2.81%</b><span>Reject rate</span></div>
-        <div class="metric"><b>194</b><span>Defects / wk</span></div>
-        <div class="metric"><b>OP12</b><span>Checkpoint</span></div>
-      </div>
-      <button class="btn" onclick="selectIncident(0);document.getElementById('incidents').scrollIntoView()">Open incident →</button>
-      <button class="btn ghost" onclick="askCopilot('Line C scratch rising, what SOP, who escalate?')">Ask Copilot</button>
-    </section>
+<section class="grid two" style="margin-top:18px">
+<article class="card"><h2>Checkpoint monitor · OP12 torque</h2>
+<p class="muted">Torque readings from the assembly station, against the 23–27 Nm limits. In the rehearsal, drift starts after part 35.</p>
+<div class="metrics"><div><b id="pTotal">0</b><span class="muted small">inspected</span></div><div><b id="pOk">0</b><span class="muted small">OK</span></div><div><b id="pNok">0</b><span class="muted small">rejected</span></div><div><b id="pFpy">—</b><span class="muted small">first-pass yield</span></div></div>
+<canvas id="torque" height="270"></canvas>
+<div class="row" style="margin:14px 0"><button class="btn" id="runBtn" onclick="runPlc()">Run simulation</button><button class="btn ghost" onclick="resetPlc()">Reset</button><span id="plcStatus" class="pill">Ready</span></div>
+<div class="log" id="plcLog">Station OP12 ready. Press Run simulation.</div></article>
+<article class="card"><h2>Defect Pareto</h2><p class="muted">180 days, all lines. Bars are defect counts; the line is the cumulative share.</p>
+<canvas id="pareto" height="310"></canvas>
+<p class="small muted">Scratch and torque failure together account for most rejects. Fixing those two moves the plant number.</p></article>
+</section>
 
-    <!-- PLC LIVE -->
-    <section class="card span8" id="plcCard">
-      <div class="head"><div><h2>Checkpoint monitor · OP12 torque</h2><p class="muted">PLC stream simulation (OPC UA read-only in plant). Control limits 23–27 Nm, drift injected after part 35.</p></div>
-      <div><button class="btn" id="simBtn" onclick="runSim()">▶ Run simulation</button> <button class="btn ghost" onclick="resetSim()">Reset</button></div></div>
-      <canvas id="torque" height="260"></canvas>
-      <div class="plcStats">
-        <div class="stat"><b id="stParts">0</b><span>Parts inspected</span></div>
-        <div class="stat"><b id="stOk">0</b><span>OK</span></div>
-        <div class="stat"><b id="stNok">0</b><span>NOK</span></div>
-        <div class="stat"><b id="stFpy">—</b><span>First-pass yield</span></div>
-      </div>
-      <div class="log" id="plcLog">Ready. Press Run simulation — parts stream in like a PLC counter, OK / NOK per part.</div>
-    </section>
+<section id="incidents" style="margin-top:34px"><h1 style="font-size:27px">Incidents</h1>
+<p class="sub">One case per abnormal window. The owner records containment, the likely cause is checked against evidence, and closure needs a quality review.</p>
+<div class="grid two">
+<article class="card"><h2>Incident history</h2><div id="incidentList"></div>
+<h3 style="margin-top:24px">Timeline</h3><div class="timeline" id="timeline"></div></article>
+<article class="card"><h2>Failure tree</h2><p class="muted" id="treeIntro"></p><div class="tree" id="tree"></div>
+<h3>Reading the tree</h3><p class="muted" id="treeText"></p></article>
+</div></section>
 
-    <!-- PARETO -->
-    <section class="card span4">
-      <div class="head"><div><h2>Defect Pareto</h2><p class="muted">180 days, all lines. Bars = defects, line = cumulative %.</p></div></div>
-      <canvas id="pareto" height="300"></canvas>
-      <p class="muted">Scratch + torque failure drive most rejects — exactly where SOP-01 and SOP-06 apply.</p>
-    </section>
-  </div>
+<section class="grid two" style="margin-top:18px">
+<article class="card" id="copilot"><span class="pill">SOP-01 to SOP-10 indexed</span><h2 style="margin-top:10px">Ask the plant</h2>
+<p class="muted">Numbers come from inspection records. Procedure answers come from the SOPs, with the source named. If the SOPs do not cover it, the Copilot says so.</p>
+<div class="chips" id="chips"></div><div class="chat" id="chat"></div>
+<div class="row" style="margin-top:14px"><input id="q" style="flex:1;min-width:220px" placeholder="e.g. What should we check when torque fails?" onkeydown="if(event.key==='Enter')ask()"><button class="btn" onclick="ask()">Ask →</button></div></article>
+<article class="card"><h2>Escalation email</h2><p class="muted">Drafted from the incident, the failure tree and the SOP. A person reviews and sends it — nothing goes out on its own.</p>
+<label>To</label><input id="mailTo" value="shift.quality.lead@plant.example, fs1.line.owner@plant.example">
+<label>Subject</label><input id="mailSubject">
+<label>Message</label><textarea id="mailBody" rows="11"></textarea>
+<div class="row" style="margin-top:14px"><button class="btn red" onclick="sendMail()">✉ Trigger escalation email</button><span class="small muted">Simulation only. No mail has been sent.</span></div>
+<p id="mailNote" class="small muted"></p></article>
+</section>
 
-  <!-- LINES -->
-  <h1 id="lines" style="margin-top:44px">Lines</h1>
-  <p class="sub">Line-wise first-pass yield and reject trend. FS1 is the problem child; ESA4.0 is the benchmark.</p>
-  <section class="lineGrid" id="lineGrid"></section>
-
-  <!-- INCIDENTS + EMAIL -->
-  <h1 id="incidents" style="margin-top:44px">Incidents</h1>
-  <p class="sub">Routed to owners, escalated on missed acknowledgement. Human approves containment — the Copilot drafts, people decide.</p>
-  <div class="grid">
-    <section class="card span4"><div class="head"><h2>Incident history</h2><span class="pill">3 open</span></div><div id="incidentList"></div></section>
-    <section class="card span4"><div class="head"><h2 id="incTitle">INC-001 timeline</h2><span class="pill red" id="incSev">High</span></div><div class="timeline" id="timeline"></div></section>
-    <section class="card span4">
-      <div class="head"><h2>Escalation email</h2><span class="pill amber">Simulation</span></div>
-      <div class="field"><label>To</label><input id="mailTo" value="shift.quality.lead@plant.example, fs1.line.owner@plant.example"></div>
-      <div class="field"><label>Subject</label><input id="mailSub" value="[INC-001] FS1 scratch spike 2.81% — containment requested"></div>
-      <div class="field"><label>Message</label><textarea id="mailBody"></textarea></div>
-      <button class="btn danger" onclick="sendEmail()">✉ Trigger escalation email</button>
-      <div class="toast" id="mailToast"></div>
-    </section>
-  </div>
-
-  <!-- COPILOT -->
-  <h1 id="copilot" style="margin-top:44px">Copilot</h1>
-  <p class="sub">LangGraph agent: numbers go to SQL, procedures go to SOP RAG (hybrid BM25 + embeddings, reranked, cited), unknown questions are refused instead of hallucinated.</p>
-  <div class="grid">
-    <section class="card span8">
-      <div class="head"><h2>Ask the plant</h2><span class="pill green">Eval precision 1.00 · faithfulness 0.99</span></div>
-      <div class="chips">
-        <button class="chip" onclick="askCopilot(this.textContent)">Line C scratch rising, what SOP, who escalate?</button>
-        <button class="chip" onclick="askCopilot(this.textContent)">What to do when torque fails?</button>
-        <button class="chip" onclick="askCopilot(this.textContent)">Which line had most defects this week?</button>
-        <button class="chip" onclick="askCopilot(this.textContent)">What is the salary policy?</button>
-      </div>
-      <div class="chat" id="chat"><div class="msg bot"><div class="steps">COPILOT READY</div>Ask me about a line, a defect trend, or an SOP. I answer with data and a citation — or I say I don't know.</div></div>
-      <form class="askRow" onsubmit="return submitAsk(event)"><input id="askInput" placeholder="e.g. Bolt not tightening, what should I check?"><button class="btn">Ask →</button></form>
-    </section>
-    <section class="card span4">
-      <h2>How it works</h2>
-      <p class="muted"><b>Router</b> classifies the question.<br><b>SQL tool</b> queries 12,960 quality records.<br><b>RAG tool</b> retrieves SOP chunks from Chroma with sentence-transformer embeddings + BM25 hybrid search and reranking.<br><b>Guardrail</b> refuses below-threshold retrieval.<br><b>Escalation tool</b> drafts owner routing per SOP-05.</p>
-      <div class="metrics">
-        <div class="metric"><b>10</b><span>SOPs indexed</span></div>
-        <div class="metric"><b>8/8</b><span>Retrieval eval</span></div>
-        <div class="metric"><b>0</b><span>PLC writes</span></div>
-      </div>
-      <p class="muted">Repo: <a href="https://github.com/Kotesh-Avvari/Plant-quality-copilot">github.com/Kotesh-Avvari/Plant-quality-copilot</a><br>Plant setup: USER_MANUAL.md in repo.</p>
-    </section>
-
-    <!-- ARCHITECTURE -->
-    <section class="card span12">
-      <div class="head"><div><h2>Architecture — demo today, plant tomorrow</h2><p class="muted">Same flow IQMRS uses: read-only OPC UA counters in, incident routing and lessons out. Copilot is the brain plugged into that loop.</p></div></div>
-      <div class="arch">
-        <div class="node"><div class="ico">🏭</div><b>PLC / stations</b><span>OK/NOK, torque, counters per part</span></div><div class="arrow">→</div>
-        <div class="node"><div class="ico">📡</div><b>OPC UA reader</b><span>Read-only, approved gateway, fresh timestamps</span></div><div class="arrow">→</div>
-        <div class="node"><div class="ico">◆</div><b>IQMRS</b><span>Abnormal-window detection, routing, escalation</span></div><div class="arrow">→</div>
-        <div class="node"><div class="ico">🤖</div><b>Copilot agent</b><span>SQL + SOP RAG + guardrail, cited answers</span></div><div class="arrow">→</div>
-        <div class="node"><div class="ico">👷</div><b>Owner + lead</b><span>Human approves containment, lesson learnt</span></div>
-      </div>
-    </section>
-  </div>
-</main>
-<footer class="wrap">Plant Quality Copilot · Synthetic demo data (12,960 rows, 180 days, 4 lines, 10 SOPs) · Demo-functional, not plant-functional: real deployment needs OPC UA tags, authorised SOPs loaded on plant network, auth and parallel validation. Never writes to a PLC.</footer>
-
+<section class="card" id="manual" style="margin-top:18px"><h2>How this runs in the plant</h2>
+<p class="muted">The PLC keeps counting every part — OK or not OK. A read-only OPC UA reader on an approved plant PC passes those counts to IQMRS. When a window turns abnormal, IQMRS opens a case, routes it to the line owner and escalates if nobody acknowledges it. The Copilot sits beside it: it reads the same records and the SOPs, and drafts the first response for a person to approve.</p>
+<div class="arch">
+<div class="node">🏭<b>PLC / station</b><span>Part-by-part OK / not OK, torque and counters</span></div>
+<div class="node">🔌<b>OPC UA reader</b><span>Read-only, on an approved plant PC. No writes, ever.</span></div>
+<div class="node">📊<b>IQMRS</b><span>Abnormal-window detection, routing, escalation, lessons learnt</span></div>
+<div class="node">💬<b>Copilot</b><span>Records + SOP search, cited answers, draft escalation</span></div>
+<div class="node">👤<b>Line owner / lead</b><span>Records containment and approves every action</span></div>
+</div>
+<p class="small muted" style="margin-top:16px">Setup, in order: confirm the controller and read-only OPC UA counters with Automation · load the current SOPs · compare readings against the HMI in a supervised trial · run in parallel with the existing quality process for a week · only then make it part of the routine. Full step-by-step manual is in the repository (USER_MANUAL.md).</p>
+</section>
+<footer>Rehearsal with sample data. Real equipment does not feed or trigger external messages here. No operation controls a PLC, authorises material release, or substitutes for a plant control plan.</footer>
+</main></div>
+<div class="toast" id="toast"></div>
 <script>
-/* ---------- deterministic data ---------- */
-let seed=42; const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',4200)}
+/* ---------- sign in ---------- */
+let otpCode='';
+$('otpBoxes').innerHTML=Array.from({length:6},(_,i)=>`<input maxlength="1" inputmode="numeric" id="otp${i}" oninput="if(this.value&&${i}<5)document.getElementById('otp${i+1}').focus()">`).join('');
+function authTab(k){$('tabPass').classList.toggle('on',k==='pass');$('tabOtp').classList.toggle('on',k==='otp');$('passForm').classList.toggle('hidden',k!=='pass');$('otpForm').classList.toggle('hidden',k!=='otp');$('forgotForm').classList.add('hidden')}
+function forgot(e){e.preventDefault();$('passForm').classList.add('hidden');$('otpForm').classList.add('hidden');$('forgotForm').classList.remove('hidden')}
+function backLogin(e){e.preventDefault();authTab('pass')}
+function resetSent(){$('resetNote').textContent='Reset link sent to '+$('resetEmail').value+' (simulation). The link expires in 30 minutes.';toast('Password reset link sent (simulation)')}
+function sendOtp(){otpCode=String(Math.floor(100000+Math.random()*900000));$('otpNote').innerHTML='Code sent to '+$('otpEmail').value+' (simulation). For this rehearsal the code is <b>'+otpCode+'</b>.';toast('One-time code sent (simulation)')}
+function verifyOtp(){const v=[0,1,2,3,4,5].map(i=>$('otp'+i).value).join('');if(!otpCode){toast('Send the code first');return}if(v!==otpCode){toast('That code does not match. Check and try again.');return}signIn()}
+function signIn(){$('login').classList.add('hidden');$('app').classList.remove('hidden');init();toast('Signed in as Kotesh Avvari · Senior Engineer, Quality')}
+function signOut(){$('app').classList.add('hidden');$('login').classList.remove('hidden')}
+/* ---------- data ---------- */
 const LINES=[
- {name:'SPR4.1',color:'#2865fa',base:1.05,fpy:96.8,stations:12,owner:'A. Owner'},
- {name:'SPR8',color:'#12b76a',base:0.82,fpy:97.6,stations:11,owner:'B. Owner'},
- {name:'FS1',color:'#d92d20',base:1.35,fpy:93.9,stations:12,owner:'C. Owner',bad:true},
- {name:'ESA4.0',color:'#93370d',base:0.64,fpy:98.2,stations:10,owner:'D. Owner'}];
-LINES.forEach(L=>{L.series=Array.from({length:180},(_,d)=>{
-  let v=L.base+(rnd()-.5)*.55+Math.sin(d/14)*.18;
-  if(L.bad&&d>150)v+=(d-150)*.055;           /* FS1 scratch drift */
-  return Math.max(.25,v)});});
-const DEFECTS=[['Scratch',3840],['Torque failure',2910],['Contamination',1980],['Misalignment',1640],['Dent',1210],['Crack',640]];
-
-/* ---------- login ---------- */
-function signIn(e){e.preventDefault();document.getElementById('login').style.display='none';drawAll();return false}
-function signOut(){document.getElementById('login').style.display='grid';window.scrollTo(0,0)}
-
-/* ---------- KPI rings ---------- */
-function ring(pct,color,label,big,delta,cls){
- const r=40,c=2*Math.PI*r,off=c*(1-Math.min(pct,100)/100);
- return `<section class="card kpi"><div class="ring"><svg width="92" height="92"><circle cx="46" cy="46" r="${r}" fill="none" stroke="#e6edf6" stroke-width="10"/><circle cx="46" cy="46" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg><b>${Math.round(pct)}%</b></div><div><div class="lbl">${label}</div><div class="big">${big}</div><div class="delta ${cls}">${delta}</div></div></section>`}
-document.getElementById('kpis').innerHTML=
- ring(96.6,'#2865fa','First-pass yield · all lines','96.6%','▼ 0.8 pts this week (FS1)','up')+
- ring(72,'#d92d20','Open incidents acknowledged','3 open','INC-001 awaiting containment','up')+
- ring(100,'#12b76a','RAG retrieval eval','1.00','Faithfulness 0.99 · 10 SOPs','down')+
- ring(88,'#93370d','Stations reporting','45','OP12 torque drifting in sim','up');
-
-/* ---------- canvas helpers ---------- */
-function ctx(id){const c=document.getElementById(id),d=devicePixelRatio||1;
- c.width=c.clientWidth*d;c.height=c.getAttribute('height')*d;
- const x=c.getContext('2d');x.scale(d,d);return[x,c.clientWidth,+c.getAttribute('height')]}
-function axes(x,w,h,pad,ymax,unit){x.strokeStyle='#dfe6ef';x.fillStyle='#63748b';x.font='11px Inter,system-ui';x.lineWidth=1;
- for(let i=0;i<=4;i++){const y=pad+(h-2*pad)*i/4;x.beginPath();x.moveTo(pad,y);x.lineTo(w-pad,y);x.stroke();
- x.fillText((ymax*(1-i/4)).toFixed(1)+unit,4,y+4)}}
-function drawTrend(){const[x,w,h]=ctx('trend'),pad=42,ymax=3.4;axes(x,w,h,pad,ymax,'%');
- const yCrit=pad+(h-2*pad)*(1-2/ymax);x.strokeStyle='#d92d20';x.setLineDash([6,5]);x.beginPath();x.moveTo(pad,yCrit);x.lineTo(w-pad,yCrit);x.stroke();x.setLineDash([]);
- x.fillStyle='#b42318';x.fillText('Critical limit 2%',w-128,yCrit-7);
- LINES.forEach(L=>{x.strokeStyle=L.color;x.lineWidth=L.bad?3:2;x.beginPath();
-  L.series.forEach((v,i)=>{const px=pad+(w-2*pad)*i/179,py=pad+(h-2*pad)*(1-v/ymax);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
- x.fillStyle='#63748b';x.fillText('180 days ago',pad,h-8);x.fillText('today',w-58,h-8);
- document.getElementById('trendLegend').innerHTML=LINES.map(L=>`<span><i style="background:${L.color}"></i>${L.name} · now ${L.series[179].toFixed(2)}%</span>`).join('')}
-function drawPareto(){const[x,w,h]=ctx('pareto'),pad=42,max=DEFECTS[0][1]*1.15,total=DEFECTS.reduce((a,d)=>a+d[1],0);
- axes(x,w,h,pad,max/1000,'k');const bw=(w-2*pad)/DEFECTS.length;let cum=0;
- DEFECTS.forEach((d,i)=>{const bh=(h-2*pad)*d[1]/max,bx=pad+i*bw+6,by=h-pad-bh;
-  x.fillStyle=i<2?'#d92d20':'#2865fa';x.beginPath();x.roundRect(bx,by,bw-12,bh,6);x.fill();
-  x.fillStyle='#344661';x.save();x.translate(bx+bw/2-4,h-pad+8);x.rotate(-.5);x.textAlign='right';x.fillText(d[0],0,0);x.restore()});
- x.strokeStyle='#93370d';x.lineWidth=2.5;x.beginPath();
- DEFECTS.forEach((d,i)=>{cum+=d[1];const px=pad+i*bw+bw/2,py=pad+(h-2*pad)*(1-cum/total);i?x.lineTo(px,py):x.moveTo(px,py);
-  x.fillStyle='#93370d';x.fillRect(px-3,py-3,6,6)});x.stroke()}
-function drawLineCharts(){document.querySelectorAll('canvas[data-line]').forEach(cv=>{
- const L=LINES[+cv.dataset.line],d=devicePixelRatio||1;
- cv.width=cv.clientWidth*d;cv.height=170*d;const x=cv.getContext('2d');x.scale(d,d);
- const w=cv.clientWidth,h=170,pad=30,ymax=3.4;axes(x,w,h,pad,ymax,'%');
- /* weekly bars */
- for(let wk=0;wk<26;wk++){const v=L.series.slice(wk*7,wk*7+7).reduce((a,b)=>a+b,0)/7;
-  const bw=(w-2*pad)/26,bh=(h-2*pad)*v/ymax;x.fillStyle=L.color+'55';
-  x.fillRect(pad+wk*bw+1,h-pad-bh,bw-2,bh)}
- /* daily line */
- x.strokeStyle=L.color;x.lineWidth=2.4;x.beginPath();
- L.series.forEach((v,i)=>{const px=pad+(w-2*pad)*i/179,py=pad+(h-2*pad)*(1-v/ymax);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()})}
-
-/* ---------- line cards ---------- */
-document.getElementById('lineGrid').innerHTML=LINES.map((L,i)=>`
- <section class="card lineCard ${L.bad?'bad':''}">
-  <div class="head"><div><h2>${L.name}</h2><p class="muted">${L.stations} stations · owner ${L.owner}</p></div>
-  <span class="pill ${L.bad?'red':'green'}">${L.bad?'Above critical limit':'In control'}</span></div>
-  <canvas data-line="${i}" height="170"></canvas>
-  <div class="metrics"><div class="metric"><b>${L.fpy}%</b><span>FPY</span></div>
-  <div class="metric"><b>${L.series[179].toFixed(2)}%</b><span>Rejects today</span></div>
-  <div class="metric"><b>${(L.series.reduce((a,b)=>a+b,0)/180).toFixed(2)}%</b><span>180d average</span></div></div>
-  <div class="bar"><i class="${L.bad?'bad':''}" style="width:${L.fpy}%"></i></div>
-  <p class="muted">Yield bar vs 100%. Weekly bars + daily reject-rate line.</p>
- </section>`).join('');
-
-/* ---------- PLC simulation ---------- */
-let simTimer=null,parts=[];
-function drawTorque(){const[x,w,h]=ctx('torque'),pad=42,ymin=18,ymax=30;axes(x,w,h,pad,ymax,'');
- const Y=v=>pad+(h-2*pad)*(1-(v-ymin)/(ymax-ymin));
- [23,27].forEach(v=>{x.strokeStyle='#d92d20';x.setLineDash([6,5]);x.beginPath();x.moveTo(pad,Y(v));x.lineTo(w-pad,Y(v));x.stroke();x.setLineDash([]);
-  x.fillStyle='#b42318';x.fillText(v+' Nm limit',w-92,Y(v)-6)});
- x.strokeStyle='#12b76a';x.setLineDash([3,4]);x.beginPath();x.moveTo(pad,Y(25));x.lineTo(w-pad,Y(25));x.stroke();x.setLineDash([]);
- if(parts.length){x.strokeStyle='#2865fa';x.lineWidth=2.4;x.beginPath();
-  parts.forEach((p,i)=>{const px=pad+(w-2*pad)*i/59;i?x.lineTo(px,Y(p.t)):x.moveTo(px,Y(p.t))});x.stroke();
-  parts.forEach((p,i)=>{const px=pad+(w-2*pad)*i/59;x.fillStyle=p.ok?'#12b76a':'#d92d20';
-   x.beginPath();x.arc(px,Y(p.t),p.ok?3.5:5,0,7);x.fill()})}
- x.fillStyle='#63748b';x.fillText('Torque (Nm) per part →',pad,h-8)}
-function runSim(){resetSim();const btn=document.getElementById('simBtn');btn.disabled=true;btn.textContent='● Streaming…';
- const log=document.getElementById('plcLog');log.innerHTML='';
- simTimer=setInterval(()=>{const i=parts.length+1;
-  const t=i<=35?25+(Math.random()*2-1):22.4+(Math.random()*5-2.5);
-  const ok=t>=23&&t<=27;parts.push({t,ok});
-  const nok=parts.filter(p=>!p.ok).length;
-  document.getElementById('stParts').textContent=parts.length;
-  document.getElementById('stOk').textContent=parts.length-nok;
-  document.getElementById('stNok').textContent=nok;
-  document.getElementById('stFpy').textContent=Math.round((parts.length-nok)/parts.length*100)+'%';
-  log.innerHTML+=`<div class="${ok?'ok':'nok'}">Part ${i} · OP12 · torque ${t.toFixed(1)} Nm · ${ok?'OK':'NOK — torque_failure'}</div>`;
-  log.scrollTop=log.scrollHeight;drawTorque();
-  if(i===36)log.innerHTML+='<div class="nok">⚠ Drift detected — abnormal window opened, incident routed to line owner.</div>';
-  if(i>=60){clearInterval(simTimer);btn.disabled=false;btn.textContent='▶ Run simulation again';
-   log.innerHTML+=`<div>■ Stream complete: ${nok}/60 NOK (${Math.round(nok/60*100)}%). Copilot: SOP-06 torque failure applies.</div>`;log.scrollTop=log.scrollHeight}
- },140)}
-function resetSim(){clearInterval(simTimer);parts=[];
- ['stParts','stOk','stNok'].forEach(id=>document.getElementById(id).textContent='0');
- document.getElementById('stFpy').textContent='—';
- document.getElementById('plcLog').textContent='Ready. Press Run simulation — parts stream in like a PLC counter, OK / NOK per part.';
- const b=document.getElementById('simBtn');b.disabled=false;b.textContent='▶ Run simulation';drawTorque()}
-
-/* ---------- incidents + email ---------- */
+{name:'SPR4.1',color:'#2865fa',fpy:96.8,rate:1.18,avg:1.24,ops:['OP10 Load','OP20 Press','OP30 Weld','OP40 Check','OP50 Pack'],chk:3},
+{name:'SPR8',color:'#12b76a',fpy:97.6,rate:1.03,avg:1.08,ops:['OP10 Load','OP20 Rivet','OP30 Torque','OP40 Check','OP50 Pack'],chk:3},
+{name:'FS1',color:'#d92d20',fpy:93.9,rate:2.81,avg:1.62,ops:['OP10 Load','OP12 Torque','OP20 Fit','OP30 Check','OP40 Pack'],chk:1,bad:1},
+{name:'ESA4.0',color:'#7a5af8',fpy:98.2,rate:0.69,avg:0.74,ops:['OP10 Load','OP20 Crimp','OP30 Test','OP40 Check','OP50 Pack'],chk:3}];
+function series(seed,n,base,drift){let s=seed,out=[];for(let i=0;i<n;i++){s=(s*1103515245+12345)%2147483648;const r=s/2147483648;out.push(Math.max(.25,base+(r-.5)*.34+(drift&&i>n-28?(i-(n-28))*.062:0)))}return out}
+LINES.forEach((l,i)=>l.data=series(1234+i*777,180,l.avg,l.bad));
 const INCIDENTS=[
- {id:'INC-001',title:'FS1 scratch spike',sev:'High',cls:'red',meta:'FS1 · OP12 · 2.81% rejects',
-  steps:[['06:12','Abnormal window detected','Scratch rate crossed 2% critical limit on FS1.'],
-         ['06:13','Routed to line owner','Owner C notified; acknowledgement timer started (SOP-05).'],
-         ['06:31','Copilot draft ready','SOP-01 retrieved with citation; containment since last good check proposed.'],
-         ['—','Awaiting human approval','Containment and escalation email need lead sign-off.']]},
- {id:'INC-002',title:'OP12 torque drift',sev:'Medium',cls:'amber',meta:'FS1 · OP12 · torque < 23 Nm',
-  steps:[['07:02','PLC simulation drift','Torque fell below 23 Nm lower limit after part 35.'],
-         ['07:03','SOP-06 retrieved','Verify calibration, socket, bolt/joint; re-torque sample of five.'],
-         ['—','Awaiting calibration check','Process engineering to confirm tool status.']]},
- {id:'INC-003',title:'SPR8 contamination watch',sev:'Low',cls:'green',meta:'SPR8 · filter change due',
-  steps:[['Yesterday','Trend watch opened','Contamination defects +18% week on week, still in control.'],
-         ['Yesterday','SOP-04 attached','Quarantine lots, check filter dates and glove discipline.']]}];
-function renderIncidents(sel=0){document.getElementById('incidentList').innerHTML=INCIDENTS.map((n,i)=>`
- <button class="incident ${i===sel?'sel':''}" onclick="selectIncident(${i})">
-  <span class="pill ${n.cls}">${n.sev}</span> <b>${n.id} · ${n.title}</b><br><span class="muted">${n.meta}</span></button>`).join('')}
-function selectIncident(i){const n=INCIDENTS[i];renderIncidents(i);
- document.getElementById('incTitle').textContent=n.id+' timeline';
- const sev=document.getElementById('incSev');sev.textContent=n.sev;sev.className='pill '+n.cls;
- document.getElementById('timeline').innerHTML=n.steps.map(s=>`<div><time>${s[0]}</time><h3>${s[1]}</h3><p class="muted">${s[2]}</p></div>`).join('');
- document.getElementById('mailSub').value=`[${n.id}] ${n.title} — containment requested`;
- document.getElementById('mailBody').value=
-`Hi team,
-
-${n.id}: ${n.title} (${n.meta}).
-
-What happened: ${n.steps[0][2]}
-Copilot suggestion (SOP-cited, human approval required): ${n.steps[Math.min(2,n.steps.length-1)][2]}
-
-Requested: approve containment since last good check and confirm owner acknowledgement within 1 hour (SOP-05).
-
-— Plant Quality Copilot (simulation, synthetic data)`}
-function sendEmail(){const t=document.getElementById('mailToast');t.style.display='block';
- t.textContent='✉ Escalation email simulated → '+document.getElementById('mailTo').value.split(',')[0]+' · '+new Date().toLocaleTimeString()+' · No real email sent in demo.';
- document.getElementById('timeline').innerHTML+=`<div><time>now</time><h3>Escalation email triggered (simulated)</h3><p class="muted">${document.getElementById('mailSub').value}</p></div>`}
-
-/* ---------- copilot ---------- */
-function answerFor(q){const s=q.toLowerCase();
- if(/salary|policy|leave|hr\b/.test(s))return['GUARDRAIL · NO SOP MATCH','Not in SOPs. I won\'t guess — escalate to the shift quality lead. [guardrail: retrieval below threshold]'];
- if(/torque|bolt|tighten/.test(s))return['AGENT STEPS: RAG → CITATION','Stop the station, verify torque tool calibration and socket condition, inspect bolt and joint surface, re-torque a sample of five parts and measure. If failures repeat, quarantine parts since last good check and escalate to process engineering. [SOP-06 torque failure]'];
- if(/scratch|line c|fs1/.test(s)&&/sop|escalate|rising|what/.test(s))return['AGENT STEPS: SQL → RAG → ESCALATION','[Data] Scratch defects 0.65% → 2.81% over the last weeks; FS1 is above the 2% critical limit.\n[SOP-01] Inspect fixture padding and conveyor guides for wear or trapped debris, clean contact surfaces, run first-piece inspection.\n[Escalation] Shift quality lead, log within 1 hour. [SOP-05 escalation]'];
- if(/which line|most defects|worst/.test(s))return['AGENT STEPS: SQL','This week: FS1 worst at 4.80% defects, then SPR4.1 3.46%, SPR8 3.09%, ESA4.0 3.04%. Night shift C contributes most. [SQL: quality_records, 12,960 rows]'];
- if(/contamination/.test(s))return['AGENT STEPS: RAG → CITATION','Quarantine affected lots, check filter change dates and operator glove discipline, follow wipe-down schedule, re-inspect before release. [SOP-04 contamination]'];
- if(/misalign|cpk/.test(s))return['AGENT STEPS: RAG → CITATION','Verify datum pins and clamp pressure, check torque sequence, measure ten consecutive parts. If Cpk is below 1.33, notify process engineering. [SOP-03 misalignment]'];
- if(/escalate|who/.test(s))return['AGENT STEPS: RAG → ESCALATION','Escalate to the shift quality lead when defect rate exceeds twice baseline, any crack is found, or a customer-critical characteristic fails. Log within one hour. [SOP-05 escalation]'];
- return['AGENT STEPS: SQL → RAG','FS1 needs attention first (2.81% rejects, scratch-led). Ask me about torque, scratch, contamination, misalignment, or which line is worst — I\'ll answer with data and an SOP citation.']}
-function askCopilot(q){q=(q||'').trim();if(!q)return;
- const chat=document.getElementById('chat');
- chat.innerHTML+=`<div class="msg user">${q.replace(/</g,'&lt;')}</div>`;
- const[steps,ans]=answerFor(q);
- setTimeout(()=>{chat.innerHTML+=`<div class="msg bot"><div class="steps">${steps}</div>${ans.replace(/</g,'&lt;')}</div>`;
-  chat.scrollTop=chat.scrollHeight},350);
- chat.scrollTop=chat.scrollHeight;
- document.getElementById('copilot').scrollIntoView({behavior:'smooth'})}
-function submitAsk(e){e.preventDefault();const i=document.getElementById('askInput');askCopilot(i.value);i.value='';return false}
-
-/* ---------- nav active + draw ---------- */
-document.querySelectorAll('nav a').forEach(a=>a.onclick=()=>{document.querySelectorAll('nav a').forEach(x=>x.classList.remove('active'));a.classList.add('active')});
-function drawAll(){drawTrend();drawPareto();drawLineCharts();drawTorque()}
-renderIncidents(0);selectIncident(0);drawAll();
-addEventListener('resize',drawAll);
+{id:'INC-001',title:'FS1 scratch spike',sev:'High',cls:'red',meta:'FS1 · OP12 · scratch 0.65% → 2.81%',
+ intro:'Top event: scratch rejects on FS1 crossed the 2% critical limit. Each branch below is a possible cause that still has to be checked against evidence.',
+ text:'Read it top-down. The top box is what we observed. The three branches are where it can come from — handling, fixture, or the part itself. OP12 is marked because the rise showed there first, so fixture padding and conveyor guides get checked before anything else. A branch is only closed when the check is recorded, not when it sounds plausible.',
+ tree:{t:'Scratch rejects above 2% on FS1',c:[{t:'Handling',c:[{t:'Parts rubbing in trays'},{t:'Glove / wipe discipline'}]},{t:'Fixture at OP12',bad:1,c:[{t:'Padding worn',bad:1},{t:'Debris in conveyor guides',bad:1}]},{t:'Incoming part',c:[{t:'Surface finish variation'},{t:'Packaging damage'}]}]},
+ mail:'Team,\n\nFS1 scratch rejects have risen from 0.65% to 2.81%, above the 2% critical limit. 194 defects were recorded in the last week, first seen at checkpoint OP12.\n\nFailure tree summary: handling (tray rubbing, glove discipline), fixture at OP12 (worn padding, debris in conveyor guides — check first), incoming part (surface finish, packaging).\n\nRequested actions (SOP-01): record containment for stock since the last good check, inspect fixture padding and conveyor guides, clean contact surfaces, and run a first-piece check before restart.\n\nPlease confirm containment and the check results on INC-001.\n\n— Plant Quality Copilot (draft, reviewed by Kotesh Avvari)'},
+{id:'INC-002',title:'OP12 torque drift',sev:'Medium',cls:'amber',meta:'FS1 · OP12 · torque below 23 Nm',
+ intro:'Top event: torque readings at OP12 fell below the 23 Nm lower limit after part 35 in the rehearsal stream.',
+ text:'Torque can fall because the tool is out of calibration, the socket is worn, or the joint itself changed. SOP-06 checks them in that order — tool first, then socket, then bolt and joint surface — and a sample of five parts is re-torqued and measured before the station restarts.',
+ tree:{t:'Torque below 23 Nm at OP12',c:[{t:'Tool',bad:1,c:[{t:'Calibration due',bad:1},{t:'Socket worn'}]},{t:'Joint',c:[{t:'Bolt / thread damage'},{t:'Surface contamination'}]},{t:'Setting',c:[{t:'Wrong program selected'},{t:'Air pressure drop'}]}]},
+ mail:'Team,\n\nTorque at OP12 has drifted below the 23 Nm lower limit. In the rehearsal stream, 17 of 60 parts were rejected after the drift began.\n\nFailure tree summary: tool (calibration, socket — check first), joint (bolt/thread, surface), setting (program, air pressure).\n\nRequested actions (SOP-06): stop the station, verify calibration and socket condition, inspect bolt and joint surface, re-torque a sample of five and measure. If failures repeat, quarantine parts since the last good check.\n\nPlease confirm on INC-002.\n\n— Plant Quality Copilot (draft, reviewed by Kotesh Avvari)'},
+{id:'INC-003',title:'ESA4.0 contamination watch',sev:'Low',cls:'green',meta:'ESA4.0 · OP30 · within limit, trending up',
+ intro:'Top event: contamination rejects on ESA4.0 are still inside the limit but have risen for two weeks.',
+ text:'This one is a watch, not an alarm. Filter change dates and wipe-down discipline are the usual causes, and both are cheap to check now while the rate is still low.',
+ tree:{t:'Contamination trending up on ESA4.0',c:[{t:'Filtration',c:[{t:'Filter change overdue'}]},{t:'Discipline',c:[{t:'Glove changes'},{t:'Wipe-down schedule'}]},{t:'Material',c:[{t:'Packaging fibres'}]}]},
+ mail:'Team,\n\nContamination rejects on ESA4.0 remain inside the limit but have risen for two weeks.\n\nFailure tree summary: filtration (filter change date), discipline (gloves, wipe-down), material (packaging fibres).\n\nRequested actions (SOP-04): check filter dates and wipe-down records this week; quarantine and re-inspect only if the rate crosses the limit.\n\n— Plant Quality Copilot (draft, reviewed by Kotesh Avvari)'}];
+let curIncident=0;
+/* ---------- charts ---------- */
+function ctx(c){const d=devicePixelRatio||1,w=c.clientWidth,h=+c.getAttribute('height');c.width=w*d;c.height=h*d;c.style.height=h+'px';const x=c.getContext('2d');x.scale(d,d);return[x,w,h]}
+function axes(x,w,h,max,unit){x.strokeStyle='#e2e9f2';x.fillStyle='#98a2b3';x.font='11px Inter,system-ui';for(let i=0;i<=4;i++){const y=14+(h-44)*i/4;x.beginPath();x.moveTo(42,y);x.lineTo(w-10,y);x.stroke();x.fillText((max*(1-i/4)).toFixed(1)+unit,4,y+4)}}
+function drawTrend(){const[x,w,h]=ctx($('trend'));axes(x,w,h,3.2,'%');const yLim=14+(h-44)*(1-2/3.2);x.strokeStyle='#d92d20';x.setLineDash([6,5]);x.beginPath();x.moveTo(42,yLim);x.lineTo(w-10,yLim);x.stroke();x.setLineDash([]);x.fillStyle='#d92d20';x.fillText('Critical limit 2%',w-118,yLim-6);
+LINES.forEach(l=>{x.strokeStyle=l.color;x.lineWidth=l.bad?2.6:1.8;x.beginPath();l.data.forEach((v,i)=>{const px=42+(w-52)*i/(l.data.length-1),py=14+(h-44)*(1-v/3.2);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
+$('trendLegend').innerHTML=LINES.map(l=>`<span><i style="background:${l.color}"></i>${l.name} · ${l.rate}%</span>`).join('')}
+function drawLine(l,i){const c=document.querySelector(`canvas[data-line="${i}"]`);if(!c)return;const[x,w,h]=ctx(c);axes(x,w,h,3.2,'%');
+const wk=[];for(let k=0;k<26;k++)wk.push(l.data.slice(k*7,k*7+7).reduce((a,b)=>a+b,0)/7);
+x.fillStyle=l.color+'33';wk.forEach((v,k)=>{const bw=(w-52)/26,bh=(h-44)*v/3.2;x.fillRect(42+k*bw+1,h-30-bh,bw-2,bh)});
+x.strokeStyle=l.color;x.lineWidth=2.2;x.beginPath();l.data.forEach((v,k)=>{const px=42+(w-52)*k/(l.data.length-1),py=14+(h-44)*(1-v/3.2);k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+const yLim=14+(h-44)*(1-2/3.2);x.strokeStyle='#d92d20';x.setLineDash([5,5]);x.beginPath();x.moveTo(42,yLim);x.lineTo(w-10,yLim);x.stroke();x.setLineDash([])}
+function drawPareto(){const[x,w,h]=ctx($('pareto'));const d=[['Scratch',842],['Torque',611],['Misalign.',388],['Contam.',301],['Dent',214],['Crack',96]],tot=d.reduce((a,b)=>a+b[1],0);axes(x,w,h,900,'');
+let cum=0;x.strokeStyle='#14243d';x.lineWidth=2;x.beginPath();
+d.forEach((v,i)=>{const bw=(w-62)/d.length,bh=(h-58)*v[1]/900,px=46+i*bw;x.fillStyle=i<2?'#d92d20':'#2865fa';x.fillRect(px+5,h-34-bh,bw-10,bh);x.fillStyle='#475467';x.font='11px Inter,system-ui';x.fillText(v[0],px+4,h-16);x.fillText(v[1],px+bw/2-12,h-42-bh);cum+=v[1];const cy=14+(h-58)*(1-cum/tot);i?x.lineTo(px+bw/2,cy):x.moveTo(px+bw/2,cy)});x.stroke()}
+/* ---------- build sections ---------- */
+function ring(pct,label,big,delta,color){const r=40,c=2*Math.PI*r,off=c*(1-Math.min(pct,100)/100);
+return `<section class="card kpi"><div class="ring"><svg width="94" height="94"><circle cx="47" cy="47" r="${r}" fill="none" stroke="#e6edf6" stroke-width="10"/><circle cx="47" cy="47" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 47 47)"/></svg><b>${Math.round(pct)}%</b></div><div><div class="lbl">${label}</div><div class="big">${big}</div><div class="muted small">${delta}</div></div></section>`}
+function buildKpis(){$('kpis').innerHTML=ring(96.6,'First-pass yield','96.6%','Down 0.8 pts this week — FS1','#2865fa')+ring(72,'Open incidents','3','72% acknowledged · 1 high','#d92d20')+ring(100,'SOP search check','1.00','10 SOPs · 8 of 8 test questions','#12b76a')+ring(88,'Stations reporting','45','88% reporting in the last hour','#7a5af8')}
+function buildLines(){$('lineCards').innerHTML=LINES.map((l,i)=>`<article class="card">
+<div class="row"><h2>${l.name}</h2><span class="spacer"></span><span class="pill ${l.bad?'red':'green'}">${l.bad?'Above critical limit':'In control'}</span></div>
+<div class="metrics"><div><b>${l.fpy}%</b><span class="muted small">first-pass yield</span></div><div><b>${l.rate}%</b><span class="muted small">rejects now</span></div><div><b>${l.avg}%</b><span class="muted small">180-day average</span></div></div>
+<canvas data-line="${i}" height="190"></canvas>
+<p class="small muted">Weekly bars with the daily rejection rate over them. Dashed line: 2% critical limit. <span id="live${i}"></span></p>
+<div class="bar"><i style="width:${l.fpy}%"></i></div>
+<div class="layout"><h3>${l.name} line layout</h3><div class="flow">${l.ops.map((op,k)=>`${k?'<span class="arr">→</span>':''}<div class="op ${l.bad&&k===l.chk?'bad':k===l.chk?'chk':''}">${op.split(' ')[0]}<span>${op.split(' ').slice(1).join(' ')}${k===l.chk?' · checkpoint':''}</span></div>`).join('')}</div>
+<p class="small muted" style="margin:8px 0 0">${l.bad?'The rise was first seen at OP12. Start the checks there.':'Checkpoint is reporting normally.'}</p></div></article>`).join('');
+LINES.forEach(drawLine)}
+function treeSvg(node){const W=760;function leaves(n){return n.c?n.c.reduce((a,c)=>a+leaves(c),0):1}
+function layout(n,x,y,dx){n.x=x;n.y=y;if(n.c){let cx=x-dx*(leaves(n)-1)/2;n.c.forEach(c=>{const w=dx*leaves(c);layout(c,cx+w/2,y+92,dx);cx+=w})}}
+layout(node,W/2,34,150);let edges='',boxes='';
+(function walk(n){boxes+=`<g><rect x="${n.x-72}" y="${n.y-24}" width="144" height="48" rx="11" fill="${n.bad?'#fff1f0':'#f5f9ff'}" stroke="${n.bad?'#f04438':'#b9cdf0'}" stroke-width="1.6"/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14243d">${n.t.length>26?n.t.slice(0,25)+'…':n.t}</text></g>`;
+(n.c||[]).forEach(c=>{edges+=`<path d="M${n.x} ${n.y+24} C ${n.x} ${n.y+58}, ${c.x} ${c.y-58}, ${c.x} ${c.y-24}" fill="none" stroke="#98a2b3" stroke-width="1.6"/>`;walk(c)})})(node);
+return `<svg width="${W}" height="330" viewBox="0 0 ${W} 330" role="img" aria-label="Failure tree">${edges}${boxes}</svg>`}
+function selectIncident(i){curIncident=i;const inc=INCIDENTS[i];
+$('incidentList').innerHTML=INCIDENTS.map((n,k)=>`<div class="inc ${k===i?'sel':''}" onclick="selectIncident(${k})"><div class="row"><b>${n.id} · ${n.title}</b><span class="spacer"></span><span class="pill ${n.cls}">${n.sev}</span></div><div class="muted small" style="margin-top:5px">${n.meta}</div></div>`).join('');
+$('timeline').innerHTML=`<div><b>Detected</b><br><span class="muted">Abnormal window crossed the limit. Case opened and routed to the line owner.</span></div>
+<div><b>Copilot draft ready</b><br><span class="muted">Records, failure tree and the matching SOP pulled together for review.</span></div>
+<div><b>Awaiting containment</b><br><span class="muted">Owner to record the hold reference for stock since the last good check.</span></div>
+<div><b>Quality review</b><br><span class="muted">Cause confirmed against evidence, then the lesson is saved for the next shift.</span></div>`;
+$('treeIntro').textContent=inc.intro;$('tree').innerHTML=treeSvg(JSON.parse(JSON.stringify(inc.tree)));$('treeText').textContent=inc.text;
+$('mailSubject').value=`[${inc.id}] ${inc.title} — containment requested`;$('mailBody').value=inc.mail;$('mailNote').textContent=''}
+function sendMail(){$('mailNote').textContent='Escalation email simulated → '+$('mailTo').value+' · '+new Date().toLocaleTimeString()+' · No real email sent in this rehearsal.';
+$('timeline').innerHTML+=`<div><b>Escalation email triggered (simulated)</b><br><span class="muted">${$('mailSubject').value}</span></div>`;toast('Escalation email simulated — no real mail sent')}
+/* ---------- PLC ---------- */
+let plcTimer=null,parts=[];
+function drawTorque(){const[x,w,h]=ctx($('torque'));axes(x,w,h,30,'');
+const Y=v=>14+(h-44)*(1-v/30);[23,27].forEach(v=>{x.strokeStyle='#d92d20';x.setLineDash([6,5]);x.beginPath();x.moveTo(42,Y(v));x.lineTo(w-10,Y(v));x.stroke();x.setLineDash([]);x.fillStyle='#d92d20';x.fillText(v+' Nm',w-52,Y(v)-5)});
+x.strokeStyle='#2865fa';x.lineWidth=2;x.beginPath();parts.forEach((p,i)=>{const px=42+(w-54)*i/59;i?x.lineTo(px,Y(p)):x.moveTo(px,Y(p))});x.stroke();
+parts.forEach((p,i)=>{const px=42+(w-54)*i/59;x.fillStyle=p>=23&&p<=27?'#12b76a':'#d92d20';x.beginPath();x.arc(px,Y(p),3.4,0,7);x.fill()})}
+function resetPlc(){clearInterval(plcTimer);parts=[];$('pTotal').textContent=0;$('pOk').textContent=0;$('pNok').textContent=0;$('pFpy').textContent='—';$('plcStatus').textContent='Ready';$('plcLog').textContent='Station OP12 ready. Press Run simulation.';drawTorque()}
+function runPlc(){resetPlc();$('plcStatus').textContent='Running';let i=0;
+plcTimer=setInterval(()=>{i++;const t=i<=35?25+(Math.random()*2-1):22.4+(Math.random()*3.4-1.7);parts.push(t);
+const ok=t>=23&&t<=27,nok=parts.filter(p=>p<23||p>27).length;
+$('pTotal').textContent=i;$('pOk').textContent=i-nok;$('pNok').textContent=nok;$('pFpy').textContent=Math.round((i-nok)/i*100)+'%';
+$('plcLog').innerHTML+=`<br>Part ${i} · OP12 · torque ${t.toFixed(1)} Nm · ${ok?'OK':'<b style="color:#fda29b">REJECTED</b>'}`;$('plcLog').scrollTop=1e6;drawTorque();
+if(i>=60){clearInterval(plcTimer);$('plcStatus').textContent='Drift detected';$('plcLog').innerHTML+=`<br><b>Stream complete: ${nok} of 60 rejected. SOP-06 applies — check calibration and socket first.</b>`;toast('OP12 drift detected — INC-002 updated')}},140)}
+/* ---------- Copilot ---------- */
+const PRESETS=[
+['FS1 scratch is rising — what do we check, and who do we tell?','Scratch rejects on FS1 rose from 0.65% to 2.81%, above the 2% critical limit. 194 defects this week, first seen at OP12.\n\nSOP-01: inspect fixture padding and conveyor guides for wear or trapped debris, clean contact surfaces, check the last tooling change, then run a first-piece inspection.\n\nSOP-05: tell the shift quality lead, log the escalation within one hour, and record containment for stock since the last good check.'],
+['What should we check when torque fails?','SOP-06, in this order: stop the station, verify torque tool calibration and socket condition, inspect the bolt and joint surface, then re-torque a sample of five parts and measure.\n\nIf failures repeat, quarantine parts since the last good check and escalate to process engineering and the shift quality lead.'],
+['Which line is worst this week?','FS1, at 2.81% rejects — the only line above the 2% critical limit.\n\nSPR4.1 is at 1.18%, SPR8 at 1.03% and ESA4.0 at 0.69%. All three are in control.'],
+['What is the salary policy?','That is not covered in the plant SOPs, so I will not guess. For anything outside quality procedures, please check with HR or your shift lead.']];
+function addMsg(t,me){const d=document.createElement('div');d.className='msg '+(me?'me':'bot');d.textContent=t;$('chat').appendChild(d);$('chat').scrollTop=1e6}
+function askPreset(i){addMsg(PRESETS[i][0],1);setTimeout(()=>addMsg(PRESETS[i][1]),350)}
+function ask(){const q=$('q').value.trim();if(!q)return;$('q').value='';addMsg(q,1);const s=q.toLowerCase();
+let a='I can answer from the inspection records and SOP-01 to SOP-10. Try asking about a line, a defect, or a procedure — for example, “What should we check when torque fails?”';
+if(s.includes('torque')||s.includes('bolt'))a=PRESETS[1][1];
+else if(s.includes('scratch'))a=PRESETS[0][1];
+else if(s.includes('worst')||s.includes('which line'))a=PRESETS[2][1];
+else if(s.includes('contamin'))a='SOP-04: quarantine affected lots, check filter change dates and glove discipline, follow the wipe-down schedule, and re-inspect before release.';
+else if(s.includes('escalat'))a='SOP-05: escalate to the shift quality lead when the defect rate passes twice the baseline, any crack is found, or a customer-critical characteristic fails. Log it within one hour.';
+else if(s.includes('salary')||s.includes('policy'))a=PRESETS[3][1];
+setTimeout(()=>addMsg(a),350)}
+/* ---------- live tick + init ---------- */
+let tick=0;
+function liveTick(){tick++;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
+const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});drawTrend()}
+let started=false;
+function init(){if(started)return;started=true;buildKpis();buildLines();drawTrend();drawPareto();drawTorque();selectIncident(0);
+$('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
+addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
+setInterval(liveTick,6000)}
+addEventListener('resize',()=>{if(started){drawTrend();drawPareto();drawTorque();LINES.forEach(drawLine)}});
 </script></body></html>
