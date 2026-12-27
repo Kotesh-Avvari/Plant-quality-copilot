@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf-8><title>Plant Quality Copilot</title>
+<style>body{font-family:system-ui;margin:0;background:#0f172a;color:#e2e8f0}header{padding:24px}h1{margin:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:20px}.card{background:#1e293b;border-radius:16px;padding:18px}button{background:#38bdf8;border:0;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer}pre{white-space:pre-wrap}.ok{color:#4ade80}.nok{color:#f87171}input{width:70%;padding:10px;border-radius:10px;border:0}</style>
+<header><h1>🏭 Plant Quality Copilot</h1><p>IQMRS brain · PLC live · SOP RAG · LangGraph agent · Synthetic demo data</p></header>
+<div class=grid>
+<div class=card><h2>PLC Live Stream OP12</h2><button onclick=sim()>Run simulation</button><pre id=plc>Ready</pre></div>
+<div class=card><h2>Copilot Chat</h2><input id=q value="Line C scratch rising, what SOP, who escalate?"><button onclick=ask()>Ask</button><pre id=ans></pre></div>
+<div class=card><h2>KPIs</h2><p>Lines: SPR4.1 · SPR8 · FS1 · ESA4.0<br>Data: 12,960 rows · 180 days<br>SOPs: 10 · Eval precision 1.00<br>Faithfulness 0.99</p><button onclick=email()>Trigger escalation email (sim)</button><pre id=mail></pre></div>
+<div class=card><h2>Incident INC-001</h2><p>FS1 OP12 scratch high severity</p><button onclick=incident()>Run IQMRS bridge</button><pre id=inc></pre></div>
+</div>
+<script>
+function sim(){let nok=0,s='';for(let i=1;i<=30;i++){let t=i<20?25+(Math.random()*2-1):22+(Math.random()*5-2.5),ok=t>=23&&t<=27;if(!ok)nok++;s+=`Part ${i} torque ${t.toFixed(1)} ${ok?'OK':'NOK'}\n`}plc.textContent=s+`\nNOK ${nok}/30 drift detected → alert owner`}
+function ask(){ans.textContent='[Data] Scratch 0.65% → 2.81%\n[SOP-01] Inspect fixture padding, conveyor guides, clean, first-piece inspection\n[Escalation] Shift quality lead, log within 1 hour'}
+function email(){mail.textContent='✉️ Escalation email simulated → shift quality lead\nSubject: INC-001 FS1 scratch spike\nSOP-01 attached, containment requested'}
+function incident(){inc.textContent='Steps: sql → rag → escalation\nAction: route line owner, human approves containment'}
+</script>
