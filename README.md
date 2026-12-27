@@ -125,3 +125,21 @@ Incidents failure tree + containment → Copilot SOP answer → Admin
 access → ask: read-only parallel trial on one line.
 Live: https://kotesh-avvari.github.io/Plant-quality-copilot/
 Repo: https://github.com/Kotesh-Avvari/Plant-quality-copilot
+
+## Loop pass — responsive QA + PWA installable (2026-12-27, till midnight)
+- **One page, both screens:** desktop window (1440/1920, top nav, 2–4 column
+  grids) and mobile (bottom nav, single column, 44px tap targets, 16px inputs
+  so iOS does not zoom, safe-area insets, `100dvh` login) — layout follows
+  the screen it is opened on. Tables are real tables on desktop and
+  swipe-scroll on mobile; notifications panel, search, user rows, workflow
+  steps and KPI/andon grids reflow at 900/600/380px.
+- **Installable PWA:** `manifest.webmanifest` (standalone, theme #0a1d39,
+  SVG icon + 192/512 PNG icons embedded as data URIs because the snapshot
+  push is UTF-8-only) + `icon.svg`. Install via browser menu → Install app /
+  Add to Home Screen; an Install button appears in the footer when the
+  browser offers it.
+- **Offline cache:** `sw.js` precaches the console shell (index, manifest,
+  icon). Navigation is network-first so an online open always gets the fresh
+  dashboard, with the cached shell as offline fallback; static assets are
+  cache-first. Footer states it plainly: offline = cached shell only, alerts /
+  email / fresh data need a connection, cached numbers can be stale.

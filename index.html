@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Plant Quality Copilot: line rejection trends, checkpoint monitor, failure tree, escalation loop and SOP answers."><meta name="theme-color" content="#0a1d39">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Plant Quality Copilot: line rejection trends, checkpoint monitor, failure tree, escalation loop and SOP answers."><meta name="theme-color" content="#0a1d39"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Quality Copilot">
 <title>Plant Quality Copilot · Quality overview</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#eef2f7;color:#14243d}
@@ -194,6 +194,35 @@ table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}thead,tbody
 html[data-theme=dark] #sideNav{background:#12233d;border-color:#27405f}
 body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!important}body.dense .card{padding:14px}
 @media print{@page{size:A4 landscape;margin:10mm}.wrap{width:100%}table{font-size:10px}th,td{padding:3px 5px}#sideNav{display:none!important}}
+
+/* responsive QA + PWA pass (desktop window + mobile, same page) */
+.login{min-height:100dvh}
+.card{min-width:0;overflow-wrap:anywhere}
+.seg{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.subnav{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;-webkit-overflow-scrolling:touch}.subnav button{flex:none}
+@media(min-width:901px){table{display:table;width:100%}th,td{overflow-wrap:anywhere}}
+@media(max-width:900px){
+ table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+ .notifPanel{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));width:auto}
+ .searchBar kbd{display:none}.searchBar input{padding-right:16px}
+ input,textarea,select{font-size:16px} /* stop iOS focus zoom */
+ .btn,.chip,.subnav button,.seg button{min-height:44px}
+ .toast{left:12px;right:12px;max-width:none}
+}
+@media(max-width:600px){
+ .userRow{grid-template-columns:1fr}.userRow .btn{width:100%}
+ .wfStep .btn{grid-column:2;width:100%}
+ .lessonRow{grid-template-columns:1fr;gap:4px}
+ .formGrid{grid-template-columns:1fr}
+ .row>.btn{flex:1 1 auto}
+ .kpis{grid-template-columns:1fr}.andon{grid-template-columns:1fr 1fr}
+ .metrics div{min-width:calc(50% - 12px)}
+}
+@media(max-width:380px){.andon{grid-template-columns:1fr}.brand{font-size:15px}h1{font-size:24px}}
+@media(min-width:901px) and (max-width:1199px){.top{gap:14px}nav{gap:13px;font-size:14.5px}.brand{font-size:18px}}
+.installBtn{display:none}.installBtn.show{display:inline-flex}
+.netNote{font-size:13px}
+@media print{.installBtn,.netNote{display:none!important}}
 </style></head><body><a class="skip" href="#overview" onclick="return showPage('overview')">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
@@ -470,7 +499,7 @@ body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!impo
 <p class="muted">Sign-ins, acknowledgements, containment ticks, access changes and new lines/checkpoints are recorded here with the person and time. The log is kept in this browser; the server deployment writes it centrally where it cannot be edited from the console.</p>
 <div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table aria-label="Audit log"><thead><tr><th>Time</th><th>Person</th><th>Action</th><th>Detail</th></tr></thead><tbody id="auditBody"></tbody></table></div></section>
 </div></div>
-<footer>Read-only quality console. No operation controls a PLC, authorises material release, or substitutes for a plant control plan. Automatic email sending runs from the backend mail service once connected.</footer>
+<footer>Read-only quality console. No operation controls a PLC, authorises material release, or substitutes for a plant control plan. Automatic email sending runs from the backend mail service once connected. <span class="netNote" id="netNote">Works on desktop window and mobile — layout adapts to the screen you open it on. Install it (browser menu → Install app / Add to Home Screen) and the console shell is cached for offline opening; live alerts, email and fresh data still need a connection, and cached data can be stale — check the updated time before acting.</span> <button class="btn ghost installBtn" id="installBtn" type="button">Install app</button></footer>
 
 </main>
 <nav class="bottomNav" aria-label="Pages (mobile)">
@@ -1128,4 +1157,19 @@ function createIncident(){if(!canEdit()){toast('View access is read-only');retur
 function toggleSidebar(){document.body.classList.toggle('sidebar');localStorage.setItem('pqc_sidebar',document.body.classList.contains('sidebar')?'1':'0');toast(document.body.classList.contains('sidebar')?'Sidebar nav on (desktop)':'Top nav');setTimeout(()=>{if(typeof drawTrend==='function'){drawTrend();LINES.forEach(drawLine)}},60)}
 function toggleDense(){document.body.classList.toggle('dense');localStorage.setItem('pqc_dense',document.body.classList.contains('dense')?'1':'0');toast(document.body.classList.contains('dense')?'Dense table mode on':'Comfortable tables')}
 try{if(localStorage.getItem('pqc_sidebar')==='1')document.body.classList.add('sidebar');if(localStorage.getItem('pqc_dense')==='1')document.body.classList.add('dense')}catch(e){}
-</script></body></html>
+</script>
+<script>
+(function(){
+ var deferred=null,btn=document.getElementById('installBtn'),note=document.getElementById('netNote');
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;if(btn)btn.classList.add('show');});
+ if(btn)btn.addEventListener('click',function(){if(!deferred)return;deferred.prompt();deferred.userChoice.then(function(){deferred=null;btn.classList.remove('show');});});
+ window.addEventListener('appinstalled',function(){if(btn)btn.classList.remove('show');if(typeof toast==='function')toast('Installed. The console now opens from your home screen / desktop.');});
+ function net(){if(!note)return;note.dataset.online=navigator.onLine?'1':'0';
+   if(!navigator.onLine)note.textContent='You are offline — showing the cached console shell. Alerts, email and fresh data need a connection; do not act on stale numbers.';}
+ window.addEventListener('online',net);window.addEventListener('offline',net);net();
+ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+ }
+})();
+</script>
+</body></html>
