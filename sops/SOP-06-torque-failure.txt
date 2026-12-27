@@ -1,0 +1,4 @@
+SOP-06 Torque Failure (Synthetic Demo)
+Purpose: Respond to torque failures at assembly station.
+Steps: 1 Stop station. 2 Verify torque tool calibration and socket condition. 3 Inspect bolt and joint surface for damage/contamination. 4 Re-torque sample of five parts, measure with calibrated wrench. 5 If pass, restart with first-piece inspection. 6 If repeat, quarantine parts since last good check, escalate to process engineering and shift quality lead.
+Records: Log station, torque values, containment quantity, escalation number.

@@ -1,0 +1,2 @@
+SOP-01 Scratch Defects (Synthetic Demo)
+When scratch rate rises, inspect fixture padding, conveyor guides, trapped debris. Clean contact surfaces, check last tooling change, first-piece inspection, escalate if above control limit two shifts.
