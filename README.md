@@ -176,3 +176,9 @@ Repo: https://github.com/Kotesh-Avvari/Plant-quality-copilot
   Stored in `localStorage` (`pqc_docs`). Both are included in backup/restore
   and cleared by Reset saved data. Server deployment should hold these with
   people & access so there is one controlled copy.
+
+
+## Supplier quality & LPA (Admin)
+
+- **Supplier quality**: scorecard (quality/delivery/responsiveness, A–D grade), PPM vs target, lots rejected/received, status (Approved / Watch / Controlled shipping), open SCARs with raise/close, next supplier audit, watchlist email to Kotesh + Bharath, CSV export. Seed rows use SUP codes — replace with the approved vendor list.
+- **LPA audit schedule**: layered process audits (operator daily / team leader weekly / manager monthly), due/overdue states, complete (auto-schedules next layer), reschedule, plan-next-7-days, CSV export, due/overdue email.
