@@ -86,7 +86,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left
 canvas{touch-action:pan-y}
 .dtBar{height:12px;background:#e6edf6;border-radius:99px;overflow:hidden;min-width:100px}.dtBar i{display:block;height:100%;background:linear-gradient(90deg,#dc6803,#f79009)}
 details{border:1px solid #e2e9f2;border-radius:12px;padding:12px 14px;margin:10px 0;background:#fbfdff}summary{cursor:pointer;font-weight:750}
-.pitchStep{display:grid;grid-template-columns:74px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #e6edf6}.pitchStep:last-child{border-bottom:0}
+.lessonRow{display:grid;grid-template-columns:74px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #e6edf6}.lessonRow:last-child{border-bottom:0}
 @media(max-width:420px){.andon{grid-template-columns:1fr 1fr}.andon div{padding:11px 12px;font-size:14px}.btn{padding:11px 13px}.chip{padding:8px 10px;font-size:14px}h1{font-size:25px}.sub{font-size:15px}}
 
 html[data-theme=dark] body{background:#0b1626;color:#e6eef8}
@@ -104,7 +104,15 @@ kbd{background:#eef2f7;border:1px solid #cfdaea;border-bottom-width:3px;border-r
 .modal{position:fixed;inset:0;background:#0a1d3988;display:grid;place-items:center;z-index:90;padding:18px}.modalCard{background:#fff;color:#14243d;border-radius:18px;padding:24px;width:min(520px,100%);line-height:2}
 html[data-theme=dark] .modalCard{background:#12233d;color:#e6eef8}
 @media print{.tourBox,.modal{display:none!important}}
-</style></head><body><a class="skip" href="#overview">Skip to quality overview</a>
+
+/* pages refactor */
+.page{animation:pageIn .18s ease}@keyframes pageIn{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.subnav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.subnav button{border:1px solid #b9cdf0;background:#fff;color:#144478;border-radius:99px;padding:10px 16px;font-weight:750}
+.subnav button.on{background:#2865fa;color:#fff;border-color:#2865fa}
+html[data-theme=dark] .subnav button{background:#12233d;color:#cfe3ff;border-color:#355273}html[data-theme=dark] .subnav button.on{background:#2865fa;color:#fff}
+@media(max-width:900px){nav{display:flex;order:3;width:100%;height:auto;gap:4px;overflow-x:auto;padding-bottom:8px}nav a{padding:8px 10px;white-space:nowrap}nav a.on:after{bottom:2px}}
+@media print{.page,.adminPanel{display:block!important}.subnav{display:none!important}}
+</style></head><body><a class="skip" href="#overview" onclick="return showPage('overview')">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
 <h1 style="margin-top:24px">Sign in to the quality console</h1>
@@ -134,10 +142,11 @@ html[data-theme=dark] .modalCard{background:#12233d;color:#e6eef8}
 
 <div id="app" class="hidden">
 <header><div class="wrap top"><div class="brand"><span class="mark">◆</span> Plant Quality Copilot</div>
-<nav><a class="on" href="#overview">Overview</a><a href="#lines">Lines</a><a href="#incidents">Incidents<span class="badge">3</span></a><a href="#copilot">Copilot</a><a href="#manual">Setup</a><a href="#admin" class="adminOnly">Admin</a></nav>
+<nav aria-label="Pages"><a class="on" href="#overview" data-nav="overview" onclick="return showPage('overview')">Overview</a><a href="#lines" data-nav="lines" onclick="return showPage('lines')">Lines</a><a href="#incidents" data-nav="incidents" onclick="return showPage('incidents')">Incidents<span class="badge">3</span></a><a href="#copilot" data-nav="copilot" onclick="return showPage('copilot')">Copilot</a><a href="#admin" data-nav="admin" class="editOnly" onclick="return showPage('admin')">Admin</a></nav>
 <span class="demo">● Rehearsal · sample data</span><span class="roleBadge" id="roleBadge">admin</span><span class="avatar" id="avatar">KA</span>
 <button class="btn ghost" onclick="toggleTheme()" id="themeBtn" title="Dark / light (D)">🌙</button><button class="btn ghost" onclick="startTour()" title="Guided tour (T)">▶ Tour</button><button class="btn ghost" onclick="showKeys()" title="Keyboard shortcuts (?)">?</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
-<main class="wrap" id="overview">
+<main class="wrap" id="main">
+<div class="page" data-page="overview" id="page-overview">
 <h1>Quality overview</h1>
 <div class="row" style="margin-bottom:14px"><span class="pill red">● FS1 needs attention</span><span class="pill green">3 lines in control</span><span class="pill">Shift B · sample data</span><span class="small muted" id="updated">Updated just now</span></div>
 <p class="small muted" id="whoami"></p><div class="row" style="margin:0 0 16px"><button class="btn ghost" onclick="exportCsv('lines')">⬇ Line data CSV</button><button class="btn ghost" onclick="exportCsv('incidents')">⬇ Incidents CSV</button><button class="btn ghost" onclick="exportCsv('spc')">⬇ SPC CSV</button><button class="btn" onclick="printReport()">🖨 Print / save PDF</button><span class="small muted">CSV opens in Excel. Print uses your browser's “Save as PDF”.</span></div><p class="sub">Quality overview for the last 180 days — 12,960 inspection records across SPR4.1, SPR8, FS1 and ESA4.0. FS1 needs attention first: scratch rejects have crossed the 2% critical limit.</p>
@@ -152,19 +161,16 @@ html[data-theme=dark] .modalCard{background:#12233d;color:#e6eef8}
 <article class="card"><span class="pill red">INC-001 · High</span><h2 style="margin-top:10px">FS1 scratch spike at OP12</h2>
 <p class="muted">194 scratch defects in the last week. Checkpoint OP12 saw the rise first. Containment is still awaiting the line owner's confirmation.</p>
 <div class="metrics"><div><b>2.81%</b><span class="muted small">rejection rate</span></div><div><b>194</b><span class="muted small">defects / week</span></div><div><b>OP12</b><span class="muted small">checkpoint</span></div></div>
-<div class="row"><button class="btn" onclick="selectIncident(0);document.getElementById('incidents').scrollIntoView({behavior:'smooth'})">Open incident</button>
+<div class="row"><button class="btn" onclick="selectIncident(0);showPage('incidents')">Open incident</button>
 <button class="btn ghost" onclick="askPreset(0)">Ask Copilot</button></div>
 <h3>What happens next</h3><p class="muted">Record containment for stock since the last good check, inspect fixture padding and conveyor guides at OP12, then run a first-piece check before restart. Follow SOP-01.</p></article>
 </section>
 
-<section id="lines" style="margin-top:34px"><h1 style="font-size:27px">Lines</h1>
+</div>
+<div class="page hidden" data-page="lines" id="page-lines"><section id="lines"><h1 style="font-size:27px">Lines</h1>
 <p class="sub">Live view by line. Each chart updates as new inspection windows arrive; the layout below it shows where the checkpoint sits.</p>
 <div class="grid lines" id="lineCards"></div>
-<article class="card editOnly" style="margin-top:18px"><h2>Add a new line</h2><p class="muted">Edit and admin users can add a line. It gets its own live chart, layout and status tile, and is saved in this browser.</p>
-<div class="formGrid"><div><label for="newLineName">Line name</label><input id="newLineName" placeholder="e.g. FS2"></div>
-<div><label for="newLineStations">Stations (comma separated)</label><input id="newLineStations" placeholder="OP10 Load, OP20 Fit, OP30 Check, OP40 Pack"></div>
-<div><label for="newLineChk">Checkpoint station</label><input id="newLineChk" placeholder="e.g. OP30"></div>
-<button class="btn" onclick="addLine()">Add line</button></div><p id="lineNote" class="small muted"></p></article></section>
+</section>
 
 <section style="margin-top:18px"><div class="grid two">
 <article class="card"><span class="pill">OEE · Shift B</span><h2 style="margin-top:10px">Overall equipment effectiveness</h2>
@@ -198,7 +204,17 @@ html[data-theme=dark] .modalCard{background:#12233d;color:#e6eef8}
 <p class="small muted">Scratch and torque failure together account for most rejects. Fixing those two moves the plant number.</p></article>
 </section>
 
-<section id="incidents" style="margin-top:34px"><h1 style="font-size:27px">Incidents</h1>
+<section class="card" id="copq" style="margin-top:18px"><span class="pill">Cost of poor quality</span><h2 style="margin-top:10px">What rejects cost us — in rupees, not just percent</h2>
+<p class="muted">Sample month. Change the unit costs to your plant rates and the total updates. This is the number that gets a manager's attention.</p>
+<div class="formGrid">
+<div><label for="copqScrap">Scrap cost / part (₹)</label><input id="copqScrap" type="number" value="450" oninput="buildCopq()"></div>
+<div><label for="copqRework">Rework cost / part (₹)</label><input id="copqRework" type="number" value="180" oninput="buildCopq()"></div>
+<div><label for="copqSort">Sorting / inspection (₹/hr)</label><input id="copqSort" type="number" value="650" oninput="buildCopq()"></div>
+<div><label for="copqDown">Downtime cost (₹/hr)</label><input id="copqDown" type="number" value="8500" oninput="buildCopq()"></div></div>
+<div id="copqOut" style="margin-top:16px"></div></section>
+
+</div>
+<div class="page hidden" data-page="incidents" id="page-incidents"><section id="incidents"><h1 style="font-size:27px">Incidents</h1>
 <p class="sub">One case per abnormal window. The owner records containment, the likely cause is checked against evidence, and closure needs a quality review.</p>
 <div class="grid two">
 <article class="card"><h2>Incident history</h2><div id="incidentList"></div>
@@ -207,7 +223,25 @@ html[data-theme=dark] .modalCard{background:#12233d;color:#e6eef8}
 <h3>Reading the tree</h3><p class="muted" id="treeText"></p></article>
 </div></section>
 
-<section class="grid two" style="margin-top:18px">
+<section class="card" id="lessons" style="margin-top:18px"><span class="pill">Lessons learnt</span><h2 style="margin-top:10px">What we already learnt — search before you repeat it</h2>
+<p class="muted">Every closed case leaves a lesson: what happened, what actually caused it, what fixed it. Search by defect, line or keyword so the next shift starts from evidence, not memory.</p>
+<div class="row"><input id="lessonQ" aria-label="Search lessons" placeholder="Search: scratch, torque, OP12, fixture…" style="flex:1;min-width:220px" oninput="buildLessons()">
+<select id="lessonLine" aria-label="Filter by line" style="width:auto" onchange="buildLessons()"><option>All lines</option><option>SPR4.1</option><option>SPR8</option><option>FS1</option><option>ESA4.0</option></select></div>
+<div id="lessonList" style="margin-top:14px"></div>
+<div class="editOnly" style="margin-top:16px"><h3>Add a lesson (edit / admin)</h3><div class="formGrid">
+<div><label for="lesTitle">Title</label><input id="lesTitle" placeholder="e.g. Scratch rise traced to worn padding"></div>
+<div><label for="lesLine">Line</label><select id="lesLine"><option>FS1</option><option>SPR4.1</option><option>SPR8</option><option>ESA4.0</option></select></div>
+<div><label for="lesBody">Cause → fix</label><input id="lesBody" placeholder="Cause, then the fix that held"></div>
+<button class="btn" onclick="addLesson()">Save lesson</button></div></div></section>
+
+<section class="card" id="capa" style="margin-top:18px"><span class="pill amber">8D / CAPA</span><h2 style="margin-top:10px">8D report — INC-001 FS1 scratch spike</h2>
+<p class="muted">One disciplined form from containment to prevention. Fill each D, save in this browser, export for the quality review. <b id="capaPct"></b></p>
+<div class="formGrid" id="capaForm"></div>
+<div class="row" style="margin-top:14px"><button class="btn editOnly" onclick="saveCapa()">Save 8D</button>
+<button class="btn ghost" onclick="exportCapa()">⬇ Export 8D (.txt)</button><span id="capaNote" class="small muted"></span></div></section>
+
+</div>
+<div class="page hidden" data-page="copilot" id="page-copilot"><h1 style="font-size:27px">Copilot</h1><p class="sub">Ask about a line or procedure, review the escalation draft, and see who gets told.</p><section class="grid two" style="margin-top:18px">
 <article class="card" id="copilot"><span class="pill">SOP-01 to SOP-10 indexed</span><h2 style="margin-top:10px">Ask about the line</h2>
 <p class="muted">Numbers come from inspection records. Procedure answers come from the SOPs, with the source named. If the SOPs do not cover it, the Copilot says so.</p>
 <div class="chips" id="chips"></div><div class="chat" id="chat" aria-live="polite" aria-label="Copilot conversation"></div>
@@ -237,41 +271,15 @@ html[data-theme=dark] .modalCard{background:#12233d;color:#e6eef8}
 <label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> First-piece check passed before restart</label>
 <p id="checkNote" class="small muted">0 of 4 done. The case cannot close until all four are recorded.</p></section>
 
-<section class="card" id="lessons" style="margin-top:18px"><span class="pill">Lessons learnt</span><h2 style="margin-top:10px">What we already learnt — search before you repeat it</h2>
-<p class="muted">Every closed case leaves a lesson: what happened, what actually caused it, what fixed it. Search by defect, line or keyword so the next shift starts from evidence, not memory.</p>
-<div class="row"><input id="lessonQ" aria-label="Search lessons" placeholder="Search: scratch, torque, OP12, fixture…" style="flex:1;min-width:220px" oninput="buildLessons()">
-<select id="lessonLine" aria-label="Filter by line" style="width:auto" onchange="buildLessons()"><option>All lines</option><option>SPR4.1</option><option>SPR8</option><option>FS1</option><option>ESA4.0</option></select></div>
-<div id="lessonList" style="margin-top:14px"></div>
-<div class="editOnly" style="margin-top:16px"><h3>Add a lesson (edit / admin)</h3><div class="formGrid">
-<div><label for="lesTitle">Title</label><input id="lesTitle" placeholder="e.g. Scratch rise traced to worn padding"></div>
-<div><label for="lesLine">Line</label><select id="lesLine"><option>FS1</option><option>SPR4.1</option><option>SPR8</option><option>ESA4.0</option></select></div>
-<div><label for="lesBody">Cause → fix</label><input id="lesBody" placeholder="Cause, then the fix that held"></div>
-<button class="btn" onclick="addLesson()">Save lesson</button></div></div></section>
-
-<section class="card" id="capa" style="margin-top:18px"><span class="pill amber">8D / CAPA</span><h2 style="margin-top:10px">8D report — INC-001 FS1 scratch spike</h2>
-<p class="muted">One disciplined form from containment to prevention. Fill each D, save in this browser, export for the quality review. <b id="capaPct"></b></p>
-<div class="formGrid" id="capaForm"></div>
-<div class="row" style="margin-top:14px"><button class="btn editOnly" onclick="saveCapa()">Save 8D</button>
-<button class="btn ghost" onclick="exportCapa()">⬇ Export 8D (.txt)</button><span id="capaNote" class="small muted"></span></div></section>
-
-<section class="card" id="copq" style="margin-top:18px"><span class="pill">Cost of poor quality</span><h2 style="margin-top:10px">What rejects cost us — in rupees, not just percent</h2>
-<p class="muted">Sample month. Change the unit costs to your plant rates and the total updates. This is the number that gets a manager's attention.</p>
-<div class="formGrid">
-<div><label for="copqScrap">Scrap cost / part (₹)</label><input id="copqScrap" type="number" value="450" oninput="buildCopq()"></div>
-<div><label for="copqRework">Rework cost / part (₹)</label><input id="copqRework" type="number" value="180" oninput="buildCopq()"></div>
-<div><label for="copqSort">Sorting / inspection (₹/hr)</label><input id="copqSort" type="number" value="650" oninput="buildCopq()"></div>
-<div><label for="copqDown">Downtime cost (₹/hr)</label><input id="copqDown" type="number" value="8500" oninput="buildCopq()"></div></div>
-<div id="copqOut" style="margin-top:16px"></div></section>
-
-<section class="card adminOnly" id="thresholds" style="margin-top:18px"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">Alert thresholds</h2>
-<p class="muted">Set the limit that opens a case on each line, how long before an unacknowledged case escalates, and who it escalates to. Saved in this browser for the rehearsal; the plant version stores these on the server.</p>
-<div class="formGrid" id="thrForm"></div>
-<div class="formGrid" style="margin-top:10px">
-<div><label for="thrAck">Escalate if not acknowledged in (minutes)</label><input id="thrAck" type="number" value="30"></div>
-<div><label for="thrEsc">Escalates to</label><input id="thrEsc" value="Quality manager"></div>
-<button class="btn" onclick="saveThresholds()">Save thresholds</button></div>
-<p id="thrNote" class="small muted"></p></section>
-<section class="card adminOnly" id="admin" style="margin-top:18px"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">People and access</h2>
+</div>
+<div class="page hidden" data-page="admin" id="page-admin"><h1 style="font-size:27px">Admin</h1>
+<p class="sub">People and access, line setup, alert thresholds, and plant setup. What you can change depends on your access — view is read-only.</p>
+<div class="subnav" role="tablist" aria-label="Admin sections">
+<button class="on adminOnly" data-admin="people" onclick="showAdmin('people',this)">People &amp; access</button>
+<button class="editOnly" data-admin="editlines" onclick="showAdmin('editlines',this)">Edit lines</button>
+<button class="adminOnly" data-admin="thresholds" onclick="showAdmin('thresholds',this)">Thresholds</button>
+<button data-admin="setup" onclick="showAdmin('setup',this)">Setup &amp; audit</button></div>
+<div class="adminPanel" data-panel="people"><section class="card adminOnly" id="people" style="margin-top:18px"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">People and access</h2>
 <p class="muted">Add people and choose what they can do. <b>View</b> is read-only. <b>Edit</b> can add checkpoints and new lines. <b>Admin</b> can also manage people, including making someone else an admin. This rehearsal stores the list in this browser only (demo auth) — real accounts need the backend in the README.</p>
 <div class="formGrid"><div><label for="newUserName">Name</label><input id="newUserName" placeholder="Full name"></div>
 <div><label for="newUserEmail">Work email</label><input id="newUserEmail" placeholder="name@ranegroup.com"></div>
@@ -279,25 +287,30 @@ html[data-theme=dark] .modalCard{background:#12233d;color:#e6eef8}
 <button class="btn" onclick="addUser()">Add person</button></div>
 <div class="roleHelp"><div><b>👁 View</b><p class="small muted">Sees overview, charts, incidents and Copilot. Edit controls are hidden.</p></div><div><b>✏️ Edit</b><p class="small muted">Everything in View, plus add checkpoints, add new lines, acknowledge and record containment.</p></div><div><b>🛡 Admin</b><p class="small muted">Everything in Edit, plus add/remove people and change anyone's access, including making another admin.</p></div></div><div id="userList"></div>
 <div class="row"><button class="btn ghost" onclick="resetDemo()">Reset demo data</button><span class="small muted">Clears added people, lines and checkpoints from this browser.</span></div></section>
-<section class="card" style="margin-top:18px" id="auditCard"><div class="row"><div><span class="pill">Audit log · demo</span><h2 style="margin-top:10px">Who did what, and when</h2></div><span class="spacer"></span><button class="btn ghost adminOnly" onclick="clearAudit()">Clear log</button></div>
-<p class="muted">Sign-ins, acknowledgements, containment ticks, access changes and new lines/checkpoints are recorded here with the person and time. This rehearsal keeps the log in this browser; the plant version writes it to the server where it cannot be edited from the console.</p>
-<div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table aria-label="Audit log"><thead><tr><th>Time</th><th>Person</th><th>Action</th><th>Detail</th></tr></thead><tbody id="auditBody"></tbody></table></div></section>
-<section class="card" id="pitch" style="margin-top:18px"><span class="pill">Manager pitch · 2 minutes</span><h2 style="margin-top:10px">What to say, and what to click</h2>
-<p class="muted">Keep it plain. This is a rehearsal on sample data that shows the exact flow we would run in the plant — say that in the first 20 seconds and nobody can accuse you of overselling.</p>
-<div class="pitchStep"><b>0:00</b><div><b>Open on the overview.</b> “Four lines, one screen. FS1 is red because scratch rejects crossed our 2% critical limit — 0.65% to 2.81%. The other three lines are in control. This is sample data; the flow is the real proposal.”</div></div>
-<div class="pitchStep"><b>0:30</b><div><b>Click the FS1 line card / SPC chart.</b> “The p-chart and run rules tell us this is a process change, not a bad hour. Points outside the limits and the run on one side mean we investigate OP12 — fixture padding and conveyor guides first.”</div></div>
-<div class="pitchStep"><b>1:00</b><div><b>Open INC-001 and the failure tree.</b> “Every abnormal window becomes one case: owner, containment checklist, failure tree. A branch only closes when the check is recorded.” Then tick one containment item live.</div></div>
-<div class="pitchStep"><b>1:30</b><div><b>Ask the Copilot the scratch question.</b> “Numbers come from inspection records, procedure from SOP-01 and SOP-05, with sources named. Ask it something outside the SOPs and it refuses instead of guessing.”</div></div>
-<div class="pitchStep"><b>1:50</b><div><b>Show the escalation email + routing.</b> “The draft goes to the line owner, lead copied, escalates in 30 minutes if unacknowledged. A person approves before anything sends. In this rehearsal alerts route to my work mail.”</div></div>
-<div class="pitchStep"><b>2:00</b><div><b>The ask.</b> “Approval for a read-only trial: OPC UA counters on an approved plant PC, current SOPs loaded, one week running in parallel with today's process. No PLC writes, no material release, ever.”</div></div>
-<h3 style="margin-top:20px">If he asks…</h3>
-<details><summary>“Is this live plant data?”</summary><p class="muted">No — sample data, labelled on every screen. The plant version reads the same counters the HMI shows, read-only, and we prove the numbers match in a supervised trial before anyone relies on it.</p></details>
-<details><summary>“Can it stop the line or release material?”</summary><p class="muted">No. It never writes to a PLC and never releases material. It detects, routes and drafts; people decide and act under the control plan.</p></details>
-<details><summary>“What about our SOPs staying confidential?”</summary><p class="muted">SOPs are loaded locally on plant systems, not uploaded anywhere. This rehearsal uses synthetic SOP text only.</p></details>
-<details><summary>“Who can see or change what?”</summary><p class="muted">View is read-only, Edit adds checkpoints and lines, Admin manages people. Every sign-in, acknowledgement and access change is in the audit log. Real accounts need the backend — this page is the demo of that model.</p></details>
-<details><summary>“What does it cost to try?”</summary><p class="muted">One approved PC, read-only counter access from Automation, and a week of parallel running. If the numbers do not match the HMI, we stop and nothing in production has changed.</p></details>
-<div class="row" style="margin-top:14px"><button class="btn ghost" onclick="printReport()">🖨 Print this pitch sheet</button></div></section>
-<section class="card" id="manual" style="margin-top:18px"><h2>How this runs in the plant</h2>
+</div>
+<div class="adminPanel hidden" data-panel="editlines">
+<article class="card editOnly"><h2>Edit lines</h2><p class="muted">Create a new line, or add a checkpoint to an existing line. New lines and checkpoints are tracked on the Lines page straight away.</p></article>
+<article class="card editOnly" style="margin-top:18px"><h2>Add a new line</h2><p class="muted">Edit and admin users can add a line. It gets its own live chart, layout and status tile, and is saved in this browser.</p>
+<div class="formGrid"><div><label for="newLineName">Line name</label><input id="newLineName" placeholder="e.g. FS2"></div>
+<div><label for="newLineStations">Stations (comma separated)</label><input id="newLineStations" placeholder="OP10 Load, OP20 Fit, OP30 Check, OP40 Pack"></div>
+<div><label for="newLineChk">Checkpoint station</label><input id="newLineChk" placeholder="e.g. OP30"></div>
+<button class="btn" onclick="addLine()">Add line</button></div><p id="lineNote" class="small muted"></p></article>
+<article class="card editOnly" style="margin-top:18px"><h2>Add a checkpoint to an existing line</h2>
+<p class="muted">Pick the line, name the checkpoint. It appears in that line's layout on the Lines page.</p>
+<div class="formGrid"><div><label for="adminChkLine">Line</label><select id="adminChkLine"></select></div>
+<div><label for="adminChkName">Checkpoint</label><input id="adminChkName" placeholder="e.g. OP25 Vision check"></div>
+<button class="btn" onclick="addCheckpointAdmin()">Add checkpoint</button></div>
+<p id="adminChkNote" class="small muted"></p></article></div>
+<div class="adminPanel hidden" data-panel="thresholds"><section class="card adminOnly" id="thresholds" style="margin-top:18px"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">Alert thresholds</h2>
+<p class="muted">Set the limit that opens a case on each line, how long before an unacknowledged case escalates, and who it escalates to. Saved in this browser for the rehearsal; the plant version stores these on the server.</p>
+<div class="formGrid" id="thrForm"></div>
+<div class="formGrid" style="margin-top:10px">
+<div><label for="thrAck">Escalate if not acknowledged in (minutes)</label><input id="thrAck" type="number" value="30"></div>
+<div><label for="thrEsc">Escalates to</label><input id="thrEsc" value="Quality manager"></div>
+<button class="btn" onclick="saveThresholds()">Save thresholds</button></div>
+<p id="thrNote" class="small muted"></p></section>
+</div>
+<div class="adminPanel hidden" data-panel="setup"><section class="card" id="manual" style="margin-top:18px"><h2>How this runs in the plant</h2>
 <p class="muted">The PLC keeps counting every part — OK or not OK. A read-only OPC UA reader on an approved plant PC passes those counts to IQMRS. When a window turns abnormal, IQMRS opens a case, routes it to the line owner and escalates if nobody acknowledges it. The Copilot sits beside it: it reads the same records and the SOPs, and drafts the first response for a person to approve.</p>
 <div class="arch">
 <div class="node">🏭<b>PLC / station</b><span>Part-by-part OK / not OK, torque and counters</span></div>
@@ -308,11 +321,16 @@ html[data-theme=dark] .modalCard{background:#12233d;color:#e6eef8}
 </div>
 <p class="small muted" style="margin-top:16px">Setup, in order: confirm the controller and read-only OPC UA counters with Automation · load the current SOPs · compare readings against the HMI in a supervised trial · run in parallel with the existing quality process for a week · only then make it part of the routine. Full step-by-step manual is in the repository (USER_MANUAL.md).</p>
 </section>
+<section class="card" style="margin-top:18px" id="auditCard"><div class="row"><div><span class="pill">Audit log · demo</span><h2 style="margin-top:10px">Who did what, and when</h2></div><span class="spacer"></span><button class="btn ghost adminOnly" onclick="clearAudit()">Clear log</button></div>
+<p class="muted">Sign-ins, acknowledgements, containment ticks, access changes and new lines/checkpoints are recorded here with the person and time. This rehearsal keeps the log in this browser; the plant version writes it to the server where it cannot be edited from the console.</p>
+<div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table aria-label="Audit log"><thead><tr><th>Time</th><th>Person</th><th>Action</th><th>Detail</th></tr></thead><tbody id="auditBody"></tbody></table></div></section>
+</div></div>
 <footer>Rehearsal with sample data. Real equipment does not feed or trigger external messages here. No operation controls a PLC, authorises material release, or substitutes for a plant control plan.</footer>
+
 </main></div>
 <div class="tip" id="tip"></div>
 <div id="tour" class="tourBox hidden" role="dialog" aria-label="Guided tour"><span class="pill amber" id="tourStep"></span><h2 id="tourTitle" style="margin:10px 0 4px"></h2><p id="tourText"></p><div class="row"><button class="btn ghost" onclick="tourMove(-1)">← Back</button><button class="btn" onclick="tourMove(1)" id="tourNext">Next →</button><span class="spacer"></span><button class="btn ghost" onclick="endTour()">End tour</button></div></div>
-<div id="keys" class="modal hidden" role="dialog" aria-label="Keyboard shortcuts"><div class="modalCard"><h2 style="margin-top:0">Keyboard shortcuts</h2><div><kbd>1</kbd> Overview &nbsp;<kbd>2</kbd> Lines &nbsp;<kbd>3</kbd> Incidents &nbsp;<kbd>4</kbd> Copilot</div><div><kbd>D</kbd> Dark / light &nbsp;<kbd>T</kbd> Guided tour &nbsp;<kbd>P</kbd> Print report</div><div><kbd>/</kbd> Ask Copilot &nbsp;<kbd>?</kbd> This help &nbsp;<kbd>Esc</kbd> Close</div><button class="btn" style="margin-top:14px" onclick="hideKeys()">Close</button></div></div>
+<div id="keys" class="modal hidden" role="dialog" aria-label="Keyboard shortcuts"><div class="modalCard"><h2 style="margin-top:0">Keyboard shortcuts</h2><div><kbd>1</kbd> Overview &nbsp;<kbd>2</kbd> Lines &nbsp;<kbd>3</kbd> Incidents &nbsp;<kbd>4</kbd> Copilot &nbsp;<kbd>5</kbd> Admin</div><div><kbd>D</kbd> Dark / light &nbsp;<kbd>T</kbd> Guided tour &nbsp;<kbd>P</kbd> Print report</div><div><kbd>/</kbd> Ask Copilot &nbsp;<kbd>?</kbd> This help &nbsp;<kbd>Esc</kbd> Close</div><button class="btn" style="margin-top:14px" onclick="hideKeys()">Close</button></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -343,7 +361,7 @@ document.querySelectorAll('input[type=checkbox]').forEach(e=>e.disabled=!canEdit
 $('roleBadge').textContent=CURRENT.role+(CURRENT.guest?' (not on list)':'');
 $('whoami').textContent='Signed in as '+CURRENT.name+' ('+CURRENT.email+') · '+CURRENT.role+' access'+(CURRENT.role==='view'?' — read-only':'');
 $('avatar').textContent=(CURRENT.name||'U').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
-if(CURRENT.role==='admin')buildUsers()}
+if(CURRENT.role==='admin')buildUsers();if(typeof showAdmin==='function')showAdmin(CURRENT.role==='admin'?'people':'editlines')}
 function buildUsers(){$('userList').innerHTML=USERS.map((u,i)=>`<div class="userRow"><b>${u.name}</b><span class="muted small">${u.email}</span>
 <select aria-label="Access for ${u.email}" onchange="setRole(${i},this.value)">${['view','edit','admin'].map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select>
 <button class="btn ghost" onclick="removeUser(${i})">Remove</button></div>`).join('')}
@@ -381,7 +399,7 @@ if(LINES.some(l=>l.name.toLowerCase()===name.toLowerCase())){toast('A line with 
 const chkName=$('newLineChk').value.trim().toUpperCase();let chk=ops.findIndex(o=>o.toUpperCase().startsWith(chkName));if(chk<0)chk=ops.length-2;
 const colors=['#0e9384','#dc6803','#6941c6','#175cd3'];
 LINES.push({name,color:colors[LINES.length%4],fpy:97.4,rate:0.92,avg:0.98,ops,chk,checkpoints:[chk],data:series(9000+LINES.length*131,180,0.98,0)});
-saveLines();audit('Line added',name+' · '+ops.length+' stations · checkpoint '+ops[chk]);buildLines();bindLineTips();drawTrend();buildAndon();buildOee();applyRole();
+saveLines();audit('Line added',name+' · '+ops.length+' stations · checkpoint '+ops[chk]);buildLines();bindLineTips();drawTrend();buildAndon();buildOee();fillAdminChkLines();applyRole();
 $('lineNote').textContent=name+' added with '+ops.length+' stations. Checkpoint: '+ops[chk]+'. Saved in this browser.';
 toast(name+' is now being tracked')}
 function addCheckpoint(i){if(!canEdit()){toast('View access is read-only');return}
@@ -473,7 +491,7 @@ const PRESETS=[
 ['Which line is worst this week?','FS1, at 2.81% rejects — the only line above the 2% critical limit.\n\nSPR4.1 is at 1.18%, SPR8 at 1.03% and ESA4.0 at 0.69%. All three are in control.'],
 ['What is the salary policy?','That is not covered in the plant SOPs, so I will not guess. For anything outside quality procedures, please check with HR or your shift lead.']];
 function addMsg(t,me){const d=document.createElement('div');d.className='msg '+(me?'me':'bot');d.textContent=t;$('chat').appendChild(d);$('chat').scrollTop=1e6}
-function askPreset(i){addMsg(PRESETS[i][0],1);setTimeout(()=>addMsg(PRESETS[i][1]),350)}
+function askPreset(i){showPage('copilot');addMsg(PRESETS[i][0],1);setTimeout(()=>addMsg(PRESETS[i][1]),350)}
 function ask(){const q=$('q').value.trim();if(!q)return;$('q').value='';addMsg(q,1);const s=q.toLowerCase();
 let a='I can answer from the inspection records and SOP-01 to SOP-10. Try asking about a line, a defect, or a procedure — for example, “What should we check when torque fails?”';
 if(s.includes('torque')||s.includes('bolt'))a=PRESETS[1][1];
@@ -486,9 +504,8 @@ else if(s.includes('acknowledge')||s.includes('owner'))a='INC-001 is routed to t
 else if(s.includes('oee'))a='OEE is availability × performance × quality. ESA4.0 leads at about 88%, FS1 trails near 75% because quality (93.9% first-pass yield) and performance both drag. Fix FS1 scratch first — it lifts quality and OEE together.';
 else if(s.includes('spc')||s.includes('control limit')||s.includes('p-chart')||s.includes('stable'))a='The FS1 p-chart plots reject rate in subgroups of 400 against 3-sigma control limits. Points outside the limits mean the process changed. FS1 has points above the upper limit, so investigate OP12 fixture and guides rather than treating it as a bad hour.';
 else if(s.includes('shift'))a='Shift C rejects run highest (about 1.84% vs 1.27% on Shift A, last 30 days sample). Check staffing, tooling-change timing and first-piece discipline on nights before changing the process.';
-else if(s.includes('audit')||s.includes('who did'))a='The audit log near the bottom records sign-ins, acknowledgements, containment ticks and access changes with person and time. In this rehearsal it is stored in this browser; the plant version writes it server-side.';
+else if(s.includes('audit')||s.includes('who did'))a='The audit log (Admin → Setup & audit) records sign-ins, acknowledgements, containment ticks and access changes with person and time. In this rehearsal it is stored in this browser; the plant version writes it server-side.';
 else if(s.includes('downtime')||s.includes('stopped')||s.includes('stop reason'))a='Last 30 days (sample): tooling change/adjustment on FS1 is the top unplanned stop reason (612 minutes), then fixture cleaning and debris (438). Fix tooling discipline and OP12 cleaning first — together they are over a third of lost time.';
-else if(s.includes('pitch')||s.includes('manager'))a='Two minutes: FS1 red at 2.81% vs the 2% limit, SPC run rules prove it is a process change, INC-001 failure tree + containment, Copilot answer with SOP sources, escalation routing, then the ask — a read-only parallel trial. The full script is in the Manager pitch section.';
 else if(s.includes('salary')||s.includes('policy'))a=PRESETS[3][1];
 setTimeout(()=>addMsg(a),350)}
 /* ---------- OEE, shifts, SPC ---------- */
@@ -572,7 +589,7 @@ let LESSONS=JSON.parse(localStorage.getItem('pqc_lessons')||'null')||[
 {line:'SPR8',title:'Misalignment after conveyor guide loosened',body:'Guide bolt vibration-loosened → misalignment cluster on night shift. Fix: torque-mark bolts, check in shift handover.',date:'Sample'}];
 function buildLessons(){const q=($('lessonQ').value||'').toLowerCase(),ln=$('lessonLine').value;
 const rows=LESSONS.filter(l=>(ln==='All lines'||l.line===ln)&&(!q||(l.title+l.body+l.line).toLowerCase().includes(q)));
-$('lessonList').innerHTML=rows.length?rows.map(l=>`<div class="pitchStep"><b>${l.line}</b><div><b>${l.title}</b><p class="small muted" style="margin:4px 0 0">${l.body} <span>· ${l.date}</span></p></div></div>`).join(''):'<p class="muted">No lesson matches. Try “scratch”, “torque” or clear the line filter.</p>'}
+$('lessonList').innerHTML=rows.length?rows.map(l=>`<div class="lessonRow"><b>${l.line}</b><div><b>${l.title}</b><p class="small muted" style="margin:4px 0 0">${l.body} <span>· ${l.date}</span></p></div></div>`).join(''):'<p class="muted">No lesson matches. Try “scratch”, “torque” or clear the line filter.</p>'}
 function addLesson(){if(!canEdit()){toast('View access cannot add lessons');return}
 const t=$('lesTitle').value.trim(),b=$('lesBody').value.trim();if(!t||!b){toast('Give the lesson a title and cause → fix');return}
 LESSONS.unshift({line:$('lesLine').value,title:t,body:b,date:new Date().toLocaleDateString()});
@@ -605,30 +622,46 @@ function saveThresholds(){if(CURRENT.role!=='admin'){toast('Only admin can chang
 Object.keys(THR.limits).forEach(l=>THR.limits[l]=parseFloat($('thr_'+l).value)||2);
 THR.ack=+$('thrAck').value||30;THR.esc=$('thrEsc').value.trim()||'Quality manager';
 localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds();audit('Thresholds changed',JSON.stringify(THR));toast('Alert thresholds saved')}
+
+/* ---------- pages ---------- */
+let CUR_PAGE='overview';
+function redrawCharts(){if(!started)return;try{drawTrend();drawPareto();drawTorque();drawSpc();LINES.forEach(drawLine)}catch(e){}}
+function showPage(name){if(name==='admin'&&!canEdit()){toast('Admin is for edit and admin access');return false}
+CUR_PAGE=name;document.querySelectorAll('.page').forEach(pg=>pg.classList.toggle('hidden',pg.dataset.page!==name));
+document.querySelectorAll('nav a[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===name));
+try{history.replaceState(null,'','#'+name)}catch(e){}
+document.title='Plant Quality Copilot · '+name[0].toUpperCase()+name.slice(1);window.scrollTo({top:0,behavior:'smooth'});requestAnimationFrame(redrawCharts);return false}
+function showAdmin(name,btn){document.querySelectorAll('.adminPanel').forEach(pn=>pn.classList.toggle('hidden',pn.dataset.panel!==name));
+document.querySelectorAll('.subnav button').forEach(b=>{b.classList.toggle('on',b.dataset.admin===name);b.setAttribute('aria-selected',b.dataset.admin===name)});if(name==='editlines')fillAdminChkLines()}
+function fillAdminChkLines(){const sel=$('adminChkLine');if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map((l,i)=>`<option value="${i}">${l.name}</option>`).join('');if(cur)sel.value=cur}
+function addCheckpointAdmin(){if(!canEdit()){toast('View access is read-only');return}
+const i=+$('adminChkLine').value,v=$('adminChkName').value.trim();if(!v){toast('Type the checkpoint, e.g. OP25 Vision check');return}
+const l=LINES[i];l.ops.push(v);l.checkpoints.push(l.ops.length-1);saveLines();audit('Checkpoint added',l.name+' · '+v);
+buildLines();bindLineTips();applyRole();$('adminChkName').value='';$('adminChkNote').textContent=v+' added to '+l.name+'. See it in the layout on the Lines page.';toast('Checkpoint added on '+l.name+': '+v)}
 /* ---------- live tick + init ---------- */
 let tick=0;
 function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
-const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});drawTrend()}
+const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});if(CUR_PAGE==='overview')drawTrend()}
 let started=false;
-function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildThresholds();bindTips();bindLineTips();selectIncident(0);
+function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildThresholds();fillAdminChkLines();bindTips();bindLineTips();selectIncident(0);
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
-setInterval(()=>{if(!document.hidden)liveTick()},6000)}
+setInterval(()=>{if(!document.hidden)liveTick()},6000);const hp=(location.hash||'').slice(1);if(['overview','lines','incidents','copilot','admin'].includes(hp))showPage(hp);else showPage('overview')}
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(started){drawTrend();drawPareto();drawTorque();drawSpc();LINES.forEach(drawLine)}},180)});
 
 /* ---------- final EOD: theme, tour, shortcuts ---------- */
 function toggleTheme(){const d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';localStorage.setItem('pqc_theme',d?'light':'dark');const b=$('themeBtn');if(b)b.textContent=d?'🌙':'☀️';if(started){drawTrend();drawPareto();drawTorque();drawSpc();LINES.forEach(drawLine)}}
 try{if(localStorage.getItem('pqc_theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}
-const TOUR=[['andon','Plant state in 2 seconds','Andon strip: three lines running, FS1 red at 2.81% above the 2% limit. A manager sees where to look first.'],['kpis','The numbers that matter','First-pass yield, open incidents, SOP search quality and stations reporting — one row, no hunting.'],['lines','Every line, live','Each line has its own live reject chart and layout underneath, checkpoint marked. FS1 OP12 is flagged.'],['incidents','One case, one owner','INC-001: failure tree, containment checklist, acknowledgement timer and escalation routing to the line owner.'],['copilot','Ask in plain words','Copilot answers from the SOPs and records, names its source, and refuses questions outside plant procedures.'],['admin','Who can do what','Admin manages people: view is read-only, edit adds checkpoints and lines, admin can promote another admin.']];
+const TOUR=[['overview','andon','Plant state in 2 seconds','Andon strip: three lines running, FS1 red at 2.81% above the 2% limit.'],['overview','kpis','The numbers that matter','First-pass yield, open incidents, SOP search quality and stations reporting.'],['lines','lines','Every line, live','Each line has its own live reject chart and layout underneath, checkpoint marked.'],['incidents','incidents','One case, one owner','INC-001: failure tree, containment checklist and acknowledgement timer.'],['copilot','copilot','Ask in plain words','Copilot answers from the SOPs and records, names its source, and refuses outside questions.'],['admin','page-admin','Who can do what','Admin: people and access, edit lines, thresholds. View is read-only, edit adds lines/checkpoints, admin manages people.']];
 let tourI=0;
 function startTour(){if($('app').classList.contains('hidden')){toast('Sign in first, then start the tour');return}tourI=0;$('tour').classList.remove('hidden');showTour()}
-function showTour(){document.querySelectorAll('.tourHi').forEach(e=>e.classList.remove('tourHi'));const[id,t,x]=TOUR[tourI];const el=$(id);if(el){el.classList.add('tourHi');el.scrollIntoView({behavior:'smooth',block:'center'})}$('tourStep').textContent='Step '+(tourI+1)+' of '+TOUR.length;$('tourTitle').textContent=t;$('tourText').textContent=x;$('tourNext').textContent=tourI===TOUR.length-1?'Finish ✓':'Next →'}
-function tourMove(d){tourI+=d;if(tourI<0)tourI=0;if(tourI>=TOUR.length){endTour();toast('Tour done — ready for the manager');return}showTour()}
+function showTour(){document.querySelectorAll('.tourHi').forEach(e=>e.classList.remove('tourHi'));const[pg,id,t,x]=TOUR[tourI];showPage(pg);const el=$(id);if(el){el.classList.add('tourHi');setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),80)}$('tourStep').textContent='Step '+(tourI+1)+' of '+TOUR.length;$('tourTitle').textContent=t;$('tourText').textContent=x;$('tourNext').textContent=tourI===TOUR.length-1?'Finish ✓':'Next →'}
+function tourMove(d){tourI+=d;if(tourI<0)tourI=0;if(tourI>=TOUR.length){endTour();toast('Tour done');return}showTour()}
 function endTour(){$('tour').classList.add('hidden');document.querySelectorAll('.tourHi').forEach(e=>e.classList.remove('tourHi'))}
 function showKeys(){$('keys').classList.remove('hidden')}function hideKeys(){$('keys').classList.add('hidden')}
 document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();
 if(k==='escape'){hideKeys();endTour()}else if(k==='d')toggleTheme();else if(k==='t')startTour();else if(k==='?')showKeys();
 else if(k==='p'&&typeof printReport==='function')printReport();
-else if(k==='/'){e.preventDefault();const q=$('q')||document.querySelector('#copilot input,#copilot textarea');if(q){q.scrollIntoView({behavior:'smooth',block:'center'});q.focus()}}
-else if(['1','2','3','4'].includes(k)){const ids=['overview','lines','incidents','copilot'];const el=$(ids[+k-1]);if(el)el.scrollIntoView({behavior:'smooth'})}});
+else if(k==='/'){e.preventDefault();const q=$('q')||document.querySelector('#copilot input,#copilot textarea');showPage('copilot');if(q)setTimeout(()=>q.focus(),80)}
+else if(['1','2','3','4','5'].includes(k)){showPage(['overview','lines','incidents','copilot','admin'][+k-1])}});
 </script></body></html>
