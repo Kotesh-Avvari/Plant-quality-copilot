@@ -93,14 +93,18 @@ create table public.audit_log (
   created_at timestamptz not null default now()
 );
 
--- Seed lines + demo routing (all mail to admin until real org chart is filled)
+-- Seed lines + routing (every role: Kotesh Avvari + Bharath K)
 insert into public.lines (code) values ('SPR4.1'),('SPR8'),('FS1'),('ESA4.0')
 on conflict (code) do nothing;
 insert into public.org_chart (line_id, role, name, email, escalation_order)
-select l.id, r.role, 'REPLACE_WITH_NAME', 'avvari.kotesh@ranegroup.com', r.ord
-from public.lines l cross join (values
+select l.id, r.role, p.name, p.email, r.ord
+from public.lines l
+cross join (values
   ('line_owner',1),('shift_quality_lead',2),('quality_engineer',3),('quality_manager',4)
-) as r(role, ord);
+) as r(role, ord)
+cross join (values
+  ('Kotesh Avvari','avvari.kotesh@ranegroup.com'),('Bharath K','k.bharath-contr@ranegroup.com')
+) as p(name, email);
 
 -- Role helpers
 create or replace function public.my_role() returns public.app_role
@@ -113,7 +117,7 @@ language sql stable as $$ select public.my_role() in ('edit','admin') $$;
 
 -- New auth user -> profile (view by default; admin promotes).
 -- First admin: after signing up once, run:
---   update public.profiles set role='admin' where email='avvari.kotesh@ranegroup.com';
+--   update public.profiles set role='admin' where email in ('avvari.kotesh@ranegroup.com','k.bharath-contr@ranegroup.com');
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin

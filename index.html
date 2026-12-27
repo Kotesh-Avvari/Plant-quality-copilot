@@ -146,7 +146,7 @@ html[data-theme=dark] .wfStep{background:#0f2038;border-color:#27405f}html[data-
 <div id="app" class="hidden">
 <header><div class="wrap top"><div class="brand"><span class="mark">◆</span> Plant Quality Copilot</div>
 <nav aria-label="Pages"><a class="on" href="#overview" data-nav="overview" onclick="return showPage('overview')">Overview</a><a href="#lines" data-nav="lines" onclick="return showPage('lines')">Lines</a><a href="#incidents" data-nav="incidents" onclick="return showPage('incidents')">Incidents<span class="badge">3</span></a><a href="#copilot" data-nav="copilot" onclick="return showPage('copilot')">Copilot</a><a href="#admin" data-nav="admin" class="editOnly" onclick="return showPage('admin')">Admin</a></nav>
-<span class="livePill">● Alerts route to avvari.kotesh@ranegroup.com</span><span class="roleBadge" id="roleBadge">admin</span><span class="avatar" id="avatar">KA</span>
+<span class="livePill">● Alerts route to Kotesh Avvari + Bharath K</span><span class="roleBadge" id="roleBadge">admin</span><span class="avatar" id="avatar">KA</span>
 <button class="btn ghost" onclick="toggleTheme()" id="themeBtn" title="Dark / light (D)">🌙</button><button class="btn ghost" onclick="startTour()" title="Guided tour (T)">▶ Tour</button><button class="btn ghost" onclick="showKeys()" title="Keyboard shortcuts (?)">?</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
 <main class="wrap" id="main">
 <div class="page" data-page="overview" id="page-overview">
@@ -250,11 +250,11 @@ html[data-theme=dark] .wfStep{background:#0f2038;border-color:#27405f}html[data-
 <div class="chips" id="chips"></div><div class="chat" id="chat" aria-live="polite" aria-label="Copilot conversation"></div>
 <div class="row" style="margin-top:14px"><input id="q" aria-label="Ask the Copilot" style="flex:1;min-width:220px" placeholder="e.g. What should we check when torque fails?" onkeydown="if(event.key==='Enter')ask()"><button class="btn" onclick="ask()">Ask →</button></div></article>
 <article class="card"><h2>Escalation email</h2><p class="muted">Built from the incident, the generated failure tree and the SOP. Review it, open your mail app, and send.</p>
-<label for="mailTo">To</label><input id="mailTo" value="avvari.kotesh@ranegroup.com">
+<label for="mailTo">To</label><input id="mailTo" value="avvari.kotesh@ranegroup.com,k.bharath-contr@ranegroup.com" aria-label="Alert recipients">
 <label for="mailSubject">Subject</label><input id="mailSubject">
 <label for="mailBody">Message</label><textarea id="mailBody" rows="11"></textarea>
 <div class="row" style="margin-top:14px"><button class="btn red editOnly" onclick="openMailApp()">✉ Open mail app &amp; send</button><button class="btn ghost" onclick="copyMail()">Copy email text</button></div>
-<p class="small muted">Opens your mail app addressed to avvari.kotesh@ranegroup.com with the subject, failure tree and requested actions filled in — press Send there and the alert goes out. Sending automatically with no click needs a backend mail service (SMTP / mail API on the server, see README); a browser page cannot send mail by itself.</p>
+<p class="small muted">Opens your mail app addressed to Kotesh Avvari (avvari.kotesh@ranegroup.com) and Bharath K (k.bharath-contr@ranegroup.com) with the subject, failure tree and requested actions filled in — press Send there and the alert goes out. Sending automatically with no click needs a backend mail service (SMTP / mail API on the server, see README); a browser page cannot send mail by itself.</p>
 <p id="mailNote" class="small muted"></p></article>
 </section>
 
@@ -264,13 +264,15 @@ html[data-theme=dark] .wfStep{background:#0f2038;border-color:#27405f}html[data-
 <div class="row" style="margin-top:16px"><button class="btn editOnly" id="ackBtn" onclick="ack()">Acknowledge INC-001</button><button class="btn red editOnly" onclick="emailNextOwner()">✉ Email next owner</button><span id="ackNote" class="small muted"></span></div></section>
 
 <section class="card" style="margin-top:18px" id="routingCard"><h2>Who gets told, and when</h2>
-<p class="muted">When a line crosses its limit, the case goes to that line's owner first and the shift quality lead is copied. If nobody acknowledges it in 30 minutes, it escalates to the quality manager. Until the org chart is loaded, every alert routes to avvari.kotesh@ranegroup.com.</p>
+<p class="muted">When a line crosses its limit, the case goes to that line's owner first and the shift quality lead is copied. If nobody acknowledges it in 30 minutes, it escalates to the quality manager. Every role on every line currently routes to both Kotesh Avvari (avvari.kotesh@ranegroup.com) and Bharath K (k.bharath-contr@ranegroup.com).</p>
 <div class="arch">
-<div class="node"><b>SPR4.1 owner</b><span>Route: avvari.kotesh@ranegroup.com</span></div>
-<div class="node"><b>SPR8 owner</b><span>Route: avvari.kotesh@ranegroup.com</span></div>
-<div class="node"><b>FS1 owner</b><span>Route: avvari.kotesh@ranegroup.com</span></div>
-<div class="node"><b>ESA4.0 owner</b><span>Route: avvari.kotesh@ranegroup.com</span></div>
-<div class="node"><b>Shift quality lead</b><span>Copied on every case above the limit</span></div>
+<div class="node"><b>SPR4.1 owner</b><span>Kotesh Avvari + Bharath K<br>avvari.kotesh@ranegroup.com<br>k.bharath-contr@ranegroup.com</span></div>
+<div class="node"><b>SPR8 owner</b><span>Kotesh Avvari + Bharath K<br>avvari.kotesh@ranegroup.com<br>k.bharath-contr@ranegroup.com</span></div>
+<div class="node"><b>FS1 owner</b><span>Kotesh Avvari + Bharath K<br>avvari.kotesh@ranegroup.com<br>k.bharath-contr@ranegroup.com</span></div>
+<div class="node"><b>ESA4.0 owner</b><span>Kotesh Avvari + Bharath K<br>avvari.kotesh@ranegroup.com<br>k.bharath-contr@ranegroup.com</span></div>
+<div class="node"><b>Shift quality lead</b><span>Kotesh Avvari + Bharath K — copied on every case above the limit</span></div>
+<div class="node"><b>Quality engineer</b><span>Kotesh Avvari + Bharath K — 8D / CAPA</span></div>
+<div class="node"><b>Quality manager</b><span>Kotesh Avvari + Bharath K — lesson, closure &amp; review</span></div>
 </div>
 <h3 style="margin-top:22px" id="containmentTitle">Containment checklist — INC-001</h3>
 <label style="font-weight:600"><input type="checkbox" class="containBox" style="width:auto" onchange="checklist()"> Hold stock since the last good check and record the hold reference</label>
@@ -314,7 +316,7 @@ html[data-theme=dark] .wfStep{background:#0f2038;border-color:#27405f}html[data-
 <div class="formGrid" id="thrForm"></div>
 <div class="formGrid" style="margin-top:10px">
 <div><label for="thrAck">Escalate if not acknowledged in (minutes)</label><input id="thrAck" type="number" value="30"></div>
-<div><label for="thrEsc">Escalates to</label><input id="thrEsc" value="Quality manager"></div>
+<div><label for="thrEsc">Escalates to</label><input id="thrEsc" value="Quality manager — Kotesh Avvari + Bharath K"></div>
 <button class="btn" onclick="saveThresholds()">Save thresholds</button></div>
 <p id="thrNote" class="small muted"></p></section>
 </div>
@@ -363,8 +365,9 @@ otpCode=String(Math.floor(100000+Math.random()*900000));
 $('otpNote').innerHTML='Your mail app is opening with the code addressed to '+to+' — press Send there, then enter the code. Code: <b>'+otpCode+'</b>';
 mailto(to,'Plant Quality Copilot — your one-time code','Your one-time sign-in code is '+otpCode+'. It expires in 10 minutes.');toast('Mail app opening with your code')}
 function verifyOtp(){const v=[0,1,2,3,4,5].map(i=>$('otp'+i).value).join('');if(!otpCode){toast('Send the code first');return}if(v!==otpCode){toast('That code does not match. Check and try again.');return}signIn()}
-const ADMIN_EMAIL='avvari.kotesh@ranegroup.com';
-let USERS=JSON.parse(localStorage.getItem('pqc_users')||'null')||[{name:'Kotesh Avvari',email:ADMIN_EMAIL,role:'admin'}];
+const ADMIN_EMAIL='avvari.kotesh@ranegroup.com';const BHARATH_EMAIL='k.bharath-contr@ranegroup.com';const ALERT_RECIPIENTS=ADMIN_EMAIL+','+BHARATH_EMAIL;const ALERT_NAMES='Kotesh Avvari + Bharath K';
+let USERS=JSON.parse(localStorage.getItem('pqc_users')||'null')||[{name:'Kotesh Avvari',email:ADMIN_EMAIL,role:'admin'},{name:'Bharath K',email:BHARATH_EMAIL,role:'admin'}];
+if(!localStorage.getItem('pqc_bharath_seeded')){if(!USERS.some(u=>u.email.toLowerCase()===BHARATH_EMAIL))USERS.push({name:'Bharath K',email:BHARATH_EMAIL,role:'admin'});localStorage.setItem('pqc_users',JSON.stringify(USERS));localStorage.setItem('pqc_bharath_seeded','1')}
 let CURRENT=USERS[0];
 function saveUsers(){localStorage.setItem('pqc_users',JSON.stringify(USERS))}
 function roleOf(email){email=(email||'').trim().toLowerCase();return USERS.find(u=>u.email.toLowerCase()===email)||{name:email.split('@')[0]||'Guest',email,role:'view',guest:1}}
@@ -389,7 +392,7 @@ const _old=USERS[i].role;USERS[i].role=role;saveUsers();audit('Access changed',U
 function removeUser(i){if(USERS[i].email===ADMIN_EMAIL){toast('The main admin cannot be removed');return}
 if(USERS[i].role==='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');return}
 const n=USERS[i].name;const _e=USERS[i].email;USERS.splice(i,1);saveUsers();audit('Access removed',n+' · '+_e);buildUsers();toast(n+' removed')}
-function resetSavedData(){['pqc_users','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
+function resetSavedData(){['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
 function signIn(){const email=($('passForm').classList.contains('hidden')?$('otpEmail').value:$('uid').value);
 CURRENT=roleOf(email);localStorage.setItem('pqc_session',CURRENT.email);
 $('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();audit('Signed in',CURRENT.role+' access'+(CURRENT.guest?' · not on admin list, view-only':''));
@@ -508,12 +511,12 @@ function wf(inc){if(!WORKFLOW[inc.id])WORKFLOW[inc.id]={ack:false,ackAt:'',conta
 function saveWf(){localStorage.setItem('pqc_workflow',JSON.stringify(WORKFLOW))}
 function workflowSteps(inc){const w=wf(inc),done=w.contain.filter(Boolean).length;
  return [
- {key:'detected',label:'Detected & routed',owner:inc.line+' line owner',done:true,detail:inc.meta+' · case opened, owner alerted'},
- {key:'ack',label:'Acknowledge',owner:inc.line+' line owner',done:w.ack,detail:w.ack?'Acknowledged '+w.ackAt:'Escalation timer running — 30 minutes to quality manager',action:'ack()',actionLabel:'Acknowledge'},
- {key:'contain',label:'Containment checklist',owner:'Shift quality lead',done:done===4,detail:done+' of 4 recorded'+(done===4?'':' — hold stock, inspect '+inc.checkpoint+', clean, first-piece check'),action:'goContainment()',actionLabel:'Open checklist'},
- {key:'capa',label:'8D / CAPA',owner:'Quality engineer',done:w.capa,detail:w.capa?'8D complete and saved':'Root cause, corrective action, prevention — D1 to D8',action:'openCapa()',actionLabel:'Open 8D'},
- {key:'lesson',label:'Lesson to knowledge base',owner:'Quality manager',done:w.lesson,detail:w.lesson?'Lesson saved and searchable':'Save cause → fix so the next shift starts from evidence',action:'openLessons()',actionLabel:'Add lesson'},
- {key:'closed',label:'Closure & review',owner:'Quality manager',done:w.lesson&&w.capa,detail:(w.lesson&&w.capa)?'Loop closed — ready for quality review sign-off':'Closes when 8D and lesson are both recorded'}]}
+ {key:'detected',label:'Detected & routed',owner:inc.line+' line owner ('+ALERT_NAMES+')',done:true,detail:inc.meta+' · case opened, owner alerted'},
+ {key:'ack',label:'Acknowledge',owner:inc.line+' line owner ('+ALERT_NAMES+')',done:w.ack,detail:w.ack?'Acknowledged '+w.ackAt:'Escalation timer running — 30 minutes to quality manager',action:'ack()',actionLabel:'Acknowledge'},
+ {key:'contain',label:'Containment checklist',owner:'Shift quality lead ('+ALERT_NAMES+')',done:done===4,detail:done+' of 4 recorded'+(done===4?'':' — hold stock, inspect '+inc.checkpoint+', clean, first-piece check'),action:'goContainment()',actionLabel:'Open checklist'},
+ {key:'capa',label:'8D / CAPA',owner:'Quality engineer ('+ALERT_NAMES+')',done:w.capa,detail:w.capa?'8D complete and saved':'Root cause, corrective action, prevention — D1 to D8',action:'openCapa()',actionLabel:'Open 8D'},
+ {key:'lesson',label:'Lesson to knowledge base',owner:'Quality manager ('+ALERT_NAMES+')',done:w.lesson,detail:w.lesson?'Lesson saved and searchable':'Save cause → fix so the next shift starts from evidence',action:'openLessons()',actionLabel:'Add lesson'},
+ {key:'closed',label:'Closure & review',owner:'Quality manager ('+ALERT_NAMES+')',done:w.lesson&&w.capa,detail:(w.lesson&&w.capa)?'Loop closed — ready for quality review sign-off':'Closes when 8D and lesson are both recorded'}]}
 function nextStep(inc){return workflowSteps(inc).find(st=>!st.done)||null}
 function buildWorkflow(){const inc=INCIDENTS[curIncident],steps=workflowSteps(inc),nx=nextStep(inc);
  $('workflowTitle').textContent=inc.id+' — from detection to knowledge base';
@@ -526,7 +529,7 @@ function buildWorkflow(){const inc=INCIDENTS[curIncident],steps=workflowSteps(in
  document.querySelectorAll('.containBox').forEach((b,i)=>{b.checked=!!w.contain[i];b.disabled=!canEdit()});
  const done=w.contain.filter(Boolean).length;
  $('checkNote').textContent=done+' of 4 done.'+(done===4?' Containment recorded — 8D owner is next.':' The case cannot close until all four are recorded.')}
-function prepareNextMail(){const inc=INCIDENTS[curIncident],nx=nextStep(inc);
+function prepareNextMail(){const inc=INCIDENTS[curIncident],nx=nextStep(inc);$('mailTo').value=ALERT_RECIPIENTS;
  if(nx){$('mailSubject').value='['+inc.id+'] Next action: '+nx.label+' — '+nx.owner;
   $('mailBody').value=buildMailBody(inc,'Next step in the loop: '+nx.label+'.\nOwner: '+nx.owner+'.\nStatus: '+nx.detail+'.')}
  else{$('mailSubject').value='['+inc.id+'] Loop closed — ready for quality review';
@@ -540,7 +543,7 @@ function openLessons(){const inc=INCIDENTS[curIncident];showPage('incidents');
  if(!$('lesTitle').value)$('lesTitle').value=inc.title+' — cause and fix';
  if(!$('lesBody').value)$('lesBody').value='Cause: (from 8D D4) → Fix: (from 8D D5/D7)';
  $('lesLine').value=inc.line;setTimeout(()=>$('lessons').scrollIntoView({behavior:'smooth',block:'center'}),80);toast('Write cause → fix, then Save lesson to close the loop')}
-function openMailApp(){const to=$('mailTo').value.trim()||'avvari.kotesh@ranegroup.com';
+function openMailApp(){const to=$('mailTo').value.trim()||ALERT_RECIPIENTS;
  audit('Escalation email opened in mail app',$('mailSubject').value+' → '+to);
  $('mailNote').textContent='Mail app opening → '+to+' · '+new Date().toLocaleTimeString()+' · press Send there to trigger the alert.';
  $('timeline').innerHTML+=`<div><b>Escalation email triggered</b><br><span class="muted">${$('mailSubject').value} → ${to}</span></div>`;
@@ -558,7 +561,7 @@ $('timeline').innerHTML=`<div><b>Detected</b><br><span class="muted">Abnormal wi
 <div><b>Awaiting containment</b><br><span class="muted">Owner to record the hold reference for stock since the last good check.</span></div>
 <div><b>Quality review</b><br><span class="muted">Cause confirmed against evidence, then the lesson is saved for the next shift.</span></div>`;
 $('treeIntro').textContent=inc.intro;$('tree').innerHTML=treeSvg(failureTreeFor(inc));$('treeText').textContent=treeReading(inc);
-$('mailTo').value='avvari.kotesh@ranegroup.com';$('mailSubject').value=`[${inc.id}] ${inc.title} — containment requested`;$('mailBody').value=buildMailBody(inc);$('mailNote').textContent='';
+$('mailTo').value=ALERT_RECIPIENTS;$('mailSubject').value=`[${inc.id}] ${inc.title} — containment requested`;$('mailBody').value=buildMailBody(inc);$('mailNote').textContent='';
 buildWorkflow();if(wf(inc).ack||wf(inc).contain.some(Boolean))prepareNextMail()}
 function ack(){if(!canEdit()){toast('View access is read-only');return}const inc=INCIDENTS[curIncident],w=wf(inc);
 if(w.ack){toast(inc.id+' already acknowledged');return}w.ack=true;w.ackAt='by '+CURRENT.name+' · '+new Date().toLocaleTimeString();
@@ -596,7 +599,7 @@ else if(s.includes('worst')||s.includes('which line'))a=PRESETS[2][1];
 else if(s.includes('contamin'))a='SOP-04: quarantine affected lots, check filter change dates and glove discipline, follow the wipe-down schedule, and re-inspect before release.';
 else if(s.includes('escalat'))a='SOP-05: escalate to the shift quality lead when the defect rate passes twice the baseline, any crack is found, or a customer-critical characteristic fails. Log it within one hour.';
 else if(s.includes('pareto')||s.includes('most defects'))a='Scratch (842) and torque failure (611) are the top two over 180 days. Together they are more than half of all rejects, so they get fixed first.';
-else if(s.includes('acknowledge')||s.includes('owner'))a='INC-001 is routed to the FS1 line owner with the shift quality lead copied. If it is not acknowledged in 30 minutes it escalates to the quality manager. All alerts currently route to avvari.kotesh@ranegroup.com.';
+else if(s.includes('acknowledge')||s.includes('owner'))a='INC-001 is routed to the FS1 line owner with the shift quality lead copied. If it is not acknowledged in 30 minutes it escalates to the quality manager. All alerts currently route to both Kotesh Avvari (avvari.kotesh@ranegroup.com) and Bharath K (k.bharath-contr@ranegroup.com).';
 else if(s.includes('oee'))a='OEE is availability × performance × quality. ESA4.0 leads at about 88%, FS1 trails near 75% because quality (93.9% first-pass yield) and performance both drag. Fix FS1 scratch first — it lifts quality and OEE together.';
 else if(s.includes('spc')||s.includes('control limit')||s.includes('p-chart')||s.includes('stable'))a='The FS1 p-chart plots reject rate in subgroups of 400 against 3-sigma control limits. Points outside the limits mean the process changed. FS1 has points above the upper limit, so investigate OP12 fixture and guides rather than treating it as a bad hour.';
 else if(s.includes('shift'))a='Shift C rejects run highest (about 1.84% vs 1.27% on Shift A, last 30 days). Check staffing, tooling-change timing and first-piece discipline on nights before changing the process.';
@@ -715,7 +718,7 @@ $('copqOut').innerHTML=`<div class="grid" style="grid-template-columns:repeat(au
 rows.map(([l,v])=>`<article class="card" style="box-shadow:none"><p class="small muted">${l}</p><h2>${inr(v)}</h2><div class="dtBar"><i style="width:${v/rows[0][1]*100}%"></i></div><p class="small muted">${(v/tot*100).toFixed(0)}% of plant COPQ</p></article>`).join('')+
 `</div><p class="small muted" style="margin-top:10px">Scrap + rework + sorting hours + downtime. Halving FS1 rejects saves about ${inr(rows[0][1]/2)} a month — that pays for the trial many times over.</p>`}
 /* ---------- alert thresholds (admin) ---------- */
-let THR=JSON.parse(localStorage.getItem('pqc_thr')||'null')||{limits:{'SPR4.1':2,'SPR8':2,'FS1':2,'ESA4.0':2},ack:30,esc:'Quality manager'};
+let THR=JSON.parse(localStorage.getItem('pqc_thr')||'null')||{limits:{'SPR4.1':2,'SPR8':2,'FS1':2,'ESA4.0':2},ack:30,esc:'Quality manager — Kotesh Avvari + Bharath K'};
 function buildThresholds(){$('thrForm').innerHTML=Object.keys(THR.limits).map(l=>`<div><label for="thr_${l}">${l} limit — open case above (%)</label><input id="thr_${l}" type="number" step="0.1" value="${THR.limits[l]}"></div>`).join('');
 $('thrAck').value=THR.ack;$('thrEsc').value=THR.esc;
 $('thrNote').textContent='Current: '+Object.entries(THR.limits).map(([l,v])=>l+' > '+v+'%').join(' · ')+' · escalate after '+THR.ack+' min to '+THR.esc+'.'}

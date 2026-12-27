@@ -7,7 +7,7 @@ configured — the API returns `503 SMTP not configured` instead of pretending.
 ## 1. Fill the org chart
 Edit `config/org_chart.csv`: one row per line × role
 (`line_owner`, `shift_quality_lead`, `quality_engineer`, `quality_manager`).
-Demo rows all point to avvari.kotesh@ranegroup.com; replace names/emails with
+Rows route every role to Kotesh Avvari <avvari.kotesh@ranegroup.com> and Bharath K <k.bharath-contr@ranegroup.com>; replace names/emails with
 the real owners. `ack_minutes` = time before the overdue escalation mails the
 next person.
 

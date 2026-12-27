@@ -1,18 +1,35 @@
 line,role,name,email,escalation_order,ack_minutes,active
-SPR4.1,line_owner,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,1,30,true
-SPR4.1,shift_quality_lead,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,2,30,true
-SPR4.1,quality_engineer,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,3,240,true
-SPR4.1,quality_manager,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,4,1440,true
-SPR8,line_owner,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,1,30,true
-SPR8,shift_quality_lead,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,2,30,true
-SPR8,quality_engineer,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,3,240,true
-SPR8,quality_manager,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,4,1440,true
-FS1,line_owner,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,1,30,true
-FS1,shift_quality_lead,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,2,30,true
-FS1,quality_engineer,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,3,240,true
-FS1,quality_manager,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,4,1440,true
-ESA4.0,line_owner,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,1,30,true
-ESA4.0,shift_quality_lead,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,2,30,true
-ESA4.0,quality_engineer,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,3,240,true
-ESA4.0,quality_manager,REPLACE_WITH_NAME,avvari.kotesh@ranegroup.com,4,1440,true
+SPR4.1,line_owner,Kotesh Avvari,avvari.kotesh@ranegroup.com,1,30,true
+SPR4.1,line_owner,Bharath K,k.bharath-contr@ranegroup.com,1,30,true
+SPR4.1,shift_quality_lead,Kotesh Avvari,avvari.kotesh@ranegroup.com,2,30,true
+SPR4.1,shift_quality_lead,Bharath K,k.bharath-contr@ranegroup.com,2,30,true
+SPR4.1,quality_engineer,Kotesh Avvari,avvari.kotesh@ranegroup.com,3,240,true
+SPR4.1,quality_engineer,Bharath K,k.bharath-contr@ranegroup.com,3,240,true
+SPR4.1,quality_manager,Kotesh Avvari,avvari.kotesh@ranegroup.com,4,1440,true
+SPR4.1,quality_manager,Bharath K,k.bharath-contr@ranegroup.com,4,1440,true
+SPR8,line_owner,Kotesh Avvari,avvari.kotesh@ranegroup.com,1,30,true
+SPR8,line_owner,Bharath K,k.bharath-contr@ranegroup.com,1,30,true
+SPR8,shift_quality_lead,Kotesh Avvari,avvari.kotesh@ranegroup.com,2,30,true
+SPR8,shift_quality_lead,Bharath K,k.bharath-contr@ranegroup.com,2,30,true
+SPR8,quality_engineer,Kotesh Avvari,avvari.kotesh@ranegroup.com,3,240,true
+SPR8,quality_engineer,Bharath K,k.bharath-contr@ranegroup.com,3,240,true
+SPR8,quality_manager,Kotesh Avvari,avvari.kotesh@ranegroup.com,4,1440,true
+SPR8,quality_manager,Bharath K,k.bharath-contr@ranegroup.com,4,1440,true
+FS1,line_owner,Kotesh Avvari,avvari.kotesh@ranegroup.com,1,30,true
+FS1,line_owner,Bharath K,k.bharath-contr@ranegroup.com,1,30,true
+FS1,shift_quality_lead,Kotesh Avvari,avvari.kotesh@ranegroup.com,2,30,true
+FS1,shift_quality_lead,Bharath K,k.bharath-contr@ranegroup.com,2,30,true
+FS1,quality_engineer,Kotesh Avvari,avvari.kotesh@ranegroup.com,3,240,true
+FS1,quality_engineer,Bharath K,k.bharath-contr@ranegroup.com,3,240,true
+FS1,quality_manager,Kotesh Avvari,avvari.kotesh@ranegroup.com,4,1440,true
+FS1,quality_manager,Bharath K,k.bharath-contr@ranegroup.com,4,1440,true
+ESA4.0,line_owner,Kotesh Avvari,avvari.kotesh@ranegroup.com,1,30,true
+ESA4.0,line_owner,Bharath K,k.bharath-contr@ranegroup.com,1,30,true
+ESA4.0,shift_quality_lead,Kotesh Avvari,avvari.kotesh@ranegroup.com,2,30,true
+ESA4.0,shift_quality_lead,Bharath K,k.bharath-contr@ranegroup.com,2,30,true
+ESA4.0,quality_engineer,Kotesh Avvari,avvari.kotesh@ranegroup.com,3,240,true
+ESA4.0,quality_engineer,Bharath K,k.bharath-contr@ranegroup.com,3,240,true
+ESA4.0,quality_manager,Kotesh Avvari,avvari.kotesh@ranegroup.com,4,1440,true
+ESA4.0,quality_manager,Bharath K,k.bharath-contr@ranegroup.com,4,1440,true
 ALL,admin,Kotesh Avvari,avvari.kotesh@ranegroup.com,99,0,true
+ALL,admin,Bharath K,k.bharath-contr@ranegroup.com,99,0,true

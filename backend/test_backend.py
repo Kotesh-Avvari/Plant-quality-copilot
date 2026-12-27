@@ -12,7 +12,7 @@ def test_health_and_routing():
     assert c.get("/health").json()["org_rows"] >= 16
     r = c.get("/routing", params={"line": "FS1", "step": "detected"}).json()
     assert r["next_step"] == "acknowledge" and r["responsible_role"] == "line_owner"
-    assert r["recipients"] == ["avvari.kotesh@ranegroup.com"]
+    assert r["recipients"] == ["avvari.kotesh@ranegroup.com", "k.bharath-contr@ranegroup.com"]
     r = c.get("/routing", params={"line": "FS1", "step": "containment"}).json()
     assert r["responsible_role"] == "quality_engineer"
 
