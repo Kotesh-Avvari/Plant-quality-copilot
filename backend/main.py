@@ -34,6 +34,9 @@ import os
 import re
 import smtplib
 import ssl
+import secrets
+import time
+from collections import defaultdict, deque
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Optional
@@ -58,7 +61,7 @@ NEXT_STEP = {
     "overdue": ("acknowledge", "shift_quality_lead"),
 }
 
-app = FastAPI(title="Plant Quality Copilot — email service", version="1.0.0")
+app = FastAPI(title="Plant Quality Copilot — email service", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "https://kotesh-avvari.github.io").split(",") if o.strip()],
@@ -68,28 +71,28 @@ app.add_middleware(
 
 
 class TreeBranch(BaseModel):
-    name: str
-    causes: list[str] = Field(default_factory=list)
+    name: str = Field(max_length=200)
+    causes: list[str] = Field(default_factory=list, max_length=20)
     check_first: bool = False
 
 
 class FailureTree(BaseModel):
-    title: str
-    branches: list[TreeBranch] = Field(default_factory=list)
-    reading: str = ""  # plain-English descriptive reading of the tree
+    title: str = Field(max_length=300)
+    branches: list[TreeBranch] = Field(default_factory=list, max_length=20)
+    reading: str = Field(default="", max_length=4000)  # plain-English descriptive reading of the tree
 
 
 class EscalationAlert(BaseModel):
-    incident_id: str
-    line: str
-    defect: str = ""
+    incident_id: str = Field(max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
+    line: str = Field(max_length=64)
+    defect: str = Field(default="", max_length=200)
     rate_percent: Optional[float] = None
     limit_percent: float = 2.0
     step_completed: str = "detected"
-    summary: str = ""
+    summary: str = Field(default="", max_length=4000)
     failure_tree: Optional[FailureTree] = None
     dashboard_url: str = "https://kotesh-avvari.github.io/Plant-quality-copilot/"
-    extra_recipients: list[str] = Field(default_factory=list)
+    extra_recipients: list[str] = Field(default_factory=list, max_length=5)
 
 
 def load_org_chart() -> list[dict]:
@@ -141,9 +144,19 @@ def tree_html(tree: FailureTree) -> str:
     return "".join(parts)
 
 
+_hits: dict = defaultdict(deque)
+def rate_limit(bucket: str, limit: int = 30, window: int = 60) -> None:
+    now = time.monotonic(); q = _hits[bucket]
+    while q and q[0] < now - window: q.popleft()
+    if len(q) >= limit: raise HTTPException(429, "Too many requests")
+    q.append(now)
+
 def require_api_key(x_api_key: Optional[str]) -> None:
+    rate_limit("alerts")
     expected = os.getenv("API_KEY", "")
-    if expected and x_api_key != expected:
+    if not expected:
+        raise HTTPException(503, "API_KEY not configured on server")
+    if not x_api_key or not secrets.compare_digest(x_api_key, expected):
         raise HTTPException(401, "Invalid or missing X-API-Key")
 
 
@@ -197,6 +210,9 @@ def escalation(alert: EscalationAlert, x_api_key: Optional[str] = Header(default
         if EMAIL_RE.match(e) and e not in to:
             to.append(e)
     rate = f"{alert.rate_percent:.2f}% (limit {alert.limit_percent:.2f}%)" if alert.rate_percent is not None else "above limit"
+    if not alert.dashboard_url.startswith("https://kotesh-avvari.github.io/"):
+        alert.dashboard_url = "https://kotesh-avvari.github.io/Plant-quality-copilot/"
+    alert.defect = alert.defect.replace("\r", " ").replace("\n", " ")
     subject = f"[{alert.incident_id}] {alert.line} {alert.defect} — next: {next_step} ({role.replace('_', ' ')})"
     tree = alert.failure_tree
     text = "\n".join(filter(None, [

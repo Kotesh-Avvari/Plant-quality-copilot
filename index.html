@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Plant Quality Copilot: line rejection trends, checkpoint monitor, failure tree, escalation loop and SOP answers."><meta name="theme-color" content="#0a1d39"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Quality Copilot">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Plant Quality Copilot: line rejection trends, checkpoint monitor, failure tree, escalation loop and SOP answers."><meta name="theme-color" content="#0a1d39"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Quality Copilot">
 <title>Plant Quality Copilot · Quality overview</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#eef2f7;color:#14243d}
@@ -628,13 +628,14 @@ html[data-theme=dark] .trainCell.l1{background:#3a2f14}html[data-theme=dark] .tr
 <div id="keys" class="modal hidden" role="dialog" aria-label="Keyboard shortcuts"><div class="modalCard"><h2 style="margin-top:0">Keyboard shortcuts</h2><div><kbd>1</kbd> Overview &nbsp;<kbd>2</kbd> Lines &nbsp;<kbd>3</kbd> Incidents &nbsp;<kbd>4</kbd> Copilot &nbsp;<kbd>5</kbd> Admin</div><div><kbd>D</kbd> Dark / light &nbsp;<kbd>T</kbd> Guided tour &nbsp;<kbd>P</kbd> Print report</div><div><kbd>/</kbd> Ask Copilot &nbsp;<kbd>?</kbd> This help &nbsp;<kbd>Esc</kbd> Close</div><button class="btn" style="margin-top:14px" onclick="hideKeys()">Close</button></div></div>
 <div id="roleTestBar" class="hidden" role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:999;background:#7a2e0e;color:#fff;padding:10px 14px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center;max-width:94vw"><span id="roleTestText"></span><button class="btn" onclick="exitTestRole()">Return to Admin</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>
+<script>function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',4200)}
 /* ---------- audit log ---------- */
 let AUDIT=[];try{AUDIT=JSON.parse(localStorage.getItem('pqc_audit')||'[]')}catch(e){}
 function audit(action,detail){AUDIT.unshift({t:new Date().toLocaleString(),who:(typeof CURRENT!=='undefined'&&CURRENT?CURRENT.email:'—'),action,detail:detail||''});AUDIT=AUDIT.slice(0,200);localStorage.setItem('pqc_audit',JSON.stringify(AUDIT));buildAudit()}
-function buildAudit(){const b=$('auditBody');if(!b)return;b.innerHTML=AUDIT.length?AUDIT.map(a=>`<tr><td>${a.t}</td><td>${a.who}</td><td><b>${a.action}</b></td><td>${a.detail}</td></tr>`).join(''):'<tr><td colspan="4"><div class="emptyState"><span class="eico">🧾</span><b>Nothing recorded yet</b><span class="muted small">Sign in, acknowledge an incident or tick containment and it will appear here.</span></div></td></tr>'}
+function buildAudit(){const b=$('auditBody');if(!b)return;b.innerHTML=AUDIT.length?AUDIT.map(a=>`<tr><td>${escHtml(a.t)}</td><td>${escHtml(a.who)}</td><td><b>${escHtml(a.action)}</b></td><td>${escHtml(a.detail)}</td></tr>`).join(''):'<tr><td colspan="4"><div class="emptyState"><span class="eico">🧾</span><b>Nothing recorded yet</b><span class="muted small">Sign in, acknowledge an incident or tick containment and it will appear here.</span></div></td></tr>'}
 function clearAudit(){AUDIT=[];localStorage.removeItem('pqc_audit');buildAudit();toast('Audit log cleared')}
 /* ---------- sign in ---------- */
 let otpCode='';
@@ -648,7 +649,7 @@ $('resetNote').textContent='Your mail app is opening with the reset request addr
 mailto(to,'Plant Quality Copilot — password reset request','Please reset my Plant Quality Copilot password.\n\nAccount: '+to+'\nRequested: '+new Date().toLocaleString());toast('Mail app opening — press Send to request the reset')}
 function sendOtp(){const to=$('otpEmail').value.trim();if(!to.includes('@')){toast('Enter a valid work email');return}
 otpCode=String(Math.floor(100000+Math.random()*900000));
-$('otpNote').innerHTML='Your mail app is opening with the code addressed to '+to+' — press Send there, then enter the code. Code: <b>'+otpCode+'</b>';
+$('otpNote').innerHTML='Your mail app is opening with the code addressed to '+escHtml(to)+' — press Send there, then enter the code. Code: <b>'+otpCode+'</b>';
 mailto(to,'Plant Quality Copilot — your one-time code','Your one-time sign-in code is '+otpCode+'. It expires in 10 minutes.');toast('Mail app opening with your code')}
 function verifyOtp(){const v=[0,1,2,3,4,5].map(i=>$('otp'+i).value).join('');if(!otpCode){toast('Send the code first');return}if(v!==otpCode){toast('That code does not match. Check and try again.');return}signIn()}
 const ADMIN_EMAIL='avvari.kotesh@ranegroup.com';const BHARATH_EMAIL='k.bharath-contr@ranegroup.com';const ALERT_RECIPIENTS=ADMIN_EMAIL+','+BHARATH_EMAIL;const ALERT_NAMES='Kotesh Avvari + Bharath K';
@@ -665,7 +666,7 @@ $('roleBadge').textContent=CURRENT.role+(CURRENT.guest?' (not on list)':'');
 $('whoami').textContent='Signed in as '+CURRENT.name+' ('+CURRENT.email+') · '+CURRENT.role+' access'+(CURRENT.role==='view'?' — read-only':'');
 $('avatar').textContent=(CURRENT.name||'U').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
 if(CURRENT.role==='admin')buildUsers();if(typeof showAdmin==='function')showAdmin(CURRENT.role==='admin'?'people':'editlines')}
-function buildUsers(){$('userList').innerHTML=USERS.map((u,i)=>`<div class="userRow"><b>${u.name}</b><span class="muted small">${u.email}</span>
+function buildUsers(){$('userList').innerHTML=USERS.map((u,i)=>`<div class="userRow"><b>${escHtml(u.name)}</b><span class="muted small">${escHtml(u.email)}</span>
 <select aria-label="Access for ${u.email}" onchange="setRole(${i},this.value)">${['view','edit','admin'].map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select>
 <button class="btn ghost" onclick="removeUser(${i})">Remove</button></div>`).join('')}
 function addUser(){const name=$('newUserName').value.trim(),email=$('newUserEmail').value.trim().toLowerCase(),role=$('newUserRole').value;
@@ -839,7 +840,7 @@ function openLessons(){const inc=INCIDENTS[curIncident];showPage('incidents');
 function openMailApp(){const to=$('mailTo').value.trim()||ALERT_RECIPIENTS;
  audit('Escalation email opened in mail app',$('mailSubject').value+' → '+to);
  $('mailNote').textContent='Mail app opening → '+to+' · '+new Date().toLocaleTimeString()+' · press Send there to trigger the alert.';
- $('timeline').innerHTML+=`<div><b>Escalation email triggered</b><br><span class="muted">${$('mailSubject').value} → ${to}</span></div>`;
+ $('timeline').innerHTML+=`<div><b>Escalation email triggered</b><br><span class="muted">${escHtml($('mailSubject').value)} → ${escHtml(to)}</span></div>`;
  mailto(to,$('mailSubject').value,$('mailBody').value)}
 function emailNextOwner(){prepareNextMail();openMailApp()}
 function copyMail(){const txt='To: '+$('mailTo').value+'\nSubject: '+$('mailSubject').value+'\n\n'+$('mailBody').value;
@@ -848,7 +849,7 @@ function copyMail(){const txt='To: '+$('mailTo').value+'\nSubject: '+$('mailSubj
 function fallbackCopy(txt,done){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){toast('Copy blocked by the browser — select the message text manually')}ta.remove()}
 
 function selectIncident(i){curIncident=i;const inc=INCIDENTS[i];
-$('incidentList').innerHTML=INCIDENTS.map((n,k)=>`<div class="inc ${k===i?'sel':''}" role="button" tabindex="0" aria-label="Open ${n.id} ${n.title}" onclick="selectIncident(${k})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectIncident(${k})}"><div class="row"><b>${n.id} · ${n.title}</b><span class="spacer"></span><span class="pill ${n.cls}">${n.sev}</span></div><div class="muted small" style="margin-top:5px">${n.meta}</div><div style="margin-top:7px"><span class="slaChip ${slaState(n).cls}" data-sla-chip="${n.id}">${slaState(n).label}</span></div></div>`).join('');
+$('incidentList').innerHTML=INCIDENTS.map((n,k)=>`<div class="inc ${k===i?'sel':''}" role="button" tabindex="0" aria-label="Open ${escHtml(n.id)} ${escHtml(n.title)}" onclick="selectIncident(${k})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectIncident(${k})}"><div class="row"><b>${escHtml(n.id)} · ${escHtml(n.title)}</b><span class="spacer"></span><span class="pill ${escHtml(n.cls)}">${escHtml(n.sev)}</span></div><div class="muted small" style="margin-top:5px">${escHtml(n.meta)}</div><div style="margin-top:7px"><span class="slaChip ${slaState(n).cls}" data-sla-chip="${n.id}">${slaState(n).label}</span></div></div>`).join('');
 $('timeline').innerHTML=`<div><b>Detected</b><br><span class="muted">Abnormal window crossed the limit. Case opened and routed to the line owner.</span></div>
 <div><b>Copilot draft ready</b><br><span class="muted">Records, failure tree and the matching SOP pulled together for review.</span></div>
 <div><b>Awaiting containment</b><br><span class="muted">Owner to record the hold reference for stock since the last good check.</span></div>
@@ -858,10 +859,10 @@ $('mailTo').value=ALERT_RECIPIENTS;$('mailSubject').value=`[${inc.id}] ${inc.tit
 buildWorkflow();buildSla();updateIncBadge();if(wf(inc).ack||wf(inc).contain.some(Boolean))prepareNextMail()}
 function ack(){if(!canEdit()){toast('View access is read-only');return}const inc=INCIDENTS[curIncident],w=wf(inc);
 if(w.ack){toast(inc.id+' already acknowledged');return}w.ack=true;w.ackAt='by '+CURRENT.name+' · '+new Date().toLocaleTimeString();
-$('timeline').innerHTML+=`<div><b>Acknowledged</b><br><span class="muted">${inc.id} ${w.ackAt}. Containment owner: shift quality lead.</span></div>`;advanceLoop('Acknowledge')}
+$('timeline').innerHTML+=`<div><b>Acknowledged</b><br><span class="muted">${escHtml(inc.id)} ${escHtml(w.ackAt)}. Containment owner: shift quality lead.</span></div>`;advanceLoop('Acknowledge')}
 function checklist(){if(!canEdit()){buildWorkflow();return}const inc=INCIDENTS[curIncident],w=wf(inc);
 w.contain=[...document.querySelectorAll('.containBox')].map(b=>b.checked);const done=w.contain.filter(Boolean).length;
-if(done===4){$('timeline').innerHTML+=`<div><b>Containment recorded</b><br><span class="muted">All four items done on ${inc.id}. 8D owner: quality engineer.</span></div>`;advanceLoop('Containment checklist')}
+if(done===4){$('timeline').innerHTML+=`<div><b>Containment recorded</b><br><span class="muted">All four items done on ${escHtml(inc.id)}. 8D owner: quality engineer.</span></div>`;advanceLoop('Containment checklist')}
 else{saveWf();buildWorkflow();audit('Containment checklist',done+' of 4 done on '+inc.id)}}
 /* ---------- PLC ---------- */
 let plcTimer=null,parts=[];
@@ -970,7 +971,7 @@ const tot=rows.reduce((a,b)=>a+b[3],0),stops=rows.reduce((a,b)=>a+b[2],0);
 $('downtimeBody').innerHTML=rows.map(d=>`<tr><td><b>${d[0]}</b></td><td>${d[1]}</td><td>${d[2]}</td><td><b>${d[3]}</b></td><td>${(d[3]/tot*100).toFixed(1)}%</td><td><div class="dtBar"><i style="width:${d[3]/rows[0][3]*100}%"></i></div></td><td>${(d[3]/d[2]).toFixed(0)} min</td></tr>`).join('');
 $('downtimeNote').textContent=(DT_LINE==='All'?'All lines':DT_LINE)+': '+stops+' unplanned stops, '+tot.toLocaleString('en-IN')+' minutes in 30 days. Top reason is '+(rows[0]?rows[0][0].toLowerCase():'—')+' at '+(rows[0]?(rows[0][3]/tot*100).toFixed(0):0)+'% — start there.'}
 /* ---------- export CSV / print PDF ---------- */
-function downloadCsv(name,rows){const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+function downloadCsv(name,rows){const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n');
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function exportCsv(kind){const stamp=new Date().toISOString().slice(0,10);
 if(kind==='lines'){const rows=[['Day',...LINES.map(l=>l.name+' reject %')]];for(let i=0;i<180;i++)rows.push([i+1,...LINES.map(l=>l.data[i].toFixed(2))]);
@@ -989,13 +990,13 @@ let LESSONS=JSON.parse(localStorage.getItem('pqc_lessons')||'null')||[
 {line:'SPR8',title:'Misalignment after conveyor guide loosened',body:'Guide bolt vibration-loosened → misalignment cluster on night shift. Fix: torque-mark bolts, check in shift handover.',date:'Knowledge base'}];
 function buildLessons(){const q=($('lessonQ').value||'').toLowerCase(),ln=$('lessonLine').value;
 const rows=LESSONS.filter(l=>(ln==='All lines'||l.line===ln)&&(!q||(l.title+l.body+l.line).toLowerCase().includes(q)));
-$('lessonList').innerHTML=rows.length?rows.map(l=>`<div class="lessonRow"><b>${l.line}</b><div><b>${l.title}</b><p class="small muted" style="margin:4px 0 0">${l.body} <span>· ${l.date}</span></p></div></div>`).join(''):'<div class="emptyState"><span class="eico">📚</span><b>No lesson matches that search</b><span class="muted small">Try “scratch”, “torque”, a line name, or clear the line filter.</span></div>'}
+$('lessonList').innerHTML=rows.length?rows.map(l=>`<div class="lessonRow"><b>${escHtml(l.line)}</b><div><b>${escHtml(l.title)}</b><p class="small muted" style="margin:4px 0 0">${escHtml(l.body)} <span>· ${escHtml(l.date)}</span></p></div></div>`).join(''):'<div class="emptyState"><span class="eico">📚</span><b>No lesson matches that search</b><span class="muted small">Try “scratch”, “torque”, a line name, or clear the line filter.</span></div>'}
 function addLesson(){if(!canEdit()){toast('View access cannot add lessons');return}
 const t=$('lesTitle').value.trim(),b=$('lesBody').value.trim();if(!t||!b){toast('Give the lesson a title and cause → fix');return}
 LESSONS.unshift({line:$('lesLine').value,title:t,body:b,date:new Date().toLocaleDateString()});
 localStorage.setItem('pqc_lessons',JSON.stringify(LESSONS));buildLessons();
 const inc=INCIDENTS[curIncident];if(wf(inc).capa||t.toLowerCase().includes(inc.type)||t.toLowerCase().includes(inc.line.toLowerCase())){wf(inc).lesson=true;
-$('timeline').innerHTML+=`<div><b>Lesson saved to knowledge base</b><br><span class="muted">${t}</span></div>`;advanceLoop('Lesson to knowledge base')}
+$('timeline').innerHTML+=`<div><b>Lesson saved to knowledge base</b><br><span class="muted">${escHtml(t)}</span></div>`;advanceLoop('Lesson to knowledge base')}
 else{audit('Lesson added',t);toast('Lesson saved — searchable now')}}
 /* ---------- 8D / CAPA ---------- */
 const CAPA_D=[['D1 Team','Names / roles'],['D2 Problem description','What, where, when, how many'],['D3 Containment','Stock held, sorting, customer protection'],['D4 Root cause','Verified cause, evidence (5 Why / fishbone)'],['D5 Corrective action','Chosen fix and why it removes the cause'],['D6 Implementation & validation','Done date, effectiveness check result'],['D7 Prevent recurrence','SOP / control plan / TPM updated'],['D8 Closure & recognition','Quality review sign-off']];
@@ -1109,7 +1110,7 @@ let days=null;if(l.rate>=limit)days=0;else if(slope>.002){for(let h=1;h<=90;h++)
 const risk=l.rate>=limit?'Act now':(days!==null&&days<=14)||f14>=limit?'High':(slope>.01||f14>=limit*.8)?'Watch':'In control';
 const action=risk==='Act now'?'Open case, contain, check checkpoint':risk==='High'?'Check checkpoint this shift, plan containment':risk==='Watch'?'Watch daily, check tooling/fixtures this week':'No action — keep monitoring';
 return{d,slope,ewma,sd,limit,horizon,proj,fH,f7,f14,days,risk,action}}
-function fillLineSelect(id,def){const sel=$(id);if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map((l,i)=>`<option value="${i}">${l.name}</option>`).join('');sel.value=cur!==''&&LINES[+cur]?cur:String(Math.min(def,LINES.length-1))}
+function fillLineSelect(id,def){const sel=$(id);if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map((l,i)=>`<option value="${i}">${escHtml(l.name)}</option>`).join('');sel.value=cur!==''&&LINES[+cur]?cur:String(Math.min(def,LINES.length-1))}
 function buildForecast(){if(!$('fcBody'))return;fillLineSelect('fcLine',2);const horizon=+$('fcHorizon').value||14;
 const rows=LINES.map(l=>({l,f:fcStats(l)}));
 $('fcBody').innerHTML=rows.map(({l,f})=>`<tr><td><b style="color:${l.color}">${l.name}</b></td><td>${l.rate.toFixed(2)}%</td><td>${f.slope>=0?'+':''}${(f.slope*100).toFixed(1)} bp</td><td><b>${f.fH.toFixed(2)}%</b> in ${horizon}d</td><td>${f.limit}%</td><td>${f.days===null?'—':f.days===0?'already over':'~'+f.days+' days'}</td><td><span class="pill ${f.risk==='Act now'||f.risk==='High'?'red':f.risk==='Watch'?'amber':'green'}">${f.risk}</span></td><td>${f.action}</td></tr>`).join('');
@@ -1275,7 +1276,7 @@ try{history.replaceState(null,'','#'+name)}catch(e){}
 document.title='Plant Quality Copilot · '+name[0].toUpperCase()+name.slice(1);window.scrollTo({top:0,behavior:'smooth'});requestAnimationFrame(redrawCharts);return false}
 function showAdmin(name,btn){document.querySelectorAll('.adminPanel').forEach(pn=>pn.classList.toggle('hidden',pn.dataset.panel!==name));
 document.querySelectorAll('.subnav button').forEach(b=>{b.classList.toggle('on',b.dataset.admin===name);b.setAttribute('aria-selected',b.dataset.admin===name)});if(name==='editlines')fillAdminChkLines();if(name==='training')buildTraining();if(name==='docs')buildDocs();if(name==='supplier')buildSuppliers();if(name==='lpa')buildLpa()}
-function fillAdminChkLines(){const sel=$('adminChkLine');if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map((l,i)=>`<option value="${i}">${l.name}</option>`).join('');if(cur)sel.value=cur}
+function fillAdminChkLines(){const sel=$('adminChkLine');if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map((l,i)=>`<option value="${i}">${escHtml(l.name)}</option>`).join('');if(cur)sel.value=cur}
 function addCheckpointAdmin(){if(!canEdit()){toast('View access is read-only');return}
 const i=+$('adminChkLine').value,v=$('adminChkName').value.trim();if(!v){toast('Type the checkpoint, e.g. OP25 Vision check');return}
 const l=LINES[i];if(l.ops.some(o=>o.toLowerCase()===v.toLowerCase())){toast(v+' is already on '+l.name);return}l.ops.push(v);l.checkpoints.push(l.ops.length-1);saveLines();audit('Checkpoint added',l.name+' · '+v);
@@ -1319,7 +1320,7 @@ return idx}
 function globalSearch(q){const box=$('searchResults');q=(q||'').trim().toLowerCase();
 if(!q){box.classList.add('hidden');box.innerHTML='';return}
 const hits=searchIndex().filter(r=>(r[0]+' '+r[1]+' '+r[2]).toLowerCase().includes(q)).slice(0,9);
-box.innerHTML=hits.length?hits.map(r=>`<button role="option" onclick="goSearch('${r[3]}',${r[4]===undefined?'null':r[4]})"><span class="tag">${r[0]}</span><span><b>${r[1]}</b><br><span class="small muted">${r[2]}</span></span></button>`).join('')
+box.innerHTML=hits.length?hits.map(r=>`<button role="option" onclick="goSearch('${r[3]}',${r[4]===undefined?'null':r[4]})"><span class="tag">${escHtml(r[0])}</span><span><b>${escHtml(r[1])}</b><br><span class="small muted">${escHtml(r[2])}</span></span></button>`).join('')
 :'<div class="emptyState" style="border:0"><span class="eico">🔍</span><b>Nothing found</b><span class="muted small">Try a line name, INC-001, scratch or torque.</span></div>';
 box.classList.remove('hidden')}
 function goSearch(page,inc){$('globalQ').value='';globalSearch('');if(inc!==null&&typeof selectIncident==='function')selectIncident(inc);showPage(page)}
@@ -1334,7 +1335,7 @@ function notify(title,body,incIdx,kind){NOTIFS.unshift({id:Date.now()+Math.rando
 function seedNotifs(){if(NOTIFS.length)return;INCIDENTS.forEach((n,i)=>{NOTIFS.push({id:Date.now()-i*60000,t:new Date(Date.now()-(n.detectedMinsAgo||0)*60000).toLocaleString(),title:(n.sev==='High'?'🔴 ':'🟠 ')+n.id+' · '+n.title,body:n.meta+' — routed to Kotesh Avvari + Bharath K. Acknowledge within '+(typeof THR!=='undefined'?THR.ack:30)+' min.',inc:i,kind:'',read:false})});saveNotifs()}
 function buildNotifs(){const un=NOTIFS.filter(n=>!n.read).length,b=$('bellBadge');if(b){b.textContent=un;b.classList.toggle('hidden',!un)}
  const c=$('notifCount');if(c)c.textContent=un?un+' unread':'All read';
- const l=$('notifList');if(!l)return;l.innerHTML=NOTIFS.length?NOTIFS.map((n,i)=>`<button class="notifItem ${n.read?'':'unread'} ${n.kind==='breach'?'breach':''}" onclick="openNotif(${i})"><b>${n.title}</b><span>${n.body}</span><span>${n.t}${n.read?'':' · unread'}</span></button>`).join(''):'<div class="emptyState" style="border:0"><span class="eico">🔔</span><b>No notifications</b><span class="muted small">New incidents, handovers and SLA breaches land here.</span></div>'}
+ const l=$('notifList');if(!l)return;l.innerHTML=NOTIFS.length?NOTIFS.map((n,i)=>`<button class="notifItem ${n.read?'':'unread'} ${n.kind==='breach'?'breach':''}" onclick="openNotif(${i})"><b>${escHtml(n.title)}</b><span>${escHtml(n.body)}</span><span>${escHtml(n.t)}${n.read?'':' · unread'}</span></button>`).join(''):'<div class="emptyState" style="border:0"><span class="eico">🔔</span><b>No notifications</b><span class="muted small">New incidents, handovers and SLA breaches land here.</span></div>'}
 function toggleNotifs(e){if(e)e.stopPropagation();$('notifPanel').classList.toggle('hidden');buildNotifs()}
 function markAllRead(){NOTIFS.forEach(n=>n.read=true);saveNotifs();buildNotifs();toast('All notifications marked read')}
 function openNotif(i){const n=NOTIFS[i];if(!n)return;n.read=true;saveNotifs();buildNotifs();$('notifPanel').classList.add('hidden');if(typeof n.inc==='number'&&INCIDENTS[n.inc]){selectIncident(n.inc);showPage('incidents')}}
@@ -1365,7 +1366,7 @@ function checkSlaBreaches(){INCIDENTS.forEach((inc,i)=>{const st=slaState(inc);
   audit('SLA breached',inc.id+' · '+st.step.label+' · '+fmtLeft(st.left));toast('⛔ SLA breached: '+inc.id+' '+st.step.label)}}})}
 function startSlaTicker(){checkSlaBreaches();buildSla();setInterval(()=>{if(document.hidden)return;checkSlaBreaches();buildSla()},30000)}
 function updateIncBadge(){const b=$('incBadge');if(b)b.textContent=INCIDENTS.filter(n=>!(wf(n).capa&&wf(n).lesson)).length}
-function fillIncidentLines(){const sel=$('newIncLine');if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map(l=>`<option>${l.name}</option>`).join('');if(cur)sel.value=cur}
+function fillIncidentLines(){const sel=$('newIncLine');if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map(l=>`<option>${escHtml(l.name)}</option>`).join('');if(cur)sel.value=cur}
 function createIncident(){if(!canEdit()){toast('View access is read-only');return}
  const title=$('newIncTitle').value.trim(),line=$('newIncLine').value,checkpoint=$('newIncCheckpoint').value.trim()||'OP—',type=$('newIncType').value,sev=$('newIncSev').value,metaObs=$('newIncMeta').value.trim();
  if(!title){toast('Give the incident a title');$('newIncTitle').focus();return}
@@ -1420,7 +1421,7 @@ function upsertLine(name,ops,chkName,rate,avg,fpy,limit){
  if(typeof THR!=='undefined'){THR.limits[l.name]=limit&&isFinite(limit)?+limit:(THR.limits[l.name]||2);localStorage.setItem('pqc_thr',JSON.stringify(THR))}
  return isNew}
 function importCsv(){if(!canEdit()){toast('View access is read-only');return}
- const f=$('csvImportFile').files[0];if(!f){toast('Choose a CSV file first');return}
+ const f=$('csvImportFile').files[0];if(f&&f.size>2097152){toast('File too large — 2 MB max');return}if(!f){toast('Choose a CSV file first');return}
  f.text().then(text=>{const rows=parseCsv(text);if(rows.length<2){$('csvImportNote').textContent='That file has no data rows.';return}
   const head=rows[0].map(h=>h.trim().toLowerCase());const col=n=>head.indexOf(n);
   let added=0,updated=0,skipped=0;const notes=[];
@@ -1441,7 +1442,7 @@ function importCsv(){if(!canEdit()){toast('View access is read-only');return}
   }else{$('csvImportNote').textContent='Columns not recognised. Use the template (line,stations,checkpoint,rate,avg,fpy,limit) or quality records (day,line,shift,defect,units_produced,defects).';return}
   refreshAfterData();
   $('csvImportNote').textContent='Imported '+f.name+': '+added+' line(s) added, '+updated+' updated'+(skipped?', '+skipped+' row(s) skipped':'')+'. Lines page, andon, OEE, forecast and thresholds are updated.';
-  $('csvImportResult').innerHTML='<ul class="small">'+notes.map(n=>'<li>'+n+'</li>').join('')+'</ul>';
+  $('csvImportResult').innerHTML='<ul class="small">'+notes.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>';
   audit('CSV imported',f.name+' · '+added+' added · '+updated+' updated · '+skipped+' skipped');
   toast('CSV imported — '+added+' added, '+updated+' updated')}).catch(e=>{$('csvImportNote').textContent='Could not read that file: '+e.message})}
 function downloadCsvTemplate(){downloadCsv('line-import-template.csv',[['line','stations','checkpoint','rate','avg','fpy','limit'],
