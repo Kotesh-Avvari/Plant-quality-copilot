@@ -279,7 +279,7 @@ html[data-theme=dark] .subnav button{background:#12233d;color:#cfe3ff;border-col
 <button class="editOnly" data-admin="editlines" onclick="showAdmin('editlines',this)">Edit lines</button>
 <button class="adminOnly" data-admin="thresholds" onclick="showAdmin('thresholds',this)">Thresholds</button>
 <button data-admin="setup" onclick="showAdmin('setup',this)">Setup &amp; audit</button></div>
-<div class="adminPanel" data-panel="people"><section class="card adminOnly" id="people" style="margin-top:18px"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">People and access</h2>
+<div class="adminPanel" data-panel="people"><section class="card adminOnly" id="people"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">People and access</h2>
 <p class="muted">Add people and choose what they can do. <b>View</b> is read-only. <b>Edit</b> can add checkpoints and new lines. <b>Admin</b> can also manage people, including making someone else an admin. This rehearsal stores the list in this browser only (demo auth) — real accounts need the backend in the README.</p>
 <div class="formGrid"><div><label for="newUserName">Name</label><input id="newUserName" placeholder="Full name"></div>
 <div><label for="newUserEmail">Work email</label><input id="newUserEmail" placeholder="name@ranegroup.com"></div>
@@ -301,7 +301,7 @@ html[data-theme=dark] .subnav button{background:#12233d;color:#cfe3ff;border-col
 <div><label for="adminChkName">Checkpoint</label><input id="adminChkName" placeholder="e.g. OP25 Vision check"></div>
 <button class="btn" onclick="addCheckpointAdmin()">Add checkpoint</button></div>
 <p id="adminChkNote" class="small muted"></p></article></div>
-<div class="adminPanel hidden" data-panel="thresholds"><section class="card adminOnly" id="thresholds" style="margin-top:18px"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">Alert thresholds</h2>
+<div class="adminPanel hidden" data-panel="thresholds"><section class="card adminOnly" id="thresholds"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">Alert thresholds</h2>
 <p class="muted">Set the limit that opens a case on each line, how long before an unacknowledged case escalates, and who it escalates to. Saved in this browser for the rehearsal; the plant version stores these on the server.</p>
 <div class="formGrid" id="thrForm"></div>
 <div class="formGrid" style="margin-top:10px">
@@ -310,7 +310,7 @@ html[data-theme=dark] .subnav button{background:#12233d;color:#cfe3ff;border-col
 <button class="btn" onclick="saveThresholds()">Save thresholds</button></div>
 <p id="thrNote" class="small muted"></p></section>
 </div>
-<div class="adminPanel hidden" data-panel="setup"><section class="card" id="manual" style="margin-top:18px"><h2>How this runs in the plant</h2>
+<div class="adminPanel hidden" data-panel="setup"><section class="card" id="manual"><h2>How this runs in the plant</h2>
 <p class="muted">The PLC keeps counting every part — OK or not OK. A read-only OPC UA reader on an approved plant PC passes those counts to IQMRS. When a window turns abnormal, IQMRS opens a case, routes it to the line owner and escalates if nobody acknowledges it. The Copilot sits beside it: it reads the same records and the SOPs, and drafts the first response for a person to approve.</p>
 <div class="arch">
 <div class="node">🏭<b>PLC / station</b><span>Part-by-part OK / not OK, torque and counters</span></div>
@@ -628,7 +628,7 @@ let CUR_PAGE='overview';
 function redrawCharts(){if(!started)return;try{drawTrend();drawPareto();drawTorque();drawSpc();LINES.forEach(drawLine)}catch(e){}}
 function showPage(name){if(name==='admin'&&!canEdit()){toast('Admin is for edit and admin access');return false}
 CUR_PAGE=name;document.querySelectorAll('.page').forEach(pg=>pg.classList.toggle('hidden',pg.dataset.page!==name));
-document.querySelectorAll('nav a[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===name));
+document.querySelectorAll('nav a[data-nav]').forEach(a=>{a.classList.toggle('on',a.dataset.nav===name);if(a.dataset.nav===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 try{history.replaceState(null,'','#'+name)}catch(e){}
 document.title='Plant Quality Copilot · '+name[0].toUpperCase()+name.slice(1);window.scrollTo({top:0,behavior:'smooth'});requestAnimationFrame(redrawCharts);return false}
 function showAdmin(name,btn){document.querySelectorAll('.adminPanel').forEach(pn=>pn.classList.toggle('hidden',pn.dataset.panel!==name));
@@ -638,6 +638,7 @@ function addCheckpointAdmin(){if(!canEdit()){toast('View access is read-only');r
 const i=+$('adminChkLine').value,v=$('adminChkName').value.trim();if(!v){toast('Type the checkpoint, e.g. OP25 Vision check');return}
 const l=LINES[i];l.ops.push(v);l.checkpoints.push(l.ops.length-1);saveLines();audit('Checkpoint added',l.name+' · '+v);
 buildLines();bindLineTips();applyRole();$('adminChkName').value='';$('adminChkNote').textContent=v+' added to '+l.name+'. See it in the layout on the Lines page.';toast('Checkpoint added on '+l.name+': '+v)}
+addEventListener('hashchange',()=>{const h=(location.hash||'').slice(1);if(['overview','lines','incidents','copilot','admin'].includes(h)&&h!==CUR_PAGE&&started)showPage(h)});
 /* ---------- live tick + init ---------- */
 let tick=0;
 function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
