@@ -220,6 +220,41 @@ details{border:1px solid #e2e9f2;border-radius:12px;padding:12px 14px;margin:10p
 <label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> Clean contact surfaces and check the last tooling change</label>
 <label style="font-weight:600"><input type="checkbox" style="width:auto" onchange="checklist()"> First-piece check passed before restart</label>
 <p id="checkNote" class="small muted">0 of 4 done. The case cannot close until all four are recorded.</p></section>
+
+<section class="card" id="lessons" style="margin-top:18px"><span class="pill">Lessons learnt</span><h2 style="margin-top:10px">What we already learnt — search before you repeat it</h2>
+<p class="muted">Every closed case leaves a lesson: what happened, what actually caused it, what fixed it. Search by defect, line or keyword so the next shift starts from evidence, not memory.</p>
+<div class="row"><input id="lessonQ" aria-label="Search lessons" placeholder="Search: scratch, torque, OP12, fixture…" style="flex:1;min-width:220px" oninput="buildLessons()">
+<select id="lessonLine" aria-label="Filter by line" style="width:auto" onchange="buildLessons()"><option>All lines</option><option>SPR4.1</option><option>SPR8</option><option>FS1</option><option>ESA4.0</option></select></div>
+<div id="lessonList" style="margin-top:14px"></div>
+<div class="editOnly" style="margin-top:16px"><h3>Add a lesson (edit / admin)</h3><div class="formGrid">
+<div><label for="lesTitle">Title</label><input id="lesTitle" placeholder="e.g. Scratch rise traced to worn padding"></div>
+<div><label for="lesLine">Line</label><select id="lesLine"><option>FS1</option><option>SPR4.1</option><option>SPR8</option><option>ESA4.0</option></select></div>
+<div><label for="lesBody">Cause → fix</label><input id="lesBody" placeholder="Cause, then the fix that held"></div>
+<button class="btn" onclick="addLesson()">Save lesson</button></div></div></section>
+
+<section class="card" id="capa" style="margin-top:18px"><span class="pill amber">8D / CAPA</span><h2 style="margin-top:10px">8D report — INC-001 FS1 scratch spike</h2>
+<p class="muted">One disciplined form from containment to prevention. Fill each D, save in this browser, export for the quality review. <b id="capaPct"></b></p>
+<div class="formGrid" id="capaForm"></div>
+<div class="row" style="margin-top:14px"><button class="btn editOnly" onclick="saveCapa()">Save 8D</button>
+<button class="btn ghost" onclick="exportCapa()">⬇ Export 8D (.txt)</button><span id="capaNote" class="small muted"></span></div></section>
+
+<section class="card" id="copq" style="margin-top:18px"><span class="pill">Cost of poor quality</span><h2 style="margin-top:10px">What rejects cost us — in rupees, not just percent</h2>
+<p class="muted">Sample month. Change the unit costs to your plant rates and the total updates. This is the number that gets a manager's attention.</p>
+<div class="formGrid">
+<div><label for="copqScrap">Scrap cost / part (₹)</label><input id="copqScrap" type="number" value="450" oninput="buildCopq()"></div>
+<div><label for="copqRework">Rework cost / part (₹)</label><input id="copqRework" type="number" value="180" oninput="buildCopq()"></div>
+<div><label for="copqSort">Sorting / inspection (₹/hr)</label><input id="copqSort" type="number" value="650" oninput="buildCopq()"></div>
+<div><label for="copqDown">Downtime cost (₹/hr)</label><input id="copqDown" type="number" value="8500" oninput="buildCopq()"></div></div>
+<div id="copqOut" style="margin-top:16px"></div></section>
+
+<section class="card adminOnly" id="thresholds" style="margin-top:18px"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">Alert thresholds</h2>
+<p class="muted">Set the limit that opens a case on each line, how long before an unacknowledged case escalates, and who it escalates to. Saved in this browser for the rehearsal; the plant version stores these on the server.</p>
+<div class="formGrid" id="thrForm"></div>
+<div class="formGrid" style="margin-top:10px">
+<div><label for="thrAck">Escalate if not acknowledged in (minutes)</label><input id="thrAck" type="number" value="30"></div>
+<div><label for="thrEsc">Escalates to</label><input id="thrEsc" value="Quality manager"></div>
+<button class="btn" onclick="saveThresholds()">Save thresholds</button></div>
+<p id="thrNote" class="small muted"></p></section>
 <section class="card adminOnly" id="admin" style="margin-top:18px"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">People and access</h2>
 <p class="muted">Add people and choose what they can do. <b>View</b> is read-only. <b>Edit</b> can add checkpoints and new lines. <b>Admin</b> can also manage people, including making someone else an admin. This rehearsal stores the list in this browser only (demo auth) — real accounts need the backend in the README.</p>
 <div class="formGrid"><div><label for="newUserName">Name</label><input id="newUserName" placeholder="Full name"></div>
@@ -508,12 +543,55 @@ else if(kind==='incidents'){downloadCsv('plant-quality-incidents-'+stamp+'.csv',
 else{const{pts,n}=spcData();downloadCsv('plant-quality-spc-'+SPC_LINE+'-'+stamp+'.csv',[['Line','Subgroup','Inspected','Rejects','Reject %'],...pts.map((d,i)=>[SPC_LINE,i+1,n,d,(d/n*100).toFixed(2)])])}
 audit('Export downloaded',kind+' CSV');toast(kind+' CSV downloaded — opens in Excel')}
 function printReport(){audit('Print / PDF','Report printed or saved as PDF');toast('Opening print — choose “Save as PDF” for a file');setTimeout(()=>window.print(),350)}
+
+/* ---------- lessons learnt (searchable) ---------- */
+let LESSONS=JSON.parse(localStorage.getItem('pqc_lessons')||'null')||[
+{line:'FS1',title:'Scratch rise traced to worn fixture padding at OP12',body:'Padding worn thin → metal contact → scratch 0.65% to 2.81%. Fix: replace padding, add weekly padding check to TPM. Held 6 weeks.',date:'Sample'},
+{line:'FS1',title:'Torque drift after tool change',body:'New tool not re-qualified → torque fell below 23 Nm after part 35. Fix: first-piece + 5-part torque study after every tool change (SOP-06).',date:'Sample'},
+{line:'SPR4.1',title:'Contamination from uncovered WIP trolley',body:'Dust settle during break → contamination rejects. Fix: covers on WIP, 5S audit point. Rejects back under 1%.',date:'Sample'},
+{line:'ESA4.0',title:'Vision false rejects from lighting change',body:'Tube replaced, brighter light → false NOK. Fix: lock camera exposure, re-teach golden part after any lighting work.',date:'Sample'},
+{line:'SPR8',title:'Misalignment after conveyor guide loosened',body:'Guide bolt vibration-loosened → misalignment cluster on night shift. Fix: torque-mark bolts, check in shift handover.',date:'Sample'}];
+function buildLessons(){const q=($('lessonQ').value||'').toLowerCase(),ln=$('lessonLine').value;
+const rows=LESSONS.filter(l=>(ln==='All lines'||l.line===ln)&&(!q||(l.title+l.body+l.line).toLowerCase().includes(q)));
+$('lessonList').innerHTML=rows.length?rows.map(l=>`<div class="pitchStep"><b>${l.line}</b><div><b>${l.title}</b><p class="small muted" style="margin:4px 0 0">${l.body} <span>· ${l.date}</span></p></div></div>`).join(''):'<p class="muted">No lesson matches. Try “scratch”, “torque” or clear the line filter.</p>'}
+function addLesson(){if(!canEdit()){toast('View access cannot add lessons');return}
+const t=$('lesTitle').value.trim(),b=$('lesBody').value.trim();if(!t||!b){toast('Give the lesson a title and cause → fix');return}
+LESSONS.unshift({line:$('lesLine').value,title:t,body:b,date:new Date().toLocaleDateString()});
+localStorage.setItem('pqc_lessons',JSON.stringify(LESSONS));buildLessons();audit('Lesson added',t);toast('Lesson saved — searchable now')}
+/* ---------- 8D / CAPA ---------- */
+const CAPA_D=[['D1 Team','Names / roles'],['D2 Problem description','What, where, when, how many'],['D3 Containment','Stock held, sorting, customer protection'],['D4 Root cause','Verified cause, evidence (5 Why / fishbone)'],['D5 Corrective action','Chosen fix and why it removes the cause'],['D6 Implementation & validation','Done date, effectiveness check result'],['D7 Prevent recurrence','SOP / control plan / TPM updated'],['D8 Closure & recognition','Quality review sign-off']];
+let CAPA=JSON.parse(localStorage.getItem('pqc_capa')||'null')||{'D1 Team':'Line owner FS1, shift quality lead, OP12 operator','D2 Problem description':'FS1 scratch rejects 0.65% → 2.81%, above 2% limit, OP12','D3 Containment':'Hold stock since last good check; inspect padding/guides'};
+function buildCapa(){$('capaForm').innerHTML=CAPA_D.map(([k,h])=>`<div><label for="capa_${k}">${k}</label><input id="capa_${k}" placeholder="${h}" value="${(CAPA[k]||'').replace(/"/g,'&quot;')}" ${canEdit()?'':'disabled'} oninput="capaPct()"></div>`).join('');capaPct()}
+function capaPct(){const done=CAPA_D.filter(([k])=>($('capa_'+k)&&$('capa_'+k).value.trim())).length;
+$('capaPct').textContent=done+' of 8 complete ('+Math.round(done/8*100)+'%).'}
+function saveCapa(){if(!canEdit()){toast('View access cannot edit the 8D');return}
+CAPA_D.forEach(([k])=>CAPA[k]=$('capa_'+k).value.trim());localStorage.setItem('pqc_capa',JSON.stringify(CAPA));
+$('capaNote').textContent='Saved '+new Date().toLocaleTimeString();audit('8D saved','INC-001');toast('8D saved')}
+function exportCapa(){const txt='8D REPORT — INC-001 FS1 scratch spike\n'+CAPA_D.map(([k])=>k+': '+($('capa_'+k).value||'—')).join('\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='8D-INC-001.txt';a.click();audit('8D exported','INC-001')}
+/* ---------- cost of poor quality ---------- */
+const COPQ=[['FS1',1240,860,42,6.5],['SPR4.1',520,390,18,3.2],['SPR8',460,310,14,2.4],['ESA4.0',300,210,10,1.8]];
+function inr(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
+function buildCopq(){const sc=+$('copqScrap').value||0,rw=+$('copqRework').value||0,so=+$('copqSort').value||0,dn=+$('copqDown').value||0;
+const rows=COPQ.map(([l,s,r,h,d])=>[l,s*sc+r*rw+h*so+d*dn]);const tot=rows.reduce((a,b)=>a+b[1],0);
+$('copqOut').innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><article class="card" style="box-shadow:none"><p class="small muted">TOTAL / MONTH (SAMPLE)</p><h2>${inr(tot)}</h2><p class="small muted">${inr(tot*12)} a year if nothing changes</p></article>`+
+rows.map(([l,v])=>`<article class="card" style="box-shadow:none"><p class="small muted">${l}</p><h2>${inr(v)}</h2><div class="dtBar"><i style="width:${v/rows[0][1]*100}%"></i></div><p class="small muted">${(v/tot*100).toFixed(0)}% of plant COPQ</p></article>`).join('')+
+`</div><p class="small muted" style="margin-top:10px">Scrap + rework + sorting hours + downtime. Halving FS1 rejects saves about ${inr(rows[0][1]/2)} a month — that pays for the trial many times over.</p>`}
+/* ---------- alert thresholds (admin) ---------- */
+let THR=JSON.parse(localStorage.getItem('pqc_thr')||'null')||{limits:{'SPR4.1':2,'SPR8':2,'FS1':2,'ESA4.0':2},ack:30,esc:'Quality manager'};
+function buildThresholds(){$('thrForm').innerHTML=Object.keys(THR.limits).map(l=>`<div><label for="thr_${l}">${l} limit — open case above (%)</label><input id="thr_${l}" type="number" step="0.1" value="${THR.limits[l]}"></div>`).join('');
+$('thrAck').value=THR.ack;$('thrEsc').value=THR.esc;
+$('thrNote').textContent='Current: '+Object.entries(THR.limits).map(([l,v])=>l+' > '+v+'%').join(' · ')+' · escalate after '+THR.ack+' min to '+THR.esc+'.'}
+function saveThresholds(){if(CURRENT.role!=='admin'){toast('Only admin can change thresholds');return}
+Object.keys(THR.limits).forEach(l=>THR.limits[l]=parseFloat($('thr_'+l).value)||2);
+THR.ack=+$('thrAck').value||30;THR.esc=$('thrEsc').value.trim()||'Quality manager';
+localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds();audit('Thresholds changed',JSON.stringify(THR));toast('Alert thresholds saved')}
 /* ---------- live tick + init ---------- */
 let tick=0;
 function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
 const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});drawTrend()}
 let started=false;
-function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();buildAudit();buildDowntime();bindTips();bindLineTips();selectIncident(0);
+function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildThresholds();bindTips();bindLineTips();selectIncident(0);
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
 setInterval(()=>{if(!document.hidden)liveTick()},6000)}
