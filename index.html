@@ -174,6 +174,18 @@ html[data-theme=dark] .weeklyOut{background:#0f2038;border-color:#27405f;color:#
  .tourBox{bottom:calc(88px + env(safe-area-inset-bottom))}
 }
 @media print{.bottomNav{display:none!important}body{padding-bottom:0}}
+
+/* desktop window excellence 1440/1920 + tablet */
+.wrap{width:min(calc(100% - 48px),1600px)}
+.top{gap:28px;flex-wrap:nowrap}.brand{white-space:nowrap;flex:none}nav{gap:22px;flex:none}
+header .btn,header .roleBadge,.bellWrap{flex:none}
+@media(min-width:1600px){.wrap{width:min(calc(100% - 80px),1680px)}h1{font-size:38px}.card{padding:26px}.grid{gap:22px}#trend{height:340px}#forecast{height:320px}#pareto{height:320px}#spc{height:300px}#torque{height:280px}#radar{height:380px}canvas[data-line]{height:210px}.lines{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.andon{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1200px) and (max-width:1599px){#trend{height:320px}#forecast{height:300px}#radar{height:360px}.lines{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.andon{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:901px) and (max-width:1199px){.wrap{width:min(calc(100% - 36px),1100px)}.livePill{display:none}.top{gap:18px}nav{gap:16px}.brand{font-size:19px}.lines{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#trend{height:300px}}
+@media(max-width:900px){.wrap{width:min(calc(100% - 28px),900px)}.top{flex-wrap:wrap}}
+table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}thead,tbody,tr{width:100%}
+.searchBar{max-width:860px}
+@media(min-width:901px){.bottomNav{display:none!important}body{padding-bottom:0}}
 </style></head><body><a class="skip" href="#overview" onclick="return showPage('overview')">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
