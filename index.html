@@ -292,6 +292,20 @@ body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!impo
 <p class="muted">One click builds the report managers ask for: each line against the previous period, open incidents, top defect and downtime reason, and the actions for next week. Download it, copy it, or email it to Kotesh Avvari + Bharath K.</p>
 <div class="row" style="margin:12px 0"><button class="btn" onclick="generateWeekly()">↻ Generate report</button><button class="btn ghost" onclick="downloadWeekly()">⬇ Download .txt</button><button class="btn ghost" onclick="copyWeekly()">Copy report</button><button class="btn ghost" onclick="emailWeekly()">✉ Email report</button><span id="weeklyNote" class="small muted"></span></div>
 <pre class="weeklyOut" id="weeklyOut" aria-label="Generated weekly quality report">Press Generate report.</pre></section>
+<section class="card" id="handoverCard" style="margin-top:18px"><div class="row"><div><span class="pill">Shift handover</span><h2 style="margin-top:10px">Shift handover log — nothing gets lost between shifts</h2></div><span class="spacer"></span><span class="pill amber" id="handoverPending">—</span></div>
+<p class="muted">Outgoing shift records what happened, what is still open and what to watch. Incoming shift acknowledges it here — an unacknowledged handover stays flagged, rings the bell and is emailed to Kotesh Avvari + Bharath K.</p>
+<div class="editOnly"><div class="formGrid">
+<div><label for="hoShift">Handing over</label><select id="hoShift"><option>Shift A → B</option><option selected>Shift B → C</option><option>Shift C → A</option></select></div>
+<div><label for="hoLine">Line / area</label><select id="hoLine"><option>All lines</option><option>SPR4.1</option><option>SPR8</option><option selected>FS1</option><option>ESA4.0</option></select></div>
+<div><label for="hoFrom">Outgoing lead</label><input id="hoFrom" placeholder="Name"></div>
+<div><label for="hoTo">Incoming lead</label><input id="hoTo" placeholder="Name"></div>
+<div><label for="hoSummary">What happened this shift</label><input id="hoSummary" placeholder="e.g. FS1 scratch still above limit, containment on"></div>
+<div><label for="hoWatch">Watch / do next</label><input id="hoWatch" placeholder="e.g. First-piece check OP12 at start of shift"></div>
+</div><div class="row" style="margin-top:12px"><button class="btn" onclick="addHandover()">Record handover →</button>
+<button class="btn ghost" onclick="draftHandover()">Draft from open incidents</button>
+<button class="btn ghost" onclick="emailHandover()">✉ Email latest handover</button><span id="hoNote" class="small muted"></span></div></div>
+<div id="handoverList" style="margin-top:16px"></div></section>
+
 
 </div>
 <div class="page hidden" data-page="lines" id="page-lines"><section id="lines"><h1 style="font-size:27px">Lines</h1>
@@ -365,6 +379,18 @@ body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!impo
 <div><label for="copqSort">Sorting / inspection (₹/hr)</label><input id="copqSort" type="number" value="650" oninput="buildCopq()"></div>
 <div><label for="copqDown">Downtime cost (₹/hr)</label><input id="copqDown" type="number" value="8500" oninput="buildCopq()"></div></div>
 <div id="copqOut" style="margin-top:16px"></div></section>
+<section class="card" id="calibrationCard" style="margin-top:18px"><div class="row"><div><span class="pill amber">Calibration</span><h2 style="margin-top:10px">Calibration due tracker — no gauge quietly expires</h2></div><span class="spacer"></span><span id="calSummary" class="row"></span></div>
+<p class="muted">Every torque tool, gauge and tester with its last calibration, due date and owner. Overdue turns red, due within 14 days turns amber — an expired tool at OP12 is how torque drift starts (SOP-06). Mark it calibrated and the next due date rolls forward by its interval.</p>
+<div style="overflow-x:auto"><table aria-label="Calibration due tracker"><thead><tr><th>Instrument</th><th>Line / station</th><th>Last calibrated</th><th>Due</th><th>Interval</th><th>Owner</th><th>Status</th><th></th></tr></thead><tbody id="calBody"></tbody></table></div>
+<div class="row" style="margin-top:12px"><button class="btn ghost" onclick="emailCalibration()">✉ Email due / overdue list to Kotesh + Bharath</button><span id="calNote" class="small muted"></span></div>
+<div class="editOnly" style="margin-top:16px"><h3>Add an instrument (edit / admin)</h3><div class="formGrid">
+<div><label for="calName">Instrument</label><input id="calName" placeholder="e.g. Torque wrench TW-114"></div>
+<div><label for="calStation">Line / station</label><input id="calStation" placeholder="e.g. FS1 · OP12"></div>
+<div><label for="calLast">Last calibrated</label><input id="calLast" type="date"></div>
+<div><label for="calInterval">Interval (days)</label><input id="calInterval" type="number" value="90" min="1"></div>
+<div><label for="calOwner">Owner</label><input id="calOwner" placeholder="Name"></div>
+<button class="btn" onclick="addCalibration()">Add instrument</button></div></div></section>
+
 
 </div>
 <div class="page hidden" data-page="incidents" id="page-incidents"><section id="incidents"><h1 style="font-size:27px">Incidents</h1>
@@ -585,7 +611,7 @@ const _old=USERS[i].role;USERS[i].role=role;saveUsers();audit('Access changed',U
 function removeUser(i){if(USERS[i].email===ADMIN_EMAIL){toast('The main admin cannot be removed');return}
 if(USERS[i].role==='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');return}
 const n=USERS[i].name;const _e=USERS[i].email;USERS.splice(i,1);saveUsers();audit('Access removed',n+' · '+_e);buildUsers();toast(n+' removed')}
-function resetSavedData(){['pqc_whatif','pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
+function resetSavedData(){['pqc_whatif','pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_handover','pqc_calibration'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
 function signIn(){const email=($('passForm').classList.contains('hidden')?$('otpEmail').value:$('uid').value);
 CURRENT=roleOf(email);localStorage.setItem('pqc_session',CURRENT.email);
 $('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();audit('Signed in',CURRENT.role+' access'+(CURRENT.guest?' · not on admin list, view-only':''));
@@ -802,6 +828,8 @@ else if(s.includes('pareto')||s.includes('most defects'))a='Scratch (842) and to
 else if(s.includes('acknowledge')||s.includes('owner'))a='INC-001 is routed to the FS1 line owner with the shift quality lead copied. If it is not acknowledged in 30 minutes it escalates to the quality manager. All alerts currently route to both Kotesh Avvari (avvari.kotesh@ranegroup.com) and Bharath K (k.bharath-contr@ranegroup.com).';
 else if(s.includes('oee'))a='OEE is availability × performance × quality. ESA4.0 leads at about 88%, FS1 trails near 75% because quality (93.9% first-pass yield) and performance both drag. Fix FS1 scratch first — it lifts quality and OEE together.';
 else if(s.includes('spc')||s.includes('control limit')||s.includes('p-chart')||s.includes('stable'))a='The FS1 p-chart plots reject rate in subgroups of 400 against 3-sigma control limits. Points outside the limits mean the process changed. FS1 has points above the upper limit, so investigate OP12 fixture and guides rather than treating it as a bad hour.';
+else if(s.includes('handover')||s.includes('hand over'))a=handoverText();
+else if(s.includes('calibrat')||s.includes('gauge due')||s.includes('tool due'))a=calibrationText();
 else if(s.includes('shift'))a='Shift C rejects run highest (about 1.84% vs 1.27% on Shift A, last 30 days). Check staffing, tooling-change timing and first-piece discipline on nights before changing the process.';
 else if(s.includes('audit')||s.includes('who did'))a='The audit log (Admin → Setup & audit) records sign-ins, acknowledgements, containment ticks and access changes with person and time. It is stored in this browser; the server deployment writes it centrally.';
 else if(s.includes('downtime')||s.includes('stopped')||s.includes('stop reason'))a='Last 30 days tooling change/adjustment on FS1 is the top unplanned stop reason (612 minutes), then fixture cleaning and debris (438). Fix tooling discipline and OP12 cleaning first — together they are over a third of lost time.';
@@ -1076,7 +1104,7 @@ let tick=0;
 function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
 const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});if(CUR_PAGE==='overview')drawTrend()}
 let started=false;
-function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();drawRadar();generateWeekly(true);buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildForecast();buildWhatif();buildThresholds();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
+function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();drawRadar();generateWeekly(true);buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildForecast();buildWhatif();buildHandover();buildCalibration();buildThresholds();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
 setInterval(()=>{if(!document.hidden)liveTick()},6000);const hp=(location.hash||'').slice(1);if(['overview','lines','incidents','copilot','admin'].includes(hp))showPage(hp);else showPage('overview')}
@@ -1099,7 +1127,7 @@ else if(k==='/'){e.preventDefault();const q=$('q')||document.querySelector('#cop
 else if(['1','2','3','4','5'].includes(k)){showPage(['overview','lines','incidents','copilot','admin'][+k-1])}});
 
 /* ---------- global search ---------- */
-function searchIndex(){const idx=[['Page','Quality overview','Andon strip, KPIs, rejection trend','overview'],['Page','Lines','Live charts, layouts, OEE, SPC, downtime','lines'],['Page','Incidents','Failure tree, lessons, 8D / CAPA','incidents'],['Page','Copilot','Ask SOPs, escalation email, who gets told','copilot'],['Tool','Predictive alert forecast','Which line crosses its limit next, days to limit','overview'],['Tool','What-if simulator','Fix scenarios, OEE and rupee saving','lines']];
+function searchIndex(){const idx=[['Page','Quality overview','Andon strip, KPIs, rejection trend','overview'],['Page','Lines','Live charts, layouts, OEE, SPC, downtime','lines'],['Page','Incidents','Failure tree, lessons, 8D / CAPA','incidents'],['Page','Copilot','Ask SOPs, escalation email, who gets told','copilot'],['Tool','Predictive alert forecast','Which line crosses its limit next, days to limit','overview'],['Tool','What-if simulator','Fix scenarios, OEE and rupee saving','lines'],['Tool','Shift handover log','Outgoing notes, incoming acknowledgement','overview'],['Tool','Calibration due tracker','Torque tools and gauges, overdue and due soon','lines']];
 if(canEdit())idx.push(['Page','Admin','People and access, edit lines, thresholds','admin']);
 try{LINES.forEach(l=>idx.push(['Line',l.name+' line','Reject rate, layout, checkpoints','lines']))}catch(e){}
 try{INCIDENTS.forEach((x,i)=>idx.push(['Incident',x.id+' · '+x.title,x.meta+' · '+x.sev,'incidents',i]))}catch(e){}
@@ -1238,7 +1266,7 @@ function downloadCsvTemplate(){downloadCsv('line-import-template.csv',[['line','
  ['FS2','OP10 Load;OP20 Fit;OP30 Check;OP40 Pack','OP30','1.40','1.20','97.5','2'],
  ['SPR10','OP10 Load;OP20 Press;OP30 Weld;OP40 Check;OP50 Pack','OP40','0.85','0.90','98.1','2']]);
  audit('CSV template downloaded','line-import-template.csv');toast('Template downloaded — fill it and import it back')}
-const BACKUP_KEYS=['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_whatif','pqc_theme','pqc_sidebar','pqc_dense'];
+const BACKUP_KEYS=['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_whatif','pqc_theme','pqc_sidebar','pqc_dense','pqc_handover','pqc_calibration'];
 function backupJson(){if(CURRENT.role!=='admin'&&!REAL_CURRENT){toast('Only admin can download a backup');return}
  const data={app:'Plant Quality Copilot',version:1,exportedAt:new Date().toISOString(),exportedBy:CURRENT.email,keys:{}};
  BACKUP_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)data.keys[k]=v});
@@ -1257,6 +1285,86 @@ function restoreJson(){if(CURRENT.role!=='admin'&&!REAL_CURRENT){toast('Only adm
   keys.forEach(k=>localStorage.setItem(k,String(data.keys[k])));
   $('backupNote').textContent='Restored '+keys.length+' sections — reloading…';toast('Backup restored — reloading');
   setTimeout(()=>location.reload(),900)}).catch(e=>{$('backupNote').textContent='Could not read that file: '+e.message})}
+
+/* ---------- shift handover log + calibration due tracker ---------- */
+function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let HANDOVERS=[];try{HANDOVERS=JSON.parse(localStorage.getItem('pqc_handover')||'[]')}catch(e){}
+if(!HANDOVERS.length){HANDOVERS=[{id:Date.now()-3600000,t:new Date(Date.now()-3600000).toLocaleString(),shift:'Shift A → B',line:'FS1',from:'Shift A lead',to:'Shift B lead',summary:'FS1 scratch 2.81% above 2% limit, INC-001 containment started, stock since last good check held.',watch:'Inspect OP12 fixture padding + conveyor guides, first-piece check before restart (SOP-01).',ackBy:'',ackAt:''}];localStorage.setItem('pqc_handover',JSON.stringify(HANDOVERS))}
+function saveHandover(){localStorage.setItem('pqc_handover',JSON.stringify(HANDOVERS.slice(0,60)))}
+function buildHandover(){const l=$('handoverList');if(!l)return;const pend=HANDOVERS.filter(h=>!h.ackBy).length;
+ const hp=$('handoverPending');if(hp){hp.textContent=pend?pend+' awaiting acknowledgement':'All acknowledged';hp.className='pill '+(pend?'amber':'green')}
+ l.innerHTML=HANDOVERS.length?HANDOVERS.map((h,i)=>`<article class="card" style="box-shadow:none;margin:0 0 12px;border-left:5px solid ${h.ackBy?'#12b76a':'#f79009'}">
+ <div class="row"><b>${escHtml(h.shift)} · ${escHtml(h.line)}</b><span class="pill ${h.ackBy?'green':'amber'}">${h.ackBy?'Acknowledged':'Awaiting acknowledgement'}</span><span class="spacer"></span><span class="small muted">${escHtml(h.t)}</span></div>
+ <p style="margin:8px 0"><b>${escHtml(h.from)} → ${escHtml(h.to)}</b></p>
+ <p class="muted" style="margin:4px 0"><b>Happened:</b> ${escHtml(h.summary)}</p>
+ <p class="muted" style="margin:4px 0"><b>Watch / do next:</b> ${escHtml(h.watch)}</p>
+ ${h.ackBy?`<p class="small muted">Acknowledged by ${escHtml(h.ackBy)} · ${escHtml(h.ackAt)}</p>`
+ :canEdit()?`<div class="row" style="margin-top:10px"><button class="btn" onclick="ackHandover(${i})">✓ Acknowledge as incoming shift</button></div>`:'<p class="small muted">Incoming lead acknowledges this on sign-in (edit access).</p>'}
+ </article>`).join('')
+ :'<div class="emptyState"><span class="eico">🔁</span><b>No handovers yet</b><span class="muted small">Record the first one above — it takes 30 seconds and saves the next shift an hour.</span></div>'}
+function draftHandover(){const open=(typeof INCIDENTS!=='undefined'?INCIDENTS:[]).map(x=>x.id+' '+x.title+' ('+x.line+', '+x.sev+')').join('; ');
+ $('hoSummary').value=open?('Open cases: '+open+'. FS1 scratch 2.81% above 2% limit.'):'No open incidents. All lines in control.';
+ $('hoWatch').value='Check FS1 OP12 first-piece, confirm containment on INC-001, watch torque drift at OP12 (INC-002).';
+ $('hoNote').textContent='Draft filled from open incidents — edit, then Record handover.';toast('Handover draft filled from open incidents')}
+function addHandover(){if(!canEdit()){toast('View access is read-only');return}
+ const from=$('hoFrom').value.trim()||CURRENT.name,to=$('hoTo').value.trim()||'Incoming lead',summary=$('hoSummary').value.trim(),watch=$('hoWatch').value.trim();
+ if(!summary){toast('Write what happened this shift first');return}
+ HANDOVERS.unshift({id:Date.now(),t:new Date().toLocaleString(),shift:$('hoShift').value,line:$('hoLine').value,from,to,summary,watch:watch||'—',ackBy:'',ackAt:''});
+ saveHandover();buildHandover();audit('Shift handover recorded',$('hoShift').value+' · '+$('hoLine').value+' · '+from+' → '+to);
+ if(typeof notify==='function')notify('🔁 Shift handover awaiting acknowledgement',$('hoShift').value+' · '+$('hoLine').value+': '+summary,null,'');
+ $('hoSummary').value='';$('hoWatch').value='';$('hoNote').textContent='Recorded. Incoming lead acknowledges it here; Email latest handover sends it to Kotesh + Bharath.';
+ toast('Handover recorded — incoming shift to acknowledge')}
+function ackHandover(i){if(!canEdit()){toast('View access is read-only');return}const h=HANDOVERS[i];if(!h||h.ackBy)return;
+ h.ackBy=CURRENT.name;h.ackAt=new Date().toLocaleString();saveHandover();buildHandover();
+ audit('Shift handover acknowledged',h.shift+' · '+h.line+' · by '+CURRENT.name);toast('Handover acknowledged — shift is yours')}
+function handoverText(){const h=HANDOVERS[0];if(!h)return 'No shift handover recorded yet. The log is on the Overview page.';
+ return 'Latest shift handover ('+h.shift+', '+h.line+', '+h.t+'):\n'+h.from+' → '+h.to+'\nHappened: '+h.summary+'\nWatch / do next: '+h.watch+'\n'+(h.ackBy?'Acknowledged by '+h.ackBy+' at '+h.ackAt+'.':'Not yet acknowledged by the incoming shift.')}
+function emailHandover(){const h=HANDOVERS[0];if(!h){toast('Record a handover first');return}
+ audit('Handover emailed',h.shift+' · '+h.line);
+ location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[Handover] '+h.shift+' · '+h.line)+'&body='+encodeURIComponent(handoverText()+'\n\nConsole: https://kotesh-avvari.github.io/Plant-quality-copilot/#overview');
+ toast('Mail app opening with the handover to Kotesh + Bharath')}
+function isoDay(d){return d.toISOString().slice(0,10)}
+function dayOffset(n){const d=new Date();d.setDate(d.getDate()+n);return isoDay(d)}
+let CALS=[];try{CALS=JSON.parse(localStorage.getItem('pqc_calibration')||'[]')}catch(e){}
+if(!CALS.length){CALS=[
+ {name:'Torque tool TT-OP12',station:'FS1 · OP12',last:dayOffset(-87),interval:90,owner:'Kotesh Avvari'},
+ {name:'Torque wrench TW-114',station:'SPR8 · OP30',last:dayOffset(-96),interval:90,owner:'Bharath K'},
+ {name:'Vision camera VC-ESA4',station:'ESA4.0 · OP40',last:dayOffset(-40),interval:180,owner:'Kotesh Avvari'},
+ {name:'Crimp height gauge CG-22',station:'ESA4.0 · OP20',last:dayOffset(-170),interval:180,owner:'Bharath K'},
+ {name:'Press load cell LC-SPR4',station:'SPR4.1 · OP20',last:dayOffset(-20),interval:365,owner:'Kotesh Avvari'},
+ {name:'Contamination particle counter PC-07',station:'FS1 · OP30',last:dayOffset(-55),interval:60,owner:'Bharath K'}];
+ localStorage.setItem('pqc_calibration',JSON.stringify(CALS))}
+function saveCals(){localStorage.setItem('pqc_calibration',JSON.stringify(CALS))}
+function calDue(c){const d=new Date(c.last+'T00:00:00');d.setDate(d.getDate()+(+c.interval||90));return d}
+function calDays(c){const now=new Date();now.setHours(0,0,0,0);return Math.round((calDue(c)-now)/86400000)}
+function calStatus(c){const d=calDays(c);return d<0?['red','⛔ Overdue '+(-d)+'d']:d<=14?['amber','⏳ Due in '+d+'d']:['green','✓ OK · '+d+'d left']}
+function buildCalibration(){const b=$('calBody');if(!b)return;
+ const sorted=CALS.map((c,i)=>[c,i]).sort((a,z)=>calDays(a[0])-calDays(z[0]));
+ const over=CALS.filter(c=>calDays(c)<0).length,soon=CALS.filter(c=>calDays(c)>=0&&calDays(c)<=14).length,ok=CALS.length-over-soon;
+ const sm=$('calSummary');if(sm)sm.innerHTML=`<span class="pill red">${over} overdue</span><span class="pill amber">${soon} due ≤14d</span><span class="pill green">${ok} OK</span>`;
+ b.innerHTML=sorted.length?sorted.map(([c,i])=>{const st=calStatus(c);return `<tr><td><b>${escHtml(c.name)}</b></td><td>${escHtml(c.station)}</td><td>${escHtml(c.last)}</td><td><b>${isoDay(calDue(c))}</b></td><td>${escHtml(c.interval)}d</td><td>${escHtml(c.owner)}</td><td><span class="pill ${st[0]}">${st[1]}</span></td>
+ <td>${canEdit()?`<button class="btn ghost" onclick="markCalibrated(${i})">✓ Calibrated today</button> <button class="btn ghost" onclick="removeCalibration(${i})" aria-label="Remove ${escHtml(c.name)}">✕</button>`:''}</td></tr>`}).join('')
+ :'<tr><td colspan="8"><div class="emptyState"><span class="eico">🧭</span><b>No instruments tracked</b><span class="muted small">Add the first torque tool or gauge below.</span></div></td></tr>'}
+function addCalibration(){if(!canEdit()){toast('View access is read-only');return}
+ const name=$('calName').value.trim(),station=$('calStation').value.trim(),last=$('calLast').value||isoDay(new Date()),interval=Math.max(1,+$('calInterval').value||90),owner=$('calOwner').value.trim()||CURRENT.name;
+ if(!name){toast('Name the instrument first');return}
+ if(CALS.some(c=>c.name.toLowerCase()===name.toLowerCase())){toast(name+' is already tracked');return}
+ CALS.push({name,station:station||'—',last,interval,owner});saveCals();buildCalibration();
+ audit('Calibration instrument added',name+' · '+station+' · due '+isoDay(calDue(CALS[CALS.length-1])));
+ $('calName').value='';$('calStation').value='';$('calOwner').value='';toast(name+' added — due '+isoDay(calDue(CALS[CALS.length-1])))}
+function markCalibrated(i){if(!canEdit()){toast('View access is read-only');return}const c=CALS[i];if(!c)return;
+ c.last=isoDay(new Date());saveCals();buildCalibration();audit('Calibrated',c.name+' · next due '+isoDay(calDue(c)));
+ toast(c.name+' calibrated today — next due '+isoDay(calDue(c)))}
+function removeCalibration(i){if(!canEdit()){toast('View access is read-only');return}const c=CALS[i];if(!c)return;
+ if(!confirm('Remove '+c.name+' from the calibration tracker?'))return;CALS.splice(i,1);saveCals();buildCalibration();
+ audit('Calibration instrument removed',c.name);toast(c.name+' removed')}
+function calibrationText(){const due=CALS.filter(c=>calDays(c)<=14).sort((a,z)=>calDays(a)-calDays(z));
+ if(!due.length)return 'Calibration: all '+CALS.length+' tracked instruments are OK, none due within 14 days. Full list is on the Lines page.';
+ return 'Calibration due / overdue ('+due.length+' of '+CALS.length+' instruments):\n'+due.map(c=>'• '+c.name+' ('+c.station+', owner '+c.owner+') — due '+isoDay(calDue(c))+' · '+calStatus(c)[1]).join('\n')+'\n\nAn expired torque tool is how drift starts — calibrate before the station runs (SOP-06).'}
+function emailCalibration(){audit('Calibration list emailed','Kotesh Avvari + Bharath K');
+ location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[Calibration] Due / overdue instruments')+'&body='+encodeURIComponent(calibrationText()+'\n\nConsole: https://kotesh-avvari.github.io/Plant-quality-copilot/#lines');
+ const n=$('calNote');if(n)n.textContent='Mail app opening to Kotesh + Bharath with the due list.';toast('Mail app opening with the calibration list')}
+
 
 function toggleSidebar(){document.body.classList.toggle('sidebar');localStorage.setItem('pqc_sidebar',document.body.classList.contains('sidebar')?'1':'0');toast(document.body.classList.contains('sidebar')?'Sidebar nav on (desktop)':'Top nav');setTimeout(()=>{if(typeof drawTrend==='function'){drawTrend();LINES.forEach(drawLine)}},60)}
 function toggleDense(){document.body.classList.toggle('dense');localStorage.setItem('pqc_dense',document.body.classList.contains('dense')?'1':'0');toast(document.body.classList.contains('dense')?'Dense table mode on':'Comfortable tables')}

@@ -143,3 +143,20 @@ Repo: https://github.com/Kotesh-Avvari/Plant-quality-copilot
   dashboard, with the cached shell as offline fallback; static assets are
   cache-first. Footer states it plainly: offline = cached shell only, alerts /
   email / fresh data need a connection, cached numbers can be stale.
+
+## Loop pass — shift handover + calibration tracker (2026-12-27, till midnight)
+- **Shift handover log** (Overview): outgoing lead records shift, line,
+  what happened and what to watch (one-click draft from open incidents);
+  incoming lead acknowledges in the console. Unacknowledged handovers stay
+  flagged amber, ring the notifications bell, persist in localStorage
+  (`pqc_handover`), are audit-logged, and the latest can be emailed
+  (mailto) to Kotesh Avvari + Bharath K. View access is read-only.
+- **Calibration due tracker** (Lines): torque tools, gauges and testers
+  with last-calibrated date, interval, due date and owner. Overdue is red,
+  due within 14 days amber, otherwise green; summary pills count each.
+  Edit/admin can add instruments, mark calibrated today (due date rolls
+  forward by interval) or remove; the due/overdue list emails (mailto) to
+  Kotesh + Bharath. Persists in localStorage (`pqc_calibration`), included
+  in backup/restore and reset. Copilot answers "handover" and
+  "calibration due" questions; both tools are in global search.
+- New user-entered text in both tools is HTML-escaped before rendering.
