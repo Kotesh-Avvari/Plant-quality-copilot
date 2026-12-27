@@ -186,6 +186,14 @@ header .btn,header .roleBadge,.bellWrap{flex:none}
 table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}thead,tbody,tr{width:100%}
 .searchBar{max-width:860px}
 @media(min-width:901px){.bottomNav{display:none!important}body{padding-bottom:0}}
+
+/* desktop polish: sidebar option, dense tables, landscape print */
+@media(min-width:1100px){body.sidebar #app{display:grid;grid-template-columns:220px 1fr;gap:18px;align-items:start}body.sidebar .wrap{width:100%}body.sidebar header nav{display:none}
+#sideNav{display:none}body.sidebar #sideNav{display:flex;flex-direction:column;gap:6px;position:sticky;top:86px;background:var(--card,#fff);border:1px solid #dbe5f3;border-radius:16px;padding:14px}
+#sideNav a{padding:10px 12px;border-radius:10px;text-decoration:none;color:inherit;font-weight:600}#sideNav a.on{background:#2865fa;color:#fff}}
+html[data-theme=dark] #sideNav{background:#12233d;border-color:#27405f}
+body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!important}body.dense .card{padding:14px}
+@media print{@page{size:A4 landscape;margin:10mm}.wrap{width:100%}table{font-size:10px}th,td{padding:3px 5px}#sideNav{display:none!important}}
 </style></head><body><a class="skip" href="#overview" onclick="return showPage('overview')">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
@@ -214,11 +222,11 @@ table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}thead,tbody
 <p class="small muted" style="margin-top:22px">Read-only by design. The console never writes to a PLC and never releases material.</p>
 </div></section>
 
-<div id="app" class="hidden">
+<div id="app" class="hidden"><nav id="sideNav" aria-label="Sidebar"><b>Plant Quality</b><a href="#overview" data-nav="overview" onclick="return showPage('overview')">◈ Overview</a><a href="#lines" data-nav="lines" onclick="return showPage('lines')">▦ Lines</a><a href="#incidents" data-nav="incidents" onclick="return showPage('incidents')">⚠ Incidents</a><a href="#copilot" data-nav="copilot" onclick="return showPage('copilot')">✦ Copilot</a><a href="#admin" data-nav="admin" class="editOnly" onclick="return showPage('admin')">⚙ Admin</a></nav>
 <header><div class="wrap top"><div class="brand"><span class="mark">◆</span> Plant Quality Copilot</div>
 <nav aria-label="Pages"><a class="on" href="#overview" data-nav="overview" onclick="return showPage('overview')">Overview</a><a href="#lines" data-nav="lines" onclick="return showPage('lines')">Lines</a><a href="#incidents" data-nav="incidents" onclick="return showPage('incidents')">Incidents<span class="badge" id="incBadge">3</span></a><a href="#copilot" data-nav="copilot" onclick="return showPage('copilot')">Copilot</a><a href="#admin" data-nav="admin" class="editOnly" onclick="return showPage('admin')">Admin</a></nav>
 <span class="livePill">● Alerts route to Kotesh Avvari + Bharath K</span><span class="roleBadge" id="roleBadge">admin</span><span class="avatar" id="avatar">KA</span>
-<span class="bellWrap"><button class="btn ghost" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications" aria-haspopup="true" title="Notifications">🔔<span class="bellBadge hidden" id="bellBadge">0</span></button><div class="notifPanel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notifHead"><b>Notifications</b><span class="small muted" id="notifCount"></span><button class="btn ghost" onclick="markAllRead()">Mark all read</button></div><div class="notifList" id="notifList"></div></div></span><button class="btn ghost" onclick="toggleTheme()" id="themeBtn" title="Dark / light (D)">🌙</button><button class="btn ghost" onclick="startTour()" title="Guided tour (T)">▶ Tour</button><button class="btn ghost" onclick="showKeys()" title="Keyboard shortcuts (?)">?</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
+<span class="bellWrap"><button class="btn ghost" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications" aria-haspopup="true" title="Notifications">🔔<span class="bellBadge hidden" id="bellBadge">0</span></button><div class="notifPanel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notifHead"><b>Notifications</b><span class="small muted" id="notifCount"></span><button class="btn ghost" onclick="markAllRead()">Mark all read</button></div><div class="notifList" id="notifList"></div></div></span><button class="btn ghost" onclick="toggleSidebar()" title="Sidebar nav (desktop)">☰ Sidebar</button><button class="btn ghost" onclick="toggleDense()" title="Dense tables">▤ Dense</button><button class="btn ghost" onclick="toggleTheme()" id="themeBtn" title="Dark / light (D)">🌙</button><button class="btn ghost" onclick="startTour()" title="Guided tour (T)">▶ Tour</button><button class="btn ghost" onclick="showKeys()" title="Keyboard shortcuts (?)">?</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
 <main class="wrap" id="main"><div class="searchBar" role="search"><span class="ico" aria-hidden="true">🔍</span><input id="globalQ" aria-label="Search lines, incidents, lessons and pages" placeholder="Search lines, incidents, lessons, SOPs…" autocomplete="off" oninput="globalSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';globalSearch('')}"><kbd>Ctrl K</kbd><div id="searchResults" class="searchResults hidden" role="listbox" aria-label="Search results"></div></div>
 <div class="page" data-page="overview" id="page-overview">
 <h1>Quality overview</h1>
@@ -1116,4 +1124,8 @@ function createIncident(){if(!canEdit()){toast('View access is read-only');retur
  $('newIncNote').textContent=id+' created — failure tree generated below, SLA timers running, bell notified, escalation email drafted on the Copilot page.';
  $('newIncTitle').value='';$('newIncMeta').value='';
  toast(id+' created. Next: acknowledge, then containment. Tap “Email next owner” on Copilot to alert Kotesh + Bharath.')}
+
+function toggleSidebar(){document.body.classList.toggle('sidebar');localStorage.setItem('pqc_sidebar',document.body.classList.contains('sidebar')?'1':'0');toast(document.body.classList.contains('sidebar')?'Sidebar nav on (desktop)':'Top nav');setTimeout(()=>{if(typeof drawTrend==='function'){drawTrend();LINES.forEach(drawLine)}},60)}
+function toggleDense(){document.body.classList.toggle('dense');localStorage.setItem('pqc_dense',document.body.classList.contains('dense')?'1':'0');toast(document.body.classList.contains('dense')?'Dense table mode on':'Comfortable tables')}
+try{if(localStorage.getItem('pqc_sidebar')==='1')document.body.classList.add('sidebar');if(localStorage.getItem('pqc_dense')==='1')document.body.classList.add('dense')}catch(e){}
 </script></body></html>
