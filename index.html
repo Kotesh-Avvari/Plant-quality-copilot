@@ -141,6 +141,20 @@ html[data-theme=dark] .emptyState{background:#0f2038;border-color:#355273}
 .emptyState .eico{font-size:30px;display:block;margin-bottom:8px;opacity:.75}
 .emptyState b{display:block;margin-bottom:4px}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#b9cdf0;border-radius:99px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-track{background:transparent}
+
+/* notifications + SLA + create incident */
+.bellWrap{position:relative}.bellBadge{position:absolute;top:-6px;right:-6px;background:#d92d20;color:#fff;border-radius:99px;min-width:19px;height:19px;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+.notifPanel{position:absolute;right:0;top:calc(100% + 10px);width:min(380px,92vw);background:#fff;color:#14243d;border:1px solid #dbe5f3;border-radius:16px;box-shadow:0 24px 60px #0a1d3933;z-index:60;overflow:hidden}
+html[data-theme=dark] .notifPanel{background:#0f2038;color:#e8f0fb;border-color:#355273}
+.notifHead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #e7eef7}.notifHead b{flex:1}
+.notifList{max-height:380px;overflow-y:auto}.notifItem{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #eef2f7;padding:13px 16px;color:inherit;cursor:pointer}
+.notifItem:hover{background:#f2f7ff}html[data-theme=dark] .notifItem:hover{background:#162c4c}.notifItem.unread{border-left:4px solid #2865fa}.notifItem.breach.unread{border-left-color:#d92d20}
+.notifItem b{display:block;font-size:14px}.notifItem span{display:block;font-size:12.5px;opacity:.75;margin-top:2px}
+.slaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin-top:14px}
+.slaBox{border:1px solid #dbe5f3;border-radius:14px;padding:14px;background:#f8fbff}html[data-theme=dark] .slaBox{background:#0f2038;border-color:#355273}
+.slaBox b{display:block;font-size:22px;margin:4px 0}.slaBox.ok b{color:#067647}.slaBox.warn b{color:#b54708}.slaBox.breach{border-color:#f3b3ad;background:#fff4f3}.slaBox.breach b{color:#b42318}.slaBox.done b{color:#067647}
+.slaChip{font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 9px;background:#e8f1ff;color:#144478}.slaChip.breach{background:#fee4e2;color:#b42318}.slaChip.warn{background:#fef0c7;color:#93370d}.slaChip.done{background:#d3f8df;color:#067647}
+@media print{.bellWrap,.notifPanel{display:none!important}}
 </style></head><body><a class="skip" href="#overview" onclick="return showPage('overview')">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
@@ -171,9 +185,9 @@ html[data-theme=dark] .emptyState{background:#0f2038;border-color:#355273}
 
 <div id="app" class="hidden">
 <header><div class="wrap top"><div class="brand"><span class="mark">◆</span> Plant Quality Copilot</div>
-<nav aria-label="Pages"><a class="on" href="#overview" data-nav="overview" onclick="return showPage('overview')">Overview</a><a href="#lines" data-nav="lines" onclick="return showPage('lines')">Lines</a><a href="#incidents" data-nav="incidents" onclick="return showPage('incidents')">Incidents<span class="badge">3</span></a><a href="#copilot" data-nav="copilot" onclick="return showPage('copilot')">Copilot</a><a href="#admin" data-nav="admin" class="editOnly" onclick="return showPage('admin')">Admin</a></nav>
+<nav aria-label="Pages"><a class="on" href="#overview" data-nav="overview" onclick="return showPage('overview')">Overview</a><a href="#lines" data-nav="lines" onclick="return showPage('lines')">Lines</a><a href="#incidents" data-nav="incidents" onclick="return showPage('incidents')">Incidents<span class="badge" id="incBadge">3</span></a><a href="#copilot" data-nav="copilot" onclick="return showPage('copilot')">Copilot</a><a href="#admin" data-nav="admin" class="editOnly" onclick="return showPage('admin')">Admin</a></nav>
 <span class="livePill">● Alerts route to Kotesh Avvari + Bharath K</span><span class="roleBadge" id="roleBadge">admin</span><span class="avatar" id="avatar">KA</span>
-<button class="btn ghost" onclick="toggleTheme()" id="themeBtn" title="Dark / light (D)">🌙</button><button class="btn ghost" onclick="startTour()" title="Guided tour (T)">▶ Tour</button><button class="btn ghost" onclick="showKeys()" title="Keyboard shortcuts (?)">?</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
+<span class="bellWrap"><button class="btn ghost" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications" aria-haspopup="true" title="Notifications">🔔<span class="bellBadge hidden" id="bellBadge">0</span></button><div class="notifPanel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notifHead"><b>Notifications</b><span class="small muted" id="notifCount"></span><button class="btn ghost" onclick="markAllRead()">Mark all read</button></div><div class="notifList" id="notifList"></div></div></span><button class="btn ghost" onclick="toggleTheme()" id="themeBtn" title="Dark / light (D)">🌙</button><button class="btn ghost" onclick="startTour()" title="Guided tour (T)">▶ Tour</button><button class="btn ghost" onclick="showKeys()" title="Keyboard shortcuts (?)">?</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
 <main class="wrap" id="main"><div class="searchBar" role="search"><span class="ico" aria-hidden="true">🔍</span><input id="globalQ" aria-label="Search lines, incidents, lessons and pages" placeholder="Search lines, incidents, lessons, SOPs…" autocomplete="off" oninput="globalSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';globalSearch('')}"><kbd>Ctrl K</kbd><div id="searchResults" class="searchResults hidden" role="listbox" aria-label="Search results"></div></div>
 <div class="page" data-page="overview" id="page-overview">
 <h1>Quality overview</h1>
@@ -245,6 +259,20 @@ html[data-theme=dark] .emptyState{background:#0f2038;border-color:#355273}
 </div>
 <div class="page hidden" data-page="incidents" id="page-incidents"><section id="incidents"><h1 style="font-size:27px">Incidents</h1>
 <p class="sub">One case per abnormal window. The owner records containment, the likely cause is checked against evidence, and closure needs a quality review.</p>
+<section class="card editOnly" id="createIncidentCard" style="margin-bottom:18px"><span class="pill red">New case</span><h2 style="margin-top:10px">Create incident</h2>
+<p class="muted">Raise a case by hand when you spot an abnormality before the counters do. It opens the same loop: failure tree generated, owners notified in the bell, SLA timers start, escalation email drafted to Kotesh Avvari + Bharath K.</p>
+<div class="formGrid">
+<div><label for="newIncTitle">Title</label><input id="newIncTitle" placeholder="e.g. SPR8 dent cluster at OP20"></div>
+<div><label for="newIncLine">Line</label><select id="newIncLine"></select></div>
+<div><label for="newIncCheckpoint">Checkpoint</label><input id="newIncCheckpoint" placeholder="e.g. OP20"></div>
+<div><label for="newIncType">Defect type</label><select id="newIncType"><option value="scratch">Scratch</option><option value="torque">Torque</option><option value="contamination">Contamination</option><option value="other">Other</option></select></div>
+<div><label for="newIncSev">Severity</label><select id="newIncSev"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+<div><label for="newIncMeta">What was observed</label><input id="newIncMeta" placeholder="e.g. dent rejects 0.4% → 1.9% this shift"></div>
+<button class="btn" onclick="createIncident()">Create incident →</button></div>
+<p id="newIncNote" class="small muted"></p></section>
+<section class="card" id="slaCard" style="margin-bottom:18px"><span class="pill amber">SLA timers</span><h2 style="margin-top:10px" id="slaTitle">INC-001 — time left at each step</h2>
+<p class="muted">Acknowledge within the admin threshold, containment within 4 hours, 8D within 5 days, lesson within 7 days — counted from detection. A missed timer turns red, rings the bell and escalates to the quality manager (Kotesh Avvari + Bharath K).</p>
+<div class="slaGrid" id="slaGrid"></div></section>
 <div class="grid two">
 <article class="card"><h2>Incident history</h2><div id="incidentList"></div>
 <h3 style="margin-top:24px">Timeline</h3><div class="timeline" id="timeline"></div></article>
@@ -418,7 +446,7 @@ const _old=USERS[i].role;USERS[i].role=role;saveUsers();audit('Access changed',U
 function removeUser(i){if(USERS[i].email===ADMIN_EMAIL){toast('The main admin cannot be removed');return}
 if(USERS[i].role==='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');return}
 const n=USERS[i].name;const _e=USERS[i].email;USERS.splice(i,1);saveUsers();audit('Access removed',n+' · '+_e);buildUsers();toast(n+' removed')}
-function resetSavedData(){['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
+function resetSavedData(){['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
 function signIn(){const email=($('passForm').classList.contains('hidden')?$('otpEmail').value:$('uid').value);
 CURRENT=roleOf(email);localStorage.setItem('pqc_session',CURRENT.email);
 $('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();audit('Signed in',CURRENT.role+' access'+(CURRENT.guest?' · not on admin list, view-only':''));
@@ -442,28 +470,29 @@ if(LINES.some(l=>l.name.toLowerCase()===name.toLowerCase())){toast('A line with 
 const chkName=$('newLineChk').value.trim().toUpperCase();let chk=ops.findIndex(o=>o.toUpperCase().startsWith(chkName));if(chk<0)chk=ops.length-2;
 const colors=['#0e9384','#dc6803','#6941c6','#175cd3'];
 LINES.push({name,color:colors[LINES.length%4],fpy:97.4,rate:0.92,avg:0.98,ops,chk,checkpoints:[chk],data:series(9000+LINES.length*131,180,0.98,0)});
-saveLines();if(typeof THR!=='undefined'&&!THR.limits[name]){THR.limits[name]=2;localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds()}audit('Line added',name+' · '+ops.length+' stations · checkpoint '+ops[chk]);buildLines();bindLineTips();drawTrend();buildAndon();buildOee();fillAdminChkLines();applyRole();
+saveLines();if(typeof THR!=='undefined'&&!THR.limits[name]){THR.limits[name]=2;localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds()}audit('Line added',name+' · '+ops.length+' stations · checkpoint '+ops[chk]);buildLines();bindLineTips();drawTrend();buildAndon();buildOee();fillAdminChkLines();if(typeof fillIncidentLines==='function')fillIncidentLines();applyRole();
 $('lineNote').textContent=name+' added with '+ops.length+' stations. Checkpoint: '+ops[chk]+'. Saved in this browser.';
 toast(name+' is now being tracked')}
 function addCheckpoint(i){if(!canEdit()){toast('View access is read-only');return}
 const inp=$('chkInput'+i),v=inp.value.trim();if(!v){toast('Type the checkpoint, e.g. OP25 Vision check');return}
 const l=LINES[i];if(l.ops.some(o=>o.toLowerCase()===v.toLowerCase())){toast(v+' is already on '+l.name);return}l.ops.push(v);l.checkpoints.push(l.ops.length-1);saveLines();audit('Checkpoint added',l.name+' · '+v);buildLines();bindLineTips();applyRole();toast('Checkpoint added on '+l.name+': '+v)}
 const INCIDENTS=[
-{id:'INC-001',type:'scratch',line:'FS1',checkpoint:'OP12',sop:'SOP-01',title:'FS1 scratch spike',sev:'High',cls:'red',meta:'FS1 · OP12 · scratch 0.65% → 2.81%',
+{id:'INC-001',detectedMinsAgo:18,type:'scratch',line:'FS1',checkpoint:'OP12',sop:'SOP-01',title:'FS1 scratch spike',sev:'High',cls:'red',meta:'FS1 · OP12 · scratch 0.65% → 2.81%',
  intro:'Top event: scratch rejects on FS1 crossed the 2% critical limit. Each branch below is a possible cause that still has to be checked against evidence.',
  text:'Read it top-down. The top box is what we observed. The three branches are where it can come from — handling, fixture, or the part itself. OP12 is marked because the rise showed there first, so fixture padding and conveyor guides get checked before anything else. A branch is only closed when the check is recorded, not when it sounds plausible.',
  tree:{t:'Scratch rejects above 2% on FS1',c:[{t:'Handling',c:[{t:'Parts rubbing in trays'},{t:'Glove / wipe discipline'}]},{t:'Fixture at OP12',bad:1,c:[{t:'Padding worn',bad:1},{t:'Debris in conveyor guides',bad:1}]},{t:'Incoming part',c:[{t:'Surface finish variation'},{t:'Packaging damage'}]}]},
  mail:'Team,\n\nFS1 scratch rejects have risen from 0.65% to 2.81%, above the 2% critical limit. 194 defects were recorded in the last week, first seen at checkpoint OP12.\n\nFailure tree summary: handling (tray rubbing, glove discipline), fixture at OP12 (worn padding, debris in conveyor guides — check first), incoming part (surface finish, packaging).\n\nRequested actions (SOP-01): record containment for stock since the last good check, inspect fixture padding and conveyor guides, clean contact surfaces, and run a first-piece check before restart.\n\nPlease confirm containment and the check results on INC-001.\n\n— Plant Quality Copilot'},
-{id:'INC-002',type:'torque',line:'FS1',checkpoint:'OP12',sop:'SOP-06',title:'OP12 torque drift',sev:'Medium',cls:'amber',meta:'FS1 · OP12 · torque below 23 Nm',
+{id:'INC-002',detectedMinsAgo:52,type:'torque',line:'FS1',checkpoint:'OP12',sop:'SOP-06',title:'OP12 torque drift',sev:'Medium',cls:'amber',meta:'FS1 · OP12 · torque below 23 Nm',
  intro:'Top event: torque readings at OP12 fell below the 23 Nm lower limit after part 35 in the checkpoint stream.',
  text:'Torque can fall because the tool is out of calibration, the socket is worn, or the joint itself changed. SOP-06 checks them in that order — tool first, then socket, then bolt and joint surface — and a sample of five parts is re-torqued and measured before the station restarts.',
  tree:{t:'Torque below 23 Nm at OP12',c:[{t:'Tool',bad:1,c:[{t:'Calibration due',bad:1},{t:'Socket worn'}]},{t:'Joint',c:[{t:'Bolt / thread damage'},{t:'Surface contamination'}]},{t:'Setting',c:[{t:'Wrong program selected'},{t:'Air pressure drop'}]}]},
  mail:'Team,\n\nTorque at OP12 has drifted below the 23 Nm lower limit. 17 of 60 parts were rejected after the drift began.\n\nFailure tree summary: tool (calibration, socket — check first), joint (bolt/thread, surface), setting (program, air pressure).\n\nRequested actions (SOP-06): stop the station, verify calibration and socket condition, inspect bolt and joint surface, re-torque a sample of five and measure. If failures repeat, quarantine parts since the last good check.\n\nPlease confirm on INC-002.\n\n— Plant Quality Copilot'},
-{id:'INC-003',type:'contamination',line:'ESA4.0',checkpoint:'OP30',sop:'SOP-04',title:'ESA4.0 contamination watch',sev:'Low',cls:'green',meta:'ESA4.0 · OP30 · within limit, trending up',
+{id:'INC-003',detectedMinsAgo:1440,type:'contamination',line:'ESA4.0',checkpoint:'OP30',sop:'SOP-04',title:'ESA4.0 contamination watch',sev:'Low',cls:'green',meta:'ESA4.0 · OP30 · within limit, trending up',
  intro:'Top event: contamination rejects on ESA4.0 are still inside the limit but have risen for two weeks.',
  text:'This one is a watch, not an alarm. Filter change dates and wipe-down discipline are the usual causes, and both are cheap to check now while the rate is still low.',
  tree:{t:'Contamination trending up on ESA4.0',c:[{t:'Filtration',c:[{t:'Filter change overdue'}]},{t:'Discipline',c:[{t:'Glove changes'},{t:'Wipe-down schedule'}]},{t:'Material',c:[{t:'Packaging fibres'}]}]},
  mail:'Team,\n\nContamination rejects on ESA4.0 remain inside the limit but have risen for two weeks.\n\nFailure tree summary: filtration (filter change date), discipline (gloves, wipe-down), material (packaging fibres).\n\nRequested actions (SOP-04): check filter dates and wipe-down records this week; quarantine and re-inspect only if the rate crosses the limit.\n\n— Plant Quality Copilot'}];
+try{(JSON.parse(localStorage.getItem('pqc_incidents')||'[]')).forEach(n=>{if(!INCIDENTS.some(x=>x.id===n.id))INCIDENTS.push(n)})}catch(e){}
 let curIncident=0;
 /* ---------- charts ---------- */
 function ctx(c){const d=devicePixelRatio||1,w=Math.max(280,c.clientWidth||280),h=c.clientHeight||+c.getAttribute('height');c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);return[x,w,h]}
@@ -514,19 +543,25 @@ function failureTreeFor(inc){
   {t:'Filtration',bad:1,c:[{t:'Filter change overdue',bad:1},{t:'Filter damage'}]},
   {t:'Discipline',c:[{t:'Glove changes'},{t:'Wipe-down schedule'}]},
   {t:'Material',c:[{t:'Packaging fibres'},{t:'Uncovered WIP'}]}]};
+ if(inc.type==='other')return{t:inc.title+' at '+inc.checkpoint,c:[
+  {t:'Process',bad:1,c:[{t:'Setting / program drift',bad:1},{t:'Tooling wear'}]},
+  {t:'Material',c:[{t:'Incoming variation'},{t:'Handling damage'}]},
+  {t:'Measurement',c:[{t:'Sensor / vision drift'},{t:'First-piece check missed'}]}]};
  return{t:'Scratch rejects above 2% on '+inc.line,c:[
   {t:'Handling',c:[{t:'Parts rubbing in trays'},{t:'Glove / wipe discipline'}]},
   {t:'Fixture at '+inc.checkpoint,bad:1,c:[{t:'Padding worn',bad:1},{t:'Debris in conveyor guides',bad:1}]},
   {t:'Incoming part',c:[{t:'Surface finish variation'},{t:'Packaging damage'}]}]}}
 function treePlain(node,branch,indent){branch=branch||'';indent=indent||'';let out=indent+branch+(node.bad?'★ ':'')+node.t+(node.bad?'  ← check first':'')+'\n';
  (node.c||[]).forEach((c,i)=>{const last=i===node.c.length-1;out+=treePlain(c,last?'└─ ':'├─ ',indent+(branch?(branch.startsWith('└')?'   ':'│  '):''))});return out}
-function treeReading(inc){const suspect=inc.type==='torque'?'the tool branch — calibration first, then socket':inc.type==='contamination'?'the filtration branch — filter change date first':'the fixture branch at '+inc.checkpoint+' — padding and conveyor guides first';
+function treeReading(inc){const suspect=inc.type==='other'?'the process branch — setting and tooling first':inc.type==='torque'?'the tool branch — calibration first, then socket':inc.type==='contamination'?'the filtration branch — filter change date first':'the fixture branch at '+inc.checkpoint+' — padding and conveyor guides first';
  return 'Read it top-down. The top box is what was observed on '+inc.line+'. Each branch is a possible cause that must be checked against evidence, starting with '+suspect+' (marked ★). A branch closes only when its check is recorded, not when it sounds plausible. Procedure: '+inc.sop+'.'}
 function incidentSummary(inc){
+ if(inc.detectedAt)return inc.title+' on '+inc.line+' at '+inc.checkpoint+'. Observed: '+inc.meta+'. Severity: '+inc.sev+'.';
  if(inc.type==='torque')return 'Torque at '+inc.checkpoint+' has drifted below the 23 Nm lower limit. 17 of 60 parts were rejected after the drift began.';
  if(inc.type==='contamination')return 'Contamination rejects on '+inc.line+' remain inside the limit but have risen for two weeks.';
  return inc.line+' scratch rejects have risen from 0.65% to 2.81%, above the 2% critical limit. 194 defects were recorded in the last week, first seen at checkpoint '+inc.checkpoint+'.'}
 function requestedActions(inc){
+ if(inc.type==='other')return 'Requested actions ('+inc.sop+'): record containment for stock since the last good check, check setting/program and tooling at '+inc.checkpoint+', verify measurement, then run a first-piece check before restart.';
  if(inc.type==='torque')return 'Requested actions ('+inc.sop+'): stop the station, verify calibration and socket condition, inspect bolt and joint surface, re-torque a sample of five and measure. If failures repeat, quarantine parts since the last good check.';
  if(inc.type==='contamination')return 'Requested actions ('+inc.sop+'): check filter dates and wipe-down records this week; quarantine and re-inspect only if the rate crosses the limit.';
  return 'Requested actions ('+inc.sop+'): record containment for stock since the last good check, inspect fixture padding and conveyor guides, clean contact surfaces, and run a first-piece check before restart.'}
@@ -538,7 +573,7 @@ function saveWf(){localStorage.setItem('pqc_workflow',JSON.stringify(WORKFLOW))}
 function workflowSteps(inc){const w=wf(inc),done=w.contain.filter(Boolean).length;
  return [
  {key:'detected',label:'Detected & routed',owner:inc.line+' line owner ('+ALERT_NAMES+')',done:true,detail:inc.meta+' · case opened, owner alerted'},
- {key:'ack',label:'Acknowledge',owner:inc.line+' line owner ('+ALERT_NAMES+')',done:w.ack,detail:w.ack?'Acknowledged '+w.ackAt:'Escalation timer running — 30 minutes to quality manager',action:'ack()',actionLabel:'Acknowledge'},
+ {key:'ack',label:'Acknowledge',owner:inc.line+' line owner ('+ALERT_NAMES+')',done:w.ack,detail:w.ack?'Acknowledged '+w.ackAt:'Escalation timer running — '+(typeof THR!=='undefined'?THR.ack:30)+' minutes to quality manager · '+slaState(inc).label,action:'ack()',actionLabel:'Acknowledge'},
  {key:'contain',label:'Containment checklist',owner:'Shift quality lead ('+ALERT_NAMES+')',done:done===4,detail:done+' of 4 recorded'+(done===4?'':' — hold stock, inspect '+inc.checkpoint+', clean, first-piece check'),action:'goContainment()',actionLabel:'Open checklist'},
  {key:'capa',label:'8D / CAPA',owner:'Quality engineer ('+ALERT_NAMES+')',done:w.capa,detail:w.capa?'8D complete and saved':'Root cause, corrective action, prevention — D1 to D8',action:'openCapa()',actionLabel:'Open 8D'},
  {key:'lesson',label:'Lesson to knowledge base',owner:'Quality manager ('+ALERT_NAMES+')',done:w.lesson,detail:w.lesson?'Lesson saved and searchable':'Save cause → fix so the next shift starts from evidence',action:'openLessons()',actionLabel:'Add lesson'},
@@ -561,7 +596,7 @@ function prepareNextMail(){const inc=INCIDENTS[curIncident],nx=nextStep(inc);$('
  else{$('mailSubject').value='['+inc.id+'] Loop closed — ready for quality review';
   $('mailBody').value=buildMailBody(inc,'Acknowledgement, containment, 8D and the knowledge-base lesson are all recorded. Ready for quality review sign-off.')}}
 function advanceLoop(completedLabel){saveWf();buildWorkflow();prepareNextMail();const inc=INCIDENTS[curIncident],nx=nextStep(inc);
- audit('Loop step completed',inc.id+' · '+completedLabel+(nx?' → next: '+nx.label+' ('+nx.owner+')':' → loop closed'));
+ audit('Loop step completed',inc.id+' · '+completedLabel+(nx?' → next: '+nx.label+' ('+nx.owner+')':' → loop closed'));notify(nx?'⏭ '+inc.id+' next: '+nx.label:'✅ '+inc.id+' loop closed',nx?'Owner: '+nx.owner+' · '+nx.detail:'Lesson is in the knowledge base.',curIncident,nx?'':'done');buildSla();
  toast(nx?completedLabel+' done. Next: '+nx.label+' — '+nx.owner+'. Tap “Email next owner”.':inc.id+' loop closed — lesson is in the knowledge base.')}
 function goContainment(){showPage('copilot');setTimeout(()=>$('containmentTitle').scrollIntoView({behavior:'smooth',block:'center'}),80)}
 function openCapa(){showPage('incidents');setTimeout(()=>$('capa').scrollIntoView({behavior:'smooth',block:'center'}),80);toast('Complete D1–D8, then Save 8D')}
@@ -581,14 +616,14 @@ function copyMail(){const txt='To: '+$('mailTo').value+'\nSubject: '+$('mailSubj
 function fallbackCopy(txt,done){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){toast('Copy blocked by the browser — select the message text manually')}ta.remove()}
 
 function selectIncident(i){curIncident=i;const inc=INCIDENTS[i];
-$('incidentList').innerHTML=INCIDENTS.map((n,k)=>`<div class="inc ${k===i?'sel':''}" role="button" tabindex="0" aria-label="Open ${n.id} ${n.title}" onclick="selectIncident(${k})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectIncident(${k})}"><div class="row"><b>${n.id} · ${n.title}</b><span class="spacer"></span><span class="pill ${n.cls}">${n.sev}</span></div><div class="muted small" style="margin-top:5px">${n.meta}</div></div>`).join('');
+$('incidentList').innerHTML=INCIDENTS.map((n,k)=>`<div class="inc ${k===i?'sel':''}" role="button" tabindex="0" aria-label="Open ${n.id} ${n.title}" onclick="selectIncident(${k})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectIncident(${k})}"><div class="row"><b>${n.id} · ${n.title}</b><span class="spacer"></span><span class="pill ${n.cls}">${n.sev}</span></div><div class="muted small" style="margin-top:5px">${n.meta}</div><div style="margin-top:7px"><span class="slaChip ${slaState(n).cls}" data-sla-chip="${n.id}">${slaState(n).label}</span></div></div>`).join('');
 $('timeline').innerHTML=`<div><b>Detected</b><br><span class="muted">Abnormal window crossed the limit. Case opened and routed to the line owner.</span></div>
 <div><b>Copilot draft ready</b><br><span class="muted">Records, failure tree and the matching SOP pulled together for review.</span></div>
 <div><b>Awaiting containment</b><br><span class="muted">Owner to record the hold reference for stock since the last good check.</span></div>
 <div><b>Quality review</b><br><span class="muted">Cause confirmed against evidence, then the lesson is saved for the next shift.</span></div>`;
 $('treeIntro').textContent=inc.intro;$('tree').innerHTML=treeSvg(failureTreeFor(inc));$('treeText').textContent=treeReading(inc);
 $('mailTo').value=ALERT_RECIPIENTS;$('mailSubject').value=`[${inc.id}] ${inc.title} — containment requested`;$('mailBody').value=buildMailBody(inc);$('mailNote').textContent='';
-buildWorkflow();if(wf(inc).ack||wf(inc).contain.some(Boolean))prepareNextMail()}
+buildWorkflow();buildSla();updateIncBadge();if(wf(inc).ack||wf(inc).contain.some(Boolean))prepareNextMail()}
 function ack(){if(!canEdit()){toast('View access is read-only');return}const inc=INCIDENTS[curIncident],w=wf(inc);
 if(w.ack){toast(inc.id+' already acknowledged');return}w.ack=true;w.ackAt='by '+CURRENT.name+' · '+new Date().toLocaleTimeString();
 $('timeline').innerHTML+=`<div><b>Acknowledged</b><br><span class="muted">${inc.id} ${w.ackAt}. Containment owner: shift quality lead.</span></div>`;advanceLoop('Acknowledge')}
@@ -774,7 +809,7 @@ let tick=0;
 function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
 const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});if(CUR_PAGE==='overview')drawTrend()}
 let started=false;
-function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildThresholds();fillAdminChkLines();bindTips();bindLineTips();selectIncident(0);
+function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildThresholds();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
 setInterval(()=>{if(!document.hidden)liveTick()},6000);const hp=(location.hash||'').slice(1);if(['overview','lines','incidents','copilot','admin'].includes(hp))showPage(hp);else showPage('overview')}
@@ -813,4 +848,63 @@ box.classList.remove('hidden')}
 function goSearch(page,inc){$('globalQ').value='';globalSearch('');if(inc!==null&&typeof selectIncident==='function')selectIncident(inc);showPage(page)}
 document.addEventListener('click',e=>{if(!e.target.closest('.searchBar')){const b=$('searchResults');if(b)b.classList.add('hidden')}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();const q=$('globalQ');if(q){q.focus();q.select()}}});
+
+/* ---------- notifications bell + SLA timers + create incident ---------- */
+let NOTIFS=[];try{NOTIFS=JSON.parse(localStorage.getItem('pqc_notifs')||'[]')}catch(e){}
+let SLA_BREACHED={};try{SLA_BREACHED=JSON.parse(localStorage.getItem('pqc_sla_breached')||'{}')}catch(e){}
+function saveNotifs(){localStorage.setItem('pqc_notifs',JSON.stringify(NOTIFS.slice(0,60)))}
+function notify(title,body,incIdx,kind){NOTIFS.unshift({id:Date.now()+Math.random(),t:new Date().toLocaleString(),title,body:body||'',inc:(typeof incIdx==='number'?incIdx:null),kind:kind||'',read:false});saveNotifs();buildNotifs()}
+function seedNotifs(){if(NOTIFS.length)return;INCIDENTS.forEach((n,i)=>{NOTIFS.push({id:Date.now()-i*60000,t:new Date(Date.now()-(n.detectedMinsAgo||0)*60000).toLocaleString(),title:(n.sev==='High'?'🔴 ':'🟠 ')+n.id+' · '+n.title,body:n.meta+' — routed to Kotesh Avvari + Bharath K. Acknowledge within '+(typeof THR!=='undefined'?THR.ack:30)+' min.',inc:i,kind:'',read:false})});saveNotifs()}
+function buildNotifs(){const un=NOTIFS.filter(n=>!n.read).length,b=$('bellBadge');if(b){b.textContent=un;b.classList.toggle('hidden',!un)}
+ const c=$('notifCount');if(c)c.textContent=un?un+' unread':'All read';
+ const l=$('notifList');if(!l)return;l.innerHTML=NOTIFS.length?NOTIFS.map((n,i)=>`<button class="notifItem ${n.read?'':'unread'} ${n.kind==='breach'?'breach':''}" onclick="openNotif(${i})"><b>${n.title}</b><span>${n.body}</span><span>${n.t}${n.read?'':' · unread'}</span></button>`).join(''):'<div class="emptyState" style="border:0"><span class="eico">🔔</span><b>No notifications</b><span class="muted small">New incidents, handovers and SLA breaches land here.</span></div>'}
+function toggleNotifs(e){if(e)e.stopPropagation();$('notifPanel').classList.toggle('hidden');buildNotifs()}
+function markAllRead(){NOTIFS.forEach(n=>n.read=true);saveNotifs();buildNotifs();toast('All notifications marked read')}
+function openNotif(i){const n=NOTIFS[i];if(!n)return;n.read=true;saveNotifs();buildNotifs();$('notifPanel').classList.add('hidden');if(typeof n.inc==='number'&&INCIDENTS[n.inc]){selectIncident(n.inc);showPage('incidents')}}
+document.addEventListener('click',e=>{const p=$('notifPanel');if(p&&!p.classList.contains('hidden')&&!e.target.closest('.bellWrap'))p.classList.add('hidden')});
+function detectedAt(inc){if(inc.detectedAt)return inc.detectedAt;if(!inc._detectedAt)inc._detectedAt=Date.now()-(inc.detectedMinsAgo||0)*60000;return inc._detectedAt}
+function slaSteps(inc){const w=wf(inc),ackMin=(typeof THR!=='undefined'&&THR.ack)?THR.ack:30;
+ return[{key:'ack',label:'Acknowledge',owner:inc.line+' line owner',dueMins:ackMin,done:w.ack},
+ {key:'contain',label:'Containment',owner:'Shift quality lead',dueMins:240,done:w.contain.filter(Boolean).length===4},
+ {key:'capa',label:'8D / CAPA',owner:'Quality engineer',dueMins:5*24*60,done:w.capa},
+ {key:'lesson',label:'Lesson to KB',owner:'Quality manager',dueMins:7*24*60,done:w.lesson}]}
+function fmtLeft(ms){const neg=ms<0;ms=Math.abs(ms);const m=Math.floor(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;
+ const core=d?d+'d '+h+'h':h?h+'h '+mm+'m':mm+'m';return neg?core+' overdue':core+' left'}
+function slaState(inc){const now=Date.now(),base=detectedAt(inc);
+ for(const st of slaSteps(inc)){if(st.done)continue;const left=base+st.dueMins*60000-now;
+  if(left<0)return{cls:'breach',label:'⛔ SLA breached · '+st.label+' '+fmtLeft(left),step:st,left};
+  if(left<st.dueMins*60000*0.25)return{cls:'warn',label:'⏳ '+st.label+' · '+fmtLeft(left),step:st,left};
+  return{cls:'',label:'⏱ '+st.label+' · '+fmtLeft(left),step:st,left}}
+ return{cls:'done',label:'✅ Loop closed',step:null,left:0}}
+function buildSla(){const inc=INCIDENTS[curIncident];if(!inc||!$('slaGrid'))return;$('slaTitle').textContent=inc.id+' — time left at each step';
+ const now=Date.now(),base=detectedAt(inc);
+ $('slaGrid').innerHTML=slaSteps(inc).map(st=>{const left=base+st.dueMins*60000-now;
+  const cls=st.done?'done':left<0?'breach':left<st.dueMins*60000*0.25?'warn':'ok';
+  return `<div class="slaBox ${cls}"><span class="small muted">${st.label} · ${st.owner}</span><b>${st.done?'Done ✓':fmtLeft(left)}</b><span class="small muted">Due ${new Date(base+st.dueMins*60000).toLocaleString()}${st.done?'':left<0?' · escalated to quality manager':''}</span></div>`}).join('');
+ document.querySelectorAll('[data-sla-chip]').forEach(ch=>{const n=INCIDENTS.find(x=>x.id===ch.dataset.slaChip);if(n){const st=slaState(n);ch.className='slaChip '+st.cls;ch.textContent=st.label}})}
+function checkSlaBreaches(){INCIDENTS.forEach((inc,i)=>{const st=slaState(inc);
+ if(st.cls==='breach'&&st.step){const k=inc.id+':'+st.step.key;if(!SLA_BREACHED[k]){SLA_BREACHED[k]=Date.now();localStorage.setItem('pqc_sla_breached',JSON.stringify(SLA_BREACHED));
+  notify('⛔ SLA breached · '+inc.id+' '+st.step.label,inc.title+' — '+fmtLeft(st.left)+'. Escalated to quality manager (Kotesh Avvari + Bharath K).',i,'breach');
+  audit('SLA breached',inc.id+' · '+st.step.label+' · '+fmtLeft(st.left));toast('⛔ SLA breached: '+inc.id+' '+st.step.label)}}})}
+function startSlaTicker(){checkSlaBreaches();buildSla();setInterval(()=>{if(document.hidden)return;checkSlaBreaches();buildSla()},30000)}
+function updateIncBadge(){const b=$('incBadge');if(b)b.textContent=INCIDENTS.filter(n=>!(wf(n).capa&&wf(n).lesson)).length}
+function fillIncidentLines(){const sel=$('newIncLine');if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map(l=>`<option>${l.name}</option>`).join('');if(cur)sel.value=cur}
+function createIncident(){if(!canEdit()){toast('View access is read-only');return}
+ const title=$('newIncTitle').value.trim(),line=$('newIncLine').value,checkpoint=$('newIncCheckpoint').value.trim()||'OP—',type=$('newIncType').value,sev=$('newIncSev').value,metaObs=$('newIncMeta').value.trim();
+ if(!title){toast('Give the incident a title');$('newIncTitle').focus();return}
+ const num=Math.max(0,...INCIDENTS.map(n=>parseInt((n.id.match(/\d+/)||[0])[0],10)||0))+1;
+ const id='INC-'+String(num).padStart(3,'0');
+ const sop=type==='torque'?'SOP-06':type==='contamination'?'SOP-04':'SOP-01';
+ const inc={id,type,line,checkpoint,sop,title,sev,cls:sev==='High'?'red':sev==='Medium'?'amber':'green',
+  meta:line+' · '+checkpoint+' · '+(metaObs||title),detectedAt:Date.now(),
+  intro:'Top event: '+title+' on '+line+' at '+checkpoint+'. Each branch below is a possible cause that still has to be checked against evidence.',
+  text:'',tree:null,mail:''};
+ INCIDENTS.push(inc);
+ const custom=INCIDENTS.filter(n=>n.detectedAt);localStorage.setItem('pqc_incidents',JSON.stringify(custom));
+ const idx=INCIDENTS.length-1;selectIncident(idx);applyRole();
+ notify((sev==='High'?'🔴 ':'🟠 ')+id+' created · '+title,inc.meta+' — routed to Kotesh Avvari + Bharath K. Acknowledge within '+(typeof THR!=='undefined'?THR.ack:30)+' min.',idx,'');
+ audit('Incident created',id+' · '+title+' · '+line+' '+checkpoint+' · '+sev);
+ $('newIncNote').textContent=id+' created — failure tree generated below, SLA timers running, bell notified, escalation email drafted on the Copilot page.';
+ $('newIncTitle').value='';$('newIncMeta').value='';
+ toast(id+' created. Next: acknowledge, then containment. Tap “Email next owner” on Copilot to alert Kotesh + Bharath.')}
 </script></body></html>
