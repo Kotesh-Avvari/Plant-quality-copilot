@@ -51,3 +51,77 @@ Kotesh Avvari <avvari.kotesh@ranegroup.com> + Bharath K <k.bharath-contr@ranegro
 - **Mobile bottom nav** (≤900px): fixed Overview / Lines / Incidents
   (badge) / Copilot / Admin bar with safe-area padding; top nav hides,
   toast/tour sit above it, Admin stays hidden for view access.
+
+## Loop pass — predictive forecast + what-if simulator (2026-12-27)
+- **Predictive alert forecast** (Overview): linear trend + EWMA on the last
+  30 days per line, 7/14/30-day horizon, ±1σ band chart, forecast vs limit,
+  days-to-limit, alert level (Act now / High / Watch / In control) and the
+  action to take. Email (mailto) or copy the forecast to
+  Kotesh Avvari + Bharath K. Copilot answers "forecast / predict / cross".
+  Verified on current data: FS1 = Act now (2.81%, +5.9 bp/day), SPR4.1 /
+  SPR8 / ESA4.0 = In control, no crossing in 90 days.
+- **What-if simulator** (Lines): pick a line, move defect-reduction and
+  downtime-reduction sliders (or presets: fix fixture padding −40%,
+  calibrate tool + socket −25%, extra inspection + cleaning), set
+  parts/day, cost/reject and working days. Shows new reject rate vs limit,
+  first-pass yield, OEE, rejects avoided/day and ₹ saving/month + year.
+  Example: FS1 −40% defects → 2.81% → 1.69% (back inside the 2% limit),
+  ~20 rejects/day avoided at 1,800 parts/day. Save as target
+  (`pqc_whatif`, audit-logged) or email the scenario to Kotesh + Bharath.
+  Copilot answers "what if / simulate / saving".
+
+## Final midnight summary — 2026-12-27 → 28 (loop till 12 AM)
+What was built today, in order:
+1. **Copilot v2 core** — hybrid RAG (BM25 + embeddings, Chroma,
+   sentence-transformers), LangGraph agent (SQL + RAG + escalation),
+   Ragas-style eval (precision@1 1.00), guardrail refusal, PLC simulator,
+   SOP/CSV ingestion, IQMRS bridge, Docker + plant user manual.
+   12,960 synthetic quality records, 10 synthetic SOPs.
+2. **Manager-pitch dashboard** (GitHub Pages, single file) — IQMRS-style
+   human wording, email/mobile + OTP + forgot-password login, andon strip,
+   KPI rings, live per-line charts with line layout under each graph,
+   rejection trend, Pareto, OP12 torque stream, failure tree (visual SVG +
+   plain-English reading, generated per incident type).
+3. **Pages, not one scroll** — Overview / Lines / Incidents / Copilot /
+   Admin. Admin sub-pages: People & access (view/edit/admin, admin can
+   promote another admin), Edit lines (create line, add checkpoint),
+   Thresholds, Setup & audit. Mobile bottom nav, dark/light, tour,
+   keyboard shortcuts, global search, notifications bell + SLA timers,
+   create-incident, weekly report generator, line radar + ranking.
+4. **Quality depth** — SPC p-chart with Western Electric run rules, OEE,
+   shift comparison, downtime reasons, cost of poor quality (₹),
+   lessons learnt (searchable), 8D/CAPA, audit log, CSV export, print/PDF,
+   touch tooltips, predictive forecast, what-if simulator.
+5. **Escalation loop + real email path** — Detected → Acknowledge
+   (line owner) → Containment (shift quality lead) → 8D/CAPA (quality
+   engineer) → Lesson to knowledge base (quality manager) → Closure, each
+   step triggering the next responsible person. All roles currently route
+   to **Kotesh Avvari <avvari.kotesh@ranegroup.com> + Bharath K
+   <k.bharath-contr@ranegroup.com>** everywhere (dashboard, org chart,
+   routing, backend). Failure tree is embedded in the email body.
+   Real alert emails were sent to the work mail today from Gmail.
+   In-page buttons are real `mailto:` triggers; silent auto-send has
+   server code ready (`backend/main.py` FastAPI + SMTP, org chart CSV,
+   Supabase schema + RLS) and returns 503 until SMTP is configured —
+   it never claims a mail was sent.
+
+Honest gaps (say these plainly in the pitch):
+- Dashboard is a front-end rehearsal: sample data, demo auth in
+  localStorage (anyone can type the admin email), simulated OTP,
+  mailto needs the sender's tap. Real login/roles/persistence need the
+  Supabase/plant backend in `supabase/schema.sql`.
+- No live PLC/OPC UA feed yet — read-only counters + current SOPs are
+  loaded in a supervised parallel trial, never PLC writes/material release.
+- Silent automatic email needs, from IT/user: real org chart (replace
+  Kotesh + Bharath demo routing), an SMTP relay or alerts mailbox
+  (secret entered server-side in `.env`, never in chat/repo), and a host
+  (plant PC/server/cloud) for the backend + database.
+- Forecast/what-if are decision aids on sample data (trend + EWMA,
+  slider arithmetic), not guarantees; confirm at the checkpoint.
+
+Tomorrow's pitch (2 minutes): Overview andon (FS1 red) → forecast
+(FS1 Act now, others in control) → Lines FS1 chart/layout + SPC →
+Incidents failure tree + containment → Copilot SOP answer → Admin
+access → ask: read-only parallel trial on one line.
+Live: https://kotesh-avvari.github.io/Plant-quality-copilot/
+Repo: https://github.com/Kotesh-Avvari/Plant-quality-copilot

@@ -228,6 +228,16 @@ html[data-theme=dark] .weeklyOut{background:#0f2038;border-color:#27405f;color:#
 <h3>What happens next</h3><p class="muted">Record containment for stock since the last good check, inspect fixture padding and conveyor guides at OP12, then run a first-piece check before restart. Follow SOP-01.</p></article>
 </section>
 
+
+<section class="card" id="forecastCard" style="margin-top:18px"><div class="row"><div><span class="pill amber">Predictive alert</span><h2 style="margin-top:10px">Forecast — which line crosses its limit next?</h2></div><span class="spacer"></span>
+<label class="small muted" for="fcLine">Line</label><select id="fcLine" style="width:auto" onchange="buildForecast()"></select>
+<label class="small muted" for="fcHorizon">Horizon</label><select id="fcHorizon" style="width:auto" onchange="buildForecast()"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></div>
+<p class="muted">Trend + EWMA on the last 30 days of daily reject rate, projected forward with a confidence band. It is an early warning, not a promise — a line drifting toward its limit gets checked before it becomes an incident.</p>
+<canvas id="forecast" height="280" role="img" aria-label="Predictive forecast chart, history and projected reject rate against the limit"></canvas>
+<p class="small muted" id="fcNote"></p>
+<div style="overflow-x:auto"><table aria-label="Predictive alert forecast by line"><thead><tr><th>Line</th><th>Now</th><th>Trend / day</th><th>Forecast</th><th>Limit</th><th>Days to limit</th><th>Alert</th><th>Do this</th></tr></thead><tbody id="fcBody"></tbody></table></div>
+<div class="row" style="margin-top:12px"><button class="btn ghost" onclick="emailForecast()">✉ Email forecast to Kotesh + Bharath</button><button class="btn ghost" onclick="copyForecast()">Copy forecast</button><span id="fcMailNote" class="small muted"></span></div></section>
+
 <section class="card" id="weeklyCard" style="margin-top:18px"><div class="row"><div><span class="pill">Weekly report</span><h2 style="margin-top:10px">Weekly quality report — generated from the console</h2></div><span class="spacer"></span>
 <label class="small muted" for="weeklyPeriod">Period</label><select id="weeklyPeriod" style="width:auto" onchange="generateWeekly()"><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></div>
 <p class="muted">One click builds the report managers ask for: each line against the previous period, open incidents, top defect and downtime reason, and the actions for next week. Download it, copy it, or email it to Kotesh Avvari + Bharath K.</p>
@@ -283,6 +293,20 @@ html[data-theme=dark] .weeklyOut{background:#0f2038;border-color:#27405f;color:#
 <canvas id="pareto" role="img" aria-label="Defect Pareto chart, scratch and torque are the top two" height="310"></canvas>
 <p class="small muted">Scratch and torque failure together account for most rejects. Fixing those two moves the plant number.</p></article>
 </section>
+
+
+<section class="card" id="whatifCard" style="margin-top:18px"><span class="pill">What-if simulator</span><h2 style="margin-top:10px">What if we fix it? — try the change before you spend</h2>
+<p class="muted">Move the sliders and see the effect on reject rate, first-pass yield, OEE and monthly cost. Nothing here changes the live line data — save it as a target when the numbers convince you.</p>
+<div class="row" style="margin:12px 0"><button class="btn ghost" onclick="whatifPreset('fixture')">Fix fixture padding (−40% defects)</button><button class="btn ghost" onclick="whatifPreset('calibration')">Calibrate tool + socket (−25%)</button><button class="btn ghost" onclick="whatifPreset('inspection')">Extra inspection + cleaning (−15%, −30% downtime)</button><button class="btn ghost" onclick="whatifPreset('reset')">Reset</button></div>
+<div class="formGrid">
+<div><label for="wiLine">Line</label><select id="wiLine" onchange="buildWhatif()"></select></div>
+<div><label for="wiVolume">Parts / day</label><input id="wiVolume" type="number" value="1800" min="1" oninput="buildWhatif()"></div>
+<div><label for="wiCost">Cost / reject (₹, scrap+rework avg)</label><input id="wiCost" type="number" value="315" min="0" oninput="buildWhatif()"></div>
+<div><label for="wiDefect">Defect reduction: <b id="wiDefectVal">40%</b></label><input id="wiDefect" type="range" min="0" max="90" value="40" oninput="buildWhatif()"></div>
+<div><label for="wiDown">Downtime reduction: <b id="wiDownVal">10%</b></label><input id="wiDown" type="range" min="0" max="80" value="10" oninput="buildWhatif()"></div>
+<div><label for="wiDays">Working days / month</label><input id="wiDays" type="number" value="26" min="1" max="31" oninput="buildWhatif()"></div></div>
+<div id="wiOut" style="margin-top:16px"></div>
+<div class="row" style="margin-top:12px"><button class="btn" onclick="saveWhatifTarget()">Save as target</button><button class="btn ghost" onclick="emailWhatif()">✉ Email scenario to Kotesh + Bharath</button><span id="wiNote" class="small muted"></span></div></section>
 
 <section class="card" id="copq" style="margin-top:18px"><span class="pill">Cost of poor quality</span><h2 style="margin-top:10px">What rejects cost us — in rupees, not just percent</h2>
 <p class="muted">Monthly view. Change the unit costs to your plant rates and the total updates. This is the number that gets a manager's attention.</p>
@@ -491,7 +515,7 @@ const _old=USERS[i].role;USERS[i].role=role;saveUsers();audit('Access changed',U
 function removeUser(i){if(USERS[i].email===ADMIN_EMAIL){toast('The main admin cannot be removed');return}
 if(USERS[i].role==='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');return}
 const n=USERS[i].name;const _e=USERS[i].email;USERS.splice(i,1);saveUsers();audit('Access removed',n+' · '+_e);buildUsers();toast(n+' removed')}
-function resetSavedData(){['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
+function resetSavedData(){['pqc_whatif','pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
 function signIn(){const email=($('passForm').classList.contains('hidden')?$('otpEmail').value:$('uid').value);
 CURRENT=roleOf(email);localStorage.setItem('pqc_session',CURRENT.email);
 $('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();audit('Signed in',CURRENT.role+' access'+(CURRENT.guest?' · not on admin list, view-only':''));
@@ -515,7 +539,7 @@ if(LINES.some(l=>l.name.toLowerCase()===name.toLowerCase())){toast('A line with 
 const chkName=$('newLineChk').value.trim().toUpperCase();let chk=ops.findIndex(o=>o.toUpperCase().startsWith(chkName));if(chk<0)chk=ops.length-2;
 const colors=['#0e9384','#dc6803','#6941c6','#175cd3'];
 LINES.push({name,color:colors[LINES.length%4],fpy:97.4,rate:0.92,avg:0.98,ops,chk,checkpoints:[chk],data:series(9000+LINES.length*131,180,0.98,0)});
-saveLines();if(typeof THR!=='undefined'&&!THR.limits[name]){THR.limits[name]=2;localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds()}audit('Line added',name+' · '+ops.length+' stations · checkpoint '+ops[chk]);buildLines();bindLineTips();drawTrend();buildAndon();buildOee();drawRadar();generateWeekly(true);fillAdminChkLines();if(typeof fillIncidentLines==='function')fillIncidentLines();applyRole();
+saveLines();if(typeof THR!=='undefined'&&!THR.limits[name]){THR.limits[name]=2;localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds()}audit('Line added',name+' · '+ops.length+' stations · checkpoint '+ops[chk]);buildLines();bindLineTips();drawTrend();buildAndon();buildOee();drawRadar();buildForecast();buildWhatif();generateWeekly(true);fillAdminChkLines();if(typeof fillIncidentLines==='function')fillIncidentLines();applyRole();
 $('lineNote').textContent=name+' added with '+ops.length+' stations. Checkpoint: '+ops[chk]+'. Saved in this browser.';
 toast(name+' is now being tracked')}
 function addCheckpoint(i){if(!canEdit()){toast('View access is read-only');return}
@@ -713,6 +737,8 @@ else if(s.includes('audit')||s.includes('who did'))a='The audit log (Admin → S
 else if(s.includes('downtime')||s.includes('stopped')||s.includes('stop reason'))a='Last 30 days tooling change/adjustment on FS1 is the top unplanned stop reason (612 minutes), then fixture cleaning and debris (438). Fix tooling discipline and OP12 cleaning first — together they are over a third of lost time.';
 else if(s.includes('weekly')||s.includes('report'))a='The weekly report is on the Overview page — pick 7, 14 or 30 days and press Generate. It compares each line with the previous period, lists open incidents, top defect and downtime reason, and next week’s actions. Download, copy, or email it to Kotesh Avvari + Bharath K.';
 else if(s.includes('radar')||s.includes('compare')||s.includes('best line')||s.includes('worst line'))a='The radar on the Lines page compares every line on quality, reject control, availability, performance, OEE and stability — further out is better. ESA4.0 ranks first overall; FS1 ranks last, weakest on reject control, so FS1 scratch stays the first job.';
+else if(s.includes('forecast')||s.includes('predict')||s.includes('cross')||s.includes('next alert'))a=forecastText();
+else if(s.includes('what if')||s.includes('what-if')||s.includes('simulat')||s.includes('saving')||s.includes('save if'))a=whatifText()+'\n\nOpen Lines → What-if simulator to move the sliders yourself.';
 else if(s.includes('salary')||s.includes('policy'))a=PRESETS[3][1];
 setTimeout(()=>addMsg(a),350)}
 /* ---------- OEE, shifts, SPC ---------- */
@@ -902,9 +928,65 @@ return `<tr><td>${i+1}</td><td><b style="color:${r.l.color}">${r.l.name}</b></td
 const last=ranked[ranked.length-1],lo=last.sc.indexOf(Math.min(...last.sc));
 $('radarNote').textContent=last.l.name+' ranks last — its weakest axis is '+RADAR_AXES[lo].toLowerCase()+' ('+last.sc[lo].toFixed(0)+'/100). That axis is next week’s work.'}
 
+
+/* ---------- predictive alert forecast + what-if simulator ---------- */
+function fcStats(l){const d=l.data.slice(-30),n=d.length;let sx=0,sy=0,sxy=0,sxx=0;
+d.forEach((v,i)=>{sx+=i;sy+=v;sxy+=i*v;sxx+=i*i});
+const slope=(n*sxy-sx*sy)/(n*sxx-sx*sx),intercept=(sy-slope*sx)/n;
+let ewma=d[0];d.forEach(v=>ewma=.25*v+.75*ewma);
+const mean=sy/n,sd=Math.sqrt(d.reduce((a,v)=>a+(v-mean)*(v-mean),0)/n);
+const horizon=+$('fcHorizon')?.value||14,limit=lineLimit(l);
+const proj=h=>Math.max(.1,Math.min(6,ewma*.55+(intercept+slope*(n-1))*.45+slope*h*.7));
+const fH=proj(horizon),f7=proj(7),f14=proj(14);
+let days=null;if(l.rate>=limit)days=0;else if(slope>.002){for(let h=1;h<=90;h++){if(proj(h)>=limit){days=h;break}}}
+const risk=l.rate>=limit?'Act now':(days!==null&&days<=14)||f14>=limit?'High':(slope>.01||f14>=limit*.8)?'Watch':'In control';
+const action=risk==='Act now'?'Open case, contain, check checkpoint':risk==='High'?'Check checkpoint this shift, plan containment':risk==='Watch'?'Watch daily, check tooling/fixtures this week':'No action — keep monitoring';
+return{d,slope,ewma,sd,limit,horizon,proj,fH,f7,f14,days,risk,action}}
+function fillLineSelect(id,def){const sel=$(id);if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map((l,i)=>`<option value="${i}">${l.name}</option>`).join('');sel.value=cur!==''&&LINES[+cur]?cur:String(Math.min(def,LINES.length-1))}
+function buildForecast(){if(!$('fcBody'))return;fillLineSelect('fcLine',2);const horizon=+$('fcHorizon').value||14;
+const rows=LINES.map(l=>({l,f:fcStats(l)}));
+$('fcBody').innerHTML=rows.map(({l,f})=>`<tr><td><b style="color:${l.color}">${l.name}</b></td><td>${l.rate.toFixed(2)}%</td><td>${f.slope>=0?'+':''}${(f.slope*100).toFixed(1)} bp</td><td><b>${f.fH.toFixed(2)}%</b> in ${horizon}d</td><td>${f.limit}%</td><td>${f.days===null?'—':f.days===0?'already over':'~'+f.days+' days'}</td><td><span class="pill ${f.risk==='Act now'||f.risk==='High'?'red':f.risk==='Watch'?'amber':'green'}">${f.risk}</span></td><td>${f.action}</td></tr>`).join('');
+const sel=LINES[+$('fcLine').value]||LINES[0],f=fcStats(sel);
+$('fcNote').textContent=sel.name+': now '+sel.rate.toFixed(2)+'%, EWMA '+f.ewma.toFixed(2)+'%, trend '+(f.slope>=0?'+':'')+(f.slope*100).toFixed(1)+' bp/day, forecast '+f.f7.toFixed(2)+'% in 7 days and '+f.f14.toFixed(2)+'% in 14 days against a '+f.limit+'% limit — '+f.risk+'. Dashed line is the projection; shaded band is ±1σ of recent variation.';
+drawForecast(sel,f)}
+function drawForecast(l,f){const c=$('forecast');if(!c||!c.clientWidth)return;const[x,w,h]=ctx(c);const horizon=f.horizon,total=30+horizon,max=3.6;
+axes(x,w,h,max,'%');const X=i=>42+(w-52)*i/(total-1),Y=v=>14+(h-44)*(1-Math.min(v,max)/max);
+const yLim=Y(f.limit);x.strokeStyle='#d92d20';x.setLineDash([6,5]);x.beginPath();x.moveTo(42,yLim);x.lineTo(w-10,yLim);x.stroke();x.setLineDash([]);x.fillStyle='#d92d20';x.fillText('Limit '+f.limit+'%',w-82,yLim-6);
+x.fillStyle='rgba(220,104,3,.16)';x.beginPath();for(let i=0;i<=horizon;i++){const px=X(29+i),py=Y(f.proj(i)+f.sd);i?x.lineTo(px,py):x.moveTo(px,py)}for(let i=horizon;i>=0;i--)x.lineTo(X(29+i),Y(Math.max(.05,f.proj(i)-f.sd)));x.closePath();x.fill();
+x.strokeStyle=l.color;x.lineWidth=2.4;x.beginPath();f.d.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();
+x.strokeStyle='#dc6803';x.setLineDash([7,5]);x.beginPath();for(let i=0;i<=horizon;i++){const px=X(29+i),py=Y(f.proj(i));i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();x.setLineDash([]);
+x.fillStyle='#475467';x.fillText('last 30 days',46,h-10);x.fillText('forecast +'+horizon+' days',w-128,h-10);
+x.fillStyle='#dc6803';x.beginPath();x.arc(X(total-1),Y(f.fH),4,0,7);x.fill();x.fillText(f.fH.toFixed(2)+'%',X(total-1)-44,Y(f.fH)-10)}
+function forecastText(){const horizon=+$('fcHorizon').value||14;return 'PREDICTIVE ALERT FORECAST — Plant Quality Copilot\nHorizon '+horizon+' days · alerts route to Kotesh Avvari + Bharath K\n\n'+LINES.map(l=>{const f=fcStats(l);return l.name+': now '+l.rate.toFixed(2)+'%, trend '+(f.slope>=0?'+':'')+(f.slope*100).toFixed(1)+' bp/day, forecast '+f.fH.toFixed(2)+'% in '+horizon+' days vs '+f.limit+'% limit, '+(f.days===null?'no crossing in 90 days':f.days===0?'already over limit':'crosses in ~'+f.days+' days')+' — '+f.risk+': '+f.action}).join('\n')+'\n\nMethod: linear trend + EWMA on last 30 days, ±1σ band. Early warning only; confirm at the checkpoint before acting.'}
+function emailForecast(){audit('Forecast emailed','Kotesh Avvari + Bharath K');location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[Forecast] Predictive alert — lines vs limit')+'&body='+encodeURIComponent(forecastText());$('fcMailNote').textContent='Mail app opening to Kotesh + Bharath with the forecast filled in.';toast('Mail app opening with the forecast')}
+function copyForecast(){const t=forecastText(),done=()=>toast('Forecast copied — paste it anywhere');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(done);else done()}
+let lastWhatif=null;
+function whatifPreset(k){const set=(d,dn)=>{$('wiDefect').value=d;$('wiDown').value=dn};
+if(k==='fixture')set(40,10);else if(k==='calibration')set(25,5);else if(k==='inspection')set(15,30);else set(0,0);
+buildWhatif();toast(k==='reset'?'What-if reset':'Scenario loaded — move sliders to tune it')}
+function buildWhatif(){if(!$('wiOut'))return;fillLineSelect('wiLine',2);const l=LINES[+$('wiLine').value]||LINES[0];
+const vol=Math.max(1,+$('wiVolume').value||1800),cost=Math.max(0,+$('wiCost').value||0),red=+$('wiDefect').value,down=+$('wiDown').value,days=Math.max(1,+$('wiDays').value||26);
+$('wiDefectVal').textContent=red+'%';$('wiDownVal').textContent=down+'%';
+const newRate=l.rate*(1-red/100),newFpy=Math.min(99.9,l.fpy+(l.rate-newRate));
+const savedDay=vol*(l.rate-newRate)/100,saveMonth=savedDay*days*cost,downSave=20*(down/100)*8500;
+const[a,pf]=OEE[l.name]||[90,93],newAvail=Math.min(99,a+(100-a)*down/100);
+const oee=a*pf*l.fpy/10000,newOee=newAvail*pf*newFpy/10000,limit=lineLimit(l);
+lastWhatif={line:l.name,red,down,vol,cost,days,rate:l.rate,newRate,fpy:l.fpy,newFpy,oee,newOee,savedDay,saveMonth,downSave,total:saveMonth+downSave,limit};
+const card=(t,b,s)=>`<article class="card" style="box-shadow:none"><p class="small muted">${t}</p><h2>${b}</h2><p class="small muted">${s}</p></article>`;
+$('wiOut').innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">`+
+card('REJECT RATE',newRate.toFixed(2)+'%',l.rate.toFixed(2)+'% now · limit '+limit+'% · '+(newRate<=limit?'back inside limit':'still above limit'))+
+card('FIRST-PASS YIELD',newFpy.toFixed(1)+'%',l.fpy.toFixed(1)+'% now · +'+(newFpy-l.fpy).toFixed(1)+' pts')+
+card('OEE',newOee.toFixed(1)+'%',oee.toFixed(1)+'% now · +'+(newOee-oee).toFixed(1)+' pts (avail. '+newAvail.toFixed(1)+'%)')+
+card('REJECTS AVOIDED',Math.round(savedDay)+'/day',Math.round(savedDay*days).toLocaleString('en-IN')+' a month at '+vol.toLocaleString('en-IN')+' parts/day')+
+card('SAVING / MONTH',inr(saveMonth+downSave),inr(saveMonth)+' rejects + '+inr(downSave)+' downtime · '+inr((saveMonth+downSave)*12)+' a year')+
+`</div><p class="small muted" style="margin-top:10px">${l.name} with ${red}% fewer defects and ${down}% less downtime: ${l.rate.toFixed(2)}% → ${newRate.toFixed(2)}% rejects, FPY ${l.fpy.toFixed(1)}% → ${newFpy.toFixed(1)}%, OEE ${oee.toFixed(1)}% → ${newOee.toFixed(1)}%. ${newRate<=limit?'That brings the line back inside its '+limit+'% limit.':'Still above the '+limit+'% limit — combine fixes or go deeper.'}</p>`}
+function whatifText(){if(!lastWhatif)buildWhatif();const w=lastWhatif;return 'WHAT-IF SCENARIO — '+w.line+'\nDefect reduction '+w.red+'%, downtime reduction '+w.down+'%, '+w.vol+' parts/day, '+w.days+' days/month, ₹'+w.cost+'/reject.\nReject rate '+w.rate.toFixed(2)+'% -> '+w.newRate.toFixed(2)+'% (limit '+w.limit+'%)\nFirst-pass yield '+w.fpy.toFixed(1)+'% -> '+w.newFpy.toFixed(1)+'%\nOEE '+w.oee.toFixed(1)+'% -> '+w.newOee.toFixed(1)+'%\nRejects avoided '+Math.round(w.savedDay)+'/day\nSaving '+inr(w.total)+'/month ('+inr(w.total*12)+'/year)\n\n— Plant Quality Copilot what-if simulator'}
+function saveWhatifTarget(){if(!lastWhatif)buildWhatif();localStorage.setItem('pqc_whatif',JSON.stringify(lastWhatif));audit('What-if target saved',lastWhatif.line+' · −'+lastWhatif.red+'% defects → '+lastWhatif.newRate.toFixed(2)+'%');$('wiNote').textContent='Target saved for '+lastWhatif.line+': '+lastWhatif.newRate.toFixed(2)+'% rejects, saving '+inr(lastWhatif.total)+'/month.';toast('What-if target saved for '+lastWhatif.line)}
+function emailWhatif(){audit('What-if emailed','Kotesh Avvari + Bharath K');location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[What-if] '+(lastWhatif?lastWhatif.line:'Line')+' scenario')+'&body='+encodeURIComponent(whatifText());toast('Mail app opening with the scenario')}
+
 /* ---------- pages ---------- */
 let CUR_PAGE='overview';
-function redrawCharts(){if(!started)return;try{drawTrend();drawPareto();drawTorque();drawSpc();drawRadar();LINES.forEach(drawLine)}catch(e){}}
+function redrawCharts(){if(!started)return;try{drawTrend();drawPareto();drawTorque();drawSpc();drawRadar();buildForecast();buildWhatif();LINES.forEach(drawLine)}catch(e){}}
 function showPage(name){if(name==='admin'&&!canEdit()){toast('Admin is for edit and admin access');return false}
 CUR_PAGE=name;document.querySelectorAll('.page').forEach(pg=>pg.classList.toggle('hidden',pg.dataset.page!==name));
 document.querySelectorAll('nav a[data-nav]').forEach(a=>{a.classList.toggle('on',a.dataset.nav===name);if(a.dataset.nav===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -924,7 +1006,7 @@ let tick=0;
 function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
 const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});if(CUR_PAGE==='overview')drawTrend()}
 let started=false;
-function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();drawRadar();generateWeekly(true);buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildThresholds();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
+function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();drawRadar();generateWeekly(true);buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildForecast();buildWhatif();buildThresholds();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
 setInterval(()=>{if(!document.hidden)liveTick()},6000);const hp=(location.hash||'').slice(1);if(['overview','lines','incidents','copilot','admin'].includes(hp))showPage(hp);else showPage('overview')}
@@ -947,7 +1029,7 @@ else if(k==='/'){e.preventDefault();const q=$('q')||document.querySelector('#cop
 else if(['1','2','3','4','5'].includes(k)){showPage(['overview','lines','incidents','copilot','admin'][+k-1])}});
 
 /* ---------- global search ---------- */
-function searchIndex(){const idx=[['Page','Quality overview','Andon strip, KPIs, rejection trend','overview'],['Page','Lines','Live charts, layouts, OEE, SPC, downtime','lines'],['Page','Incidents','Failure tree, lessons, 8D / CAPA','incidents'],['Page','Copilot','Ask SOPs, escalation email, who gets told','copilot']];
+function searchIndex(){const idx=[['Page','Quality overview','Andon strip, KPIs, rejection trend','overview'],['Page','Lines','Live charts, layouts, OEE, SPC, downtime','lines'],['Page','Incidents','Failure tree, lessons, 8D / CAPA','incidents'],['Page','Copilot','Ask SOPs, escalation email, who gets told','copilot'],['Tool','Predictive alert forecast','Which line crosses its limit next, days to limit','overview'],['Tool','What-if simulator','Fix scenarios, OEE and rupee saving','lines']];
 if(canEdit())idx.push(['Page','Admin','People and access, edit lines, thresholds','admin']);
 try{LINES.forEach(l=>idx.push(['Line',l.name+' line','Reject rate, layout, checkpoints','lines']))}catch(e){}
 try{INCIDENTS.forEach((x,i)=>idx.push(['Incident',x.id+' · '+x.title,x.meta+' · '+x.sev,'incidents',i]))}catch(e){}
