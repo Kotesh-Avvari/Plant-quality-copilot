@@ -3,3 +3,5 @@ chroma_db/
 plant.db
 __pycache__/
 tmp/
+
+.env

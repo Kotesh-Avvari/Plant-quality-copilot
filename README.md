@@ -25,3 +25,16 @@ Honest limit: front-end rehearsal only. Real login, live PLC/OPC UA, server emai
 Dashboard loop per incident: Detected & routed (line owner) → Acknowledge (line owner) → Containment checklist (shift quality lead) → 8D/CAPA (quality engineer) → Lesson to knowledge base (quality manager) → Closure & review. Completing a step rewrites the escalation email for the next owner and records it in the audit log/timeline; state persists in localStorage (`pqc_workflow`).
 Failure tree is generated per incident type (scratch / torque / contamination), shown as an SVG tree with a plain-English reading, and embedded in the email body as an indented text tree (★ = check first).
 Email: **Open mail app & send** / **Email next owner** are real `mailto:` triggers addressed to avvari.kotesh@ranegroup.com with subject/body prefilled — the user presses Send in their mail app. Fully automatic sending with no click is impossible from a static browser page; it needs a backend mail service (SMTP relay or mail API such as Microsoft Graph / Gmail API) triggered server-side by the incident workflow, with the org chart (line owners, shift lead, quality manager) stored server-side. Until then all routes point to avvari.kotesh@ranegroup.com.
+
+## Backend email service + Supabase (2026-12-27 loop)
+Real automatic email now has server code in-repo: `backend/main.py` (FastAPI)
+resolves recipients from `config/org_chart.csv` (demo: all routes to
+avvari.kotesh@ranegroup.com; replace with real line owners / shift lead /
+quality engineer / quality manager), sends multipart mail via SMTP with the
+generated failure tree as visual HTML + descriptive text + `.txt` attachment,
+and advances the loop detected→acknowledge→containment→8D→lesson→closure,
+mailing the next responsible person at each step. Without SMTP configured it
+returns 503 — it never claims a mail was sent. Setup: `backend/README.md`.
+Real login/roles: `supabase/schema.sql` (profiles/lines/stations/org_chart/
+incidents/workflow_events/lessons/audit_log + RLS view/edit/admin; admin =
+avvari.kotesh@ranegroup.com, can promote other admins).
