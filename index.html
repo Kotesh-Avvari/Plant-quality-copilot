@@ -452,7 +452,8 @@ body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!impo
 <button class="on adminOnly" data-admin="people" onclick="showAdmin('people',this)">People &amp; access</button>
 <button class="editOnly" data-admin="editlines" onclick="showAdmin('editlines',this)">Edit lines</button>
 <button class="adminOnly" data-admin="thresholds" onclick="showAdmin('thresholds',this)">Thresholds</button>
-<button data-admin="setup" onclick="showAdmin('setup',this)">Setup &amp; audit</button></div>
+<button data-admin="setup" onclick="showAdmin('setup',this)">Setup &amp; audit</button>
+<button class="editOnly" data-admin="data" onclick="showAdmin('data',this)">Data import / backup</button></div>
 <div class="adminPanel" data-panel="people"><section class="card adminOnly" id="people"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">People and access</h2>
 <p class="muted">Add people and choose what they can do. <b>View</b> is read-only. <b>Edit</b> can add checkpoints and new lines. <b>Admin</b> can also manage people, including making someone else an admin. The list is stored in this browser; server accounts connect through the backend in the README.</p>
 <div class="formGrid"><div><label for="newUserName">Name</label><input id="newUserName" placeholder="Full name"></div>
@@ -460,6 +461,8 @@ body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!impo
 <div><label for="newUserRole">Access</label><select id="newUserRole"><option value="view">View — read-only</option><option value="edit">Edit — lines & checkpoints</option><option value="admin">Admin — full access</option></select></div>
 <button class="btn" onclick="addUser()">Add person</button></div>
 <div class="roleHelp"><div><b>👁 View</b><p class="small muted">Sees overview, charts, incidents and Copilot. Edit controls are hidden.</p></div><div><b>✏️ Edit</b><p class="small muted">Everything in View, plus add checkpoints, add new lines, acknowledge and record containment.</p></div><div><b>🛡 Admin</b><p class="small muted">Everything in Edit, plus add/remove people and change anyone's access, including making another admin.</p></div></div><div id="userList"></div>
+<div class="row" style="margin-top:14px"><b>Preview access (admin test)</b><span class="small muted">See exactly what each role sees, without changing anyone's real access.</span></div>
+<div class="row"><button class="btn ghost" onclick="testRole('view')">👁 Preview as View</button><button class="btn ghost" onclick="testRole('edit')">✏️ Preview as Edit</button><button class="btn ghost" onclick="testRole('admin')">🛡 Preview as Admin</button><span id="roleTestNote" class="small muted"></span></div>
 <div class="row"><button class="btn ghost" onclick="resetSavedData()">Reset saved data</button><span class="small muted">Clears added people, lines and checkpoints from this browser.</span></div></section>
 </div>
 <div class="adminPanel hidden" data-panel="editlines">
@@ -498,7 +501,24 @@ body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!impo
 <section class="card" style="margin-top:18px" id="auditCard"><div class="row"><div><span class="pill">Audit log</span><h2 style="margin-top:10px">Who did what, and when</h2></div><span class="spacer"></span><button class="btn ghost adminOnly" onclick="clearAudit()">Clear log</button></div>
 <p class="muted">Sign-ins, acknowledgements, containment ticks, access changes and new lines/checkpoints are recorded here with the person and time. The log is kept in this browser; the server deployment writes it centrally where it cannot be edited from the console.</p>
 <div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table aria-label="Audit log"><thead><tr><th>Time</th><th>Person</th><th>Action</th><th>Detail</th></tr></thead><tbody id="auditBody"></tbody></table></div></section>
-</div></div>
+</div><div class="adminPanel hidden" data-panel="data">
+<section class="card editOnly" id="dataImport"><span class="pill">Edit / admin</span><h2 style="margin-top:10px">Import lines from CSV</h2>
+<p class="muted">Upload a CSV to add or update lines in bulk. Two formats are understood automatically:</p>
+<p class="small"><b>Line setup</b> — columns: <code>line,stations,checkpoint,rate,avg,fpy,limit</code> where stations are separated by <code>;</code> inside the cell, e.g. <code>FS2,"OP10 Load;OP20 Fit;OP30 Check;OP40 Pack",OP30,1.4,1.2,97.5,2</code></p>
+<p class="small"><b>Quality records</b> — columns: <code>day,line,shift,defect,units_produced,defects</code> (the export from the Lines data / generate_data.py). Records are totalled per line and that line's reject rate, average and FPY are updated; unknown lines are created.</p>
+<div class="row"><input type="file" id="csvImportFile" accept=".csv,text/csv" aria-label="CSV file to import">
+<button class="btn" onclick="importCsv()">Import CSV</button>
+<button class="btn ghost" onclick="downloadCsvTemplate()">Download template</button></div>
+<p id="csvImportNote" class="small muted" aria-live="polite"></p>
+<div id="csvImportResult"></div></section>
+<section class="card adminOnly" style="margin-top:18px" id="dataBackup"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">Backup &amp; restore</h2>
+<p class="muted">Download everything saved in this browser — people &amp; access, added lines/checkpoints, incidents, workflow, lessons, 8D, thresholds, notifications and audit log — as one JSON file. Restore it on another browser or after a reset. Restoring replaces the saved data in this browser and reloads the console.</p>
+<div class="row"><button class="btn" onclick="backupJson()">⬇ Download backup (JSON)</button>
+<input type="file" id="restoreFile" accept=".json,application/json" aria-label="Backup JSON file to restore">
+<button class="btn ghost" onclick="restoreJson()">Restore from file</button></div>
+<p id="backupNote" class="small muted" aria-live="polite"></p></section>
+</div>
+</div>
 <footer>Read-only quality console. No operation controls a PLC, authorises material release, or substitutes for a plant control plan. Automatic email sending runs from the backend mail service once connected. <span class="netNote" id="netNote">Works on desktop window and mobile — layout adapts to the screen you open it on. Install it (browser menu → Install app / Add to Home Screen) and the console shell is cached for offline opening; live alerts, email and fresh data still need a connection, and cached data can be stale — check the updated time before acting.</span> <button class="btn ghost installBtn" id="installBtn" type="button">Install app</button></footer>
 
 </main>
@@ -513,6 +533,7 @@ body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!impo
 <div class="tip" id="tip"></div>
 <div id="tour" class="tourBox hidden" role="dialog" aria-label="Guided tour"><span class="pill amber" id="tourStep"></span><h2 id="tourTitle" style="margin:10px 0 4px"></h2><p id="tourText"></p><div class="row"><button class="btn ghost" onclick="tourMove(-1)">← Back</button><button class="btn" onclick="tourMove(1)" id="tourNext">Next →</button><span class="spacer"></span><button class="btn ghost" onclick="endTour()">End tour</button></div></div>
 <div id="keys" class="modal hidden" role="dialog" aria-label="Keyboard shortcuts"><div class="modalCard"><h2 style="margin-top:0">Keyboard shortcuts</h2><div><kbd>1</kbd> Overview &nbsp;<kbd>2</kbd> Lines &nbsp;<kbd>3</kbd> Incidents &nbsp;<kbd>4</kbd> Copilot &nbsp;<kbd>5</kbd> Admin</div><div><kbd>D</kbd> Dark / light &nbsp;<kbd>T</kbd> Guided tour &nbsp;<kbd>P</kbd> Print report</div><div><kbd>/</kbd> Ask Copilot &nbsp;<kbd>?</kbd> This help &nbsp;<kbd>Esc</kbd> Close</div><button class="btn" style="margin-top:14px" onclick="hideKeys()">Close</button></div></div>
+<div id="roleTestBar" class="hidden" role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:999;background:#7a2e0e;color:#fff;padding:10px 14px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center;max-width:94vw"><span id="roleTestText"></span><button class="btn" onclick="exitTestRole()">Return to Admin</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -1153,6 +1174,89 @@ function createIncident(){if(!canEdit()){toast('View access is read-only');retur
  $('newIncNote').textContent=id+' created — failure tree generated below, SLA timers running, bell notified, escalation email drafted on the Copilot page.';
  $('newIncTitle').value='';$('newIncMeta').value='';
  toast(id+' created. Next: acknowledge, then containment. Tap “Email next owner” on Copilot to alert Kotesh + Bharath.')}
+
+
+/* ---------- CSV import, backup/restore, role preview (admin) ---------- */
+let REAL_CURRENT=null;
+function testRole(role){if(!REAL_CURRENT){if(CURRENT.role!=='admin'){toast('Only admin can preview access');return}REAL_CURRENT=CURRENT}
+ CURRENT={...REAL_CURRENT,role,guest:0,testRole:role};
+ $('roleTestBar').classList.remove('hidden');$('roleTestText').textContent='Previewing as '+role+' — your real access is still admin.';
+ applyRole();if(role==='view')showPage('overview');else showPage('admin');
+ audit('Access preview started','Previewing as '+role);toast('Now seeing the console as '+role+'. Use “Return to Admin” at the bottom to exit.')}
+function exitTestRole(){if(!REAL_CURRENT)return;const was=CURRENT.role;CURRENT=REAL_CURRENT;REAL_CURRENT=null;
+ $('roleTestBar').classList.add('hidden');applyRole();showPage('admin');showAdmin('people');
+ audit('Access preview ended','Was previewing as '+was);toast('Back to your real admin access')}
+function parseCsv(text){const rows=[];let row=[],cell='',q=false;
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+  else if(c==='"')q=true;
+  else if(c===','){row.push(cell);cell=''}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);cell='';if(row.some(v=>v.trim()!==''))rows.push(row);row=[]}
+  else cell+=c}
+ row.push(cell);if(row.some(v=>v.trim()!==''))rows.push(row);return rows}
+function refreshAfterData(){saveLines();buildLines();bindLineTips();drawTrend();buildAndon();buildOee();drawRadar();buildForecast();buildWhatif();generateWeekly(true);fillAdminChkLines();if(typeof fillIncidentLines==='function')fillIncidentLines();buildThresholds();applyRole()}
+function upsertLine(name,ops,chkName,rate,avg,fpy,limit){
+ let l=LINES.find(x=>x.name.toLowerCase()===name.toLowerCase());const isNew=!l;
+ if(isNew){const colors=['#0e9384','#dc6803','#6941c6','#175cd3','#b54708'];
+  l={name,color:colors[LINES.length%colors.length],fpy:fpy||97.4,rate:rate||0.92,avg:avg||rate||0.98,
+     ops:ops&&ops.length>=2?ops:['OP10 Load','OP20 Fit','OP30 Check','OP40 Pack'],chk:2,checkpoints:[2]};
+  LINES.push(l)}
+ if(ops&&ops.length>=2){l.ops=ops;let ci=ops.findIndex(o=>chkName&&o.toUpperCase().startsWith(String(chkName).toUpperCase()));l.chk=ci>=0?ci:Math.max(0,ops.length-2);l.checkpoints=[l.chk]}
+ if(rate!=null&&isFinite(rate))l.rate=+rate.toFixed(2);
+ if(avg!=null&&isFinite(avg))l.avg=+avg.toFixed(2);
+ if(fpy!=null&&isFinite(fpy))l.fpy=+fpy.toFixed(1);
+ if(!l.data||isNew)l.data=series(9000+LINES.length*131,180,l.avg||1,l.rate>2?1:0);
+ l.bad=l.rate>2?1:0;
+ if(typeof THR!=='undefined'){THR.limits[l.name]=limit&&isFinite(limit)?+limit:(THR.limits[l.name]||2);localStorage.setItem('pqc_thr',JSON.stringify(THR))}
+ return isNew}
+function importCsv(){if(!canEdit()){toast('View access is read-only');return}
+ const f=$('csvImportFile').files[0];if(!f){toast('Choose a CSV file first');return}
+ f.text().then(text=>{const rows=parseCsv(text);if(rows.length<2){$('csvImportNote').textContent='That file has no data rows.';return}
+  const head=rows[0].map(h=>h.trim().toLowerCase());const col=n=>head.indexOf(n);
+  let added=0,updated=0,skipped=0;const notes=[];
+  if(col('units_produced')>=0&&col('defects')>=0){ /* quality records */
+   const agg={};
+   rows.slice(1).forEach(r=>{const line=(r[col('line')]||'').trim(),u=+r[col('units_produced')],d=+r[col('defects')];
+    if(!line||!isFinite(u)||!isFinite(d)||u<=0){skipped++;return}
+    agg[line]=agg[line]||{u:0,d:0};agg[line].u+=u;agg[line].d+=d});
+   Object.entries(agg).forEach(([line,a])=>{const rate=a.d/a.u*100;
+    upsertLine(line,null,null,rate,rate,100-rate,null)?added++:updated++;
+    notes.push(line+': '+a.d.toLocaleString()+' defects / '+a.u.toLocaleString()+' units = '+rate.toFixed(2)+'%')});
+  }else if(col('line')>=0){ /* line setup */
+   rows.slice(1).forEach(r=>{const name=(r[col('line')]||'').trim();if(!name){skipped++;return}
+    const ops=col('stations')>=0?(r[col('stations')]||'').split(';').map(x=>x.trim()).filter(Boolean):null;
+    const num=n=>col(n)>=0&&r[col(n)]!==''?+r[col(n)]:null;
+    upsertLine(name,ops,col('checkpoint')>=0?r[col('checkpoint')].trim():null,num('rate'),num('avg'),num('fpy'),num('limit'))?added++:updated++;
+    notes.push(name+(ops?' · '+ops.length+' stations':''))});
+  }else{$('csvImportNote').textContent='Columns not recognised. Use the template (line,stations,checkpoint,rate,avg,fpy,limit) or quality records (day,line,shift,defect,units_produced,defects).';return}
+  refreshAfterData();
+  $('csvImportNote').textContent='Imported '+f.name+': '+added+' line(s) added, '+updated+' updated'+(skipped?', '+skipped+' row(s) skipped':'')+'. Lines page, andon, OEE, forecast and thresholds are updated.';
+  $('csvImportResult').innerHTML='<ul class="small">'+notes.map(n=>'<li>'+n+'</li>').join('')+'</ul>';
+  audit('CSV imported',f.name+' · '+added+' added · '+updated+' updated · '+skipped+' skipped');
+  toast('CSV imported — '+added+' added, '+updated+' updated')}).catch(e=>{$('csvImportNote').textContent='Could not read that file: '+e.message})}
+function downloadCsvTemplate(){downloadCsv('line-import-template.csv',[['line','stations','checkpoint','rate','avg','fpy','limit'],
+ ['FS2','OP10 Load;OP20 Fit;OP30 Check;OP40 Pack','OP30','1.40','1.20','97.5','2'],
+ ['SPR10','OP10 Load;OP20 Press;OP30 Weld;OP40 Check;OP50 Pack','OP40','0.85','0.90','98.1','2']]);
+ audit('CSV template downloaded','line-import-template.csv');toast('Template downloaded — fill it and import it back')}
+const BACKUP_KEYS=['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_whatif','pqc_theme','pqc_sidebar','pqc_dense'];
+function backupJson(){if(CURRENT.role!=='admin'&&!REAL_CURRENT){toast('Only admin can download a backup');return}
+ const data={app:'Plant Quality Copilot',version:1,exportedAt:new Date().toISOString(),exportedBy:CURRENT.email,keys:{}};
+ BACKUP_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)data.keys[k]=v});
+ const name='plant-quality-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ $('backupNote').textContent='Backup downloaded: '+name+' ('+Object.keys(data.keys).length+' saved sections). Keep it somewhere safe — it contains the people/access list.';
+ audit('Backup downloaded',name);toast('Backup downloaded')}
+function restoreJson(){if(CURRENT.role!=='admin'&&!REAL_CURRENT){toast('Only admin can restore a backup');return}
+ const f=$('restoreFile').files[0];if(!f){toast('Choose a backup JSON file first');return}
+ f.text().then(text=>{let data;try{data=JSON.parse(text)}catch(e){$('backupNote').textContent='That file is not valid JSON.';return}
+  if(!data||data.app!=='Plant Quality Copilot'||!data.keys||typeof data.keys!=='object'){$('backupNote').textContent='That does not look like a Plant Quality Copilot backup.';return}
+  const keys=Object.keys(data.keys).filter(k=>BACKUP_KEYS.includes(k));
+  if(!keys.length){$('backupNote').textContent='No recognised sections in that backup.';return}
+  if(!confirm('Restore backup from '+(data.exportedAt||'unknown date')+'? This replaces saved people, lines, incidents, lessons, thresholds and audit in this browser, then reloads.'))return;
+  BACKUP_KEYS.forEach(k=>localStorage.removeItem(k));
+  keys.forEach(k=>localStorage.setItem(k,String(data.keys[k])));
+  $('backupNote').textContent='Restored '+keys.length+' sections — reloading…';toast('Backup restored — reloading');
+  setTimeout(()=>location.reload(),900)}).catch(e=>{$('backupNote').textContent='Could not read that file: '+e.message})}
 
 function toggleSidebar(){document.body.classList.toggle('sidebar');localStorage.setItem('pqc_sidebar',document.body.classList.contains('sidebar')?'1':'0');toast(document.body.classList.contains('sidebar')?'Sidebar nav on (desktop)':'Top nav');setTimeout(()=>{if(typeof drawTrend==='function'){drawTrend();LINES.forEach(drawLine)}},60)}
 function toggleDense(){document.body.classList.toggle('dense');localStorage.setItem('pqc_dense',document.body.classList.contains('dense')?'1':'0');toast(document.body.classList.contains('dense')?'Dense table mode on':'Comfortable tables')}
