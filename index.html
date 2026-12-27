@@ -77,6 +77,11 @@ canvas{width:100%!important;max-width:100%;display:block}
 .chkChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chkChips span{background:#ecfdf3;border:1px solid #a6f4c5;color:#05603a;border-radius:99px;padding:4px 9px;font-size:12px;font-weight:700}
 .roleHelp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin:14px 0}.roleHelp div{border:1px solid #e2e9f2;border-radius:14px;padding:14px;background:#f7faff}
 @media print{header,.login,.toast,.editOnly,.adminOnly{display:none!important}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
+.seg{display:inline-flex;background:#eef2f7;border-radius:11px;padding:4px;gap:2px}.seg button{border:0;background:transparent;padding:8px 13px;border-radius:8px;font-weight:750;color:#475467}.seg button.on{background:#fff;color:#14243d;box-shadow:0 2px 8px #0001}
+.tip{position:fixed;pointer-events:none;background:#0a1d39;color:#fff;padding:9px 11px;border-radius:10px;font-size:12.5px;line-height:1.5;display:none;z-index:60;box-shadow:0 12px 30px #0005;max-width:260px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e6edf6;vertical-align:top}th{color:#63748b;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.oeeBar{height:10px;background:#e6edf6;border-radius:99px;overflow:hidden;min-width:90px}.oeeBar i{display:block;height:100%;background:linear-gradient(90deg,#067647,#32d583)}
+#spc{height:260px}@media(max-width:600px){#spc{height:220px}th,td{padding:8px 5px;font-size:12.5px}}
 @media(max-width:420px){.andon{grid-template-columns:1fr 1fr}.andon div{padding:11px 12px;font-size:14px}.btn{padding:11px 13px}.chip{padding:8px 10px;font-size:14px}h1{font-size:25px}.sub{font-size:15px}}
 </style></head><body><a class="skip" href="#overview">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
@@ -121,7 +126,7 @@ canvas{width:100%!important;max-width:100%;display:block}
 <section class="grid two" style="margin-top:18px">
 <article class="card"><span class="pill red">Priority incident</span><h2 style="margin-top:10px">Rejection trend</h2>
 <p class="muted">Daily first-pass rejection rate by line. The dashed line is the 2% critical limit from the control plan.</p>
-<div class="legend" id="trendLegend"></div><canvas id="trend" role="img" aria-label="Rejection trend chart, daily rate by line, critical limit 2 percent" height="310"></canvas>
+<div class="row" style="margin:10px 0"><div class="seg" role="group" aria-label="Trend time range"><button data-range="30" onclick="setRange(30)">30 days</button><button data-range="90" onclick="setRange(90)">90 days</button><button data-range="180" class="on" onclick="setRange(180)">180 days</button></div><span class="small muted">Hover the chart for the day and line values.</span></div><div class="legend" id="trendLegend"></div><canvas id="trend" role="img" aria-label="Rejection trend chart, daily rate by line, critical limit 2 percent" height="310"></canvas>
 <p class="small muted">FS1 scratch rejects rose from 0.65% to 2.81% in the last three weeks. The other lines stayed inside the limit.</p></article>
 <article class="card"><span class="pill red">INC-001 · High</span><h2 style="margin-top:10px">FS1 scratch spike at OP12</h2>
 <p class="muted">194 scratch defects in the last week. Checkpoint OP12 saw the rise first. Containment is still awaiting the line owner's confirmation.</p>
@@ -140,6 +145,21 @@ canvas{width:100%!important;max-width:100%;display:block}
 <div><label for="newLineChk">Checkpoint station</label><input id="newLineChk" placeholder="e.g. OP30"></div>
 <button class="btn" onclick="addLine()">Add line</button></div><p id="lineNote" class="small muted"></p></article></section>
 
+<section style="margin-top:18px"><div class="grid two">
+<article class="card"><span class="pill">OEE · Shift B</span><h2 style="margin-top:10px">Overall equipment effectiveness</h2>
+<p class="muted">Availability × performance × quality. Quality is first-pass yield, so FS1 loses OEE twice — slower running and more rejects.</p>
+<div style="overflow-x:auto"><table aria-label="OEE by line"><thead><tr><th>Line</th><th>Avail.</th><th>Perf.</th><th>Quality</th><th>OEE</th><th></th></tr></thead><tbody id="oeeBody"></tbody></table></div>
+<p class="small muted">World-class OEE is often quoted near 85%. Treat that as a reference, not a promise — the gap here is mostly FS1 quality.</p></article>
+<article class="card"><span class="pill">Shift comparison</span><h2 style="margin-top:10px">Rejects by shift</h2>
+<p class="muted">Last 30 days, all lines. Shift C runs higher — check staffing, tooling changes and first-piece discipline before blaming the line.</p>
+<div style="overflow-x:auto"><table aria-label="Shift comparison"><thead><tr><th>Shift</th><th>Inspected</th><th>Rejects</th><th>Rate</th><th>vs best</th></tr></thead><tbody id="shiftBody"></tbody></table></div>
+<p class="small muted">Sample data for the rehearsal. In the plant this table fills from the same counters as the charts above.</p></article>
+</div>
+<article class="card" style="margin-top:18px"><div class="row"><div><span class="pill red">SPC · FS1</span><h2 style="margin-top:10px">p-chart — is FS1 stable, or drifting?</h2></div><span class="spacer"></span>
+<div class="seg" role="group" aria-label="SPC line"><button class="on" onclick="setSpc('FS1',this)">FS1</button><button onclick="setSpc('SPR4.1',this)">SPR4.1</button><button onclick="setSpc('ESA4.0',this)">ESA4.0</button></div></div>
+<p class="muted">Each point is one subgroup of 400 parts. The centre line is the average reject rate; the dashed lines are the 3-sigma control limits. Points outside the limits, or a long run on one side, mean the process changed — not just a bad hour.</p>
+<canvas id="spc" role="img" aria-label="SPC p-chart with control limits" height="260"></canvas>
+<p class="small muted" id="spcNote"></p></article></section>
 <section class="grid two" style="margin-top:18px">
 <article class="card"><h2>Checkpoint monitor · OP12 torque</h2>
 <p class="muted">Torque readings from the assembly station, against the 23–27 Nm limits. In the rehearsal, drift starts after part 35.</p>
@@ -198,6 +218,9 @@ canvas{width:100%!important;max-width:100%;display:block}
 <button class="btn" onclick="addUser()">Add person</button></div>
 <div class="roleHelp"><div><b>👁 View</b><p class="small muted">Sees overview, charts, incidents and Copilot. Edit controls are hidden.</p></div><div><b>✏️ Edit</b><p class="small muted">Everything in View, plus add checkpoints, add new lines, acknowledge and record containment.</p></div><div><b>🛡 Admin</b><p class="small muted">Everything in Edit, plus add/remove people and change anyone's access, including making another admin.</p></div></div><div id="userList"></div>
 <div class="row"><button class="btn ghost" onclick="resetDemo()">Reset demo data</button><span class="small muted">Clears added people, lines and checkpoints from this browser.</span></div></section>
+<section class="card" style="margin-top:18px" id="auditCard"><div class="row"><div><span class="pill">Audit log · demo</span><h2 style="margin-top:10px">Who did what, and when</h2></div><span class="spacer"></span><button class="btn ghost adminOnly" onclick="clearAudit()">Clear log</button></div>
+<p class="muted">Sign-ins, acknowledgements, containment ticks, access changes and new lines/checkpoints are recorded here with the person and time. This rehearsal keeps the log in this browser; the plant version writes it to the server where it cannot be edited from the console.</p>
+<div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table aria-label="Audit log"><thead><tr><th>Time</th><th>Person</th><th>Action</th><th>Detail</th></tr></thead><tbody id="auditBody"></tbody></table></div></section>
 <section class="card" id="manual" style="margin-top:18px"><h2>How this runs in the plant</h2>
 <p class="muted">The PLC keeps counting every part — OK or not OK. A read-only OPC UA reader on an approved plant PC passes those counts to IQMRS. When a window turns abnormal, IQMRS opens a case, routes it to the line owner and escalates if nobody acknowledges it. The Copilot sits beside it: it reads the same records and the SOPs, and drafts the first response for a person to approve.</p>
 <div class="arch">
@@ -211,10 +234,15 @@ canvas{width:100%!important;max-width:100%;display:block}
 </section>
 <footer>Rehearsal with sample data. Real equipment does not feed or trigger external messages here. No operation controls a PLC, authorises material release, or substitutes for a plant control plan.</footer>
 </main></div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tip" id="tip"></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',4200)}
+/* ---------- audit log (demo, this browser) ---------- */
+let AUDIT=[];try{AUDIT=JSON.parse(localStorage.getItem('pqc_audit')||'[]')}catch(e){}
+function audit(action,detail){AUDIT.unshift({t:new Date().toLocaleString(),who:(typeof CURRENT!=='undefined'&&CURRENT?CURRENT.email:'—'),action,detail:detail||''});AUDIT=AUDIT.slice(0,200);localStorage.setItem('pqc_audit',JSON.stringify(AUDIT));buildAudit()}
+function buildAudit(){const b=$('auditBody');if(!b)return;b.innerHTML=AUDIT.length?AUDIT.map(a=>`<tr><td>${a.t}</td><td>${a.who}</td><td><b>${a.action}</b></td><td>${a.detail}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">Nothing recorded yet. Sign in, acknowledge an incident or tick containment and it will appear here.</td></tr>'}
+function clearAudit(){AUDIT=[];localStorage.removeItem('pqc_audit');buildAudit();toast('Audit log cleared (demo)')}
 /* ---------- sign in ---------- */
 let otpCode='';
 $('otpBoxes').innerHTML=Array.from({length:6},(_,i)=>`<input maxlength="1" inputmode="numeric" id="otp${i}" oninput="if(this.value&&${i}<5)document.getElementById('otp${i+1}').focus()">`).join('');
@@ -243,17 +271,17 @@ function buildUsers(){$('userList').innerHTML=USERS.map((u,i)=>`<div class="user
 function addUser(){const name=$('newUserName').value.trim(),email=$('newUserEmail').value.trim().toLowerCase(),role=$('newUserRole').value;
 if(!name||!email.includes('@')){toast('Enter a name and a valid work email');return}
 if(USERS.some(u=>u.email.toLowerCase()===email)){toast('That email is already on the list');return}
-USERS.push({name,email,role});saveUsers();buildUsers();$('newUserName').value='';$('newUserEmail').value='';toast(name+' added with '+role+' access')}
+USERS.push({name,email,role});saveUsers();audit('Access added',name+' · '+email+' · '+role);buildUsers();$('newUserName').value='';$('newUserEmail').value='';toast(name+' added with '+role+' access')}
 function setRole(i,role){if(USERS[i].email===ADMIN_EMAIL&&role!=='admin'){toast('The main admin stays admin');buildUsers();return}
 if(USERS[i].role==='admin'&&role!=='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');buildUsers();return}
-USERS[i].role=role;saveUsers();if(USERS[i].email===CURRENT.email){CURRENT=USERS[i];applyRole()}toast(USERS[i].name+' is now '+role)}
+const _old=USERS[i].role;USERS[i].role=role;saveUsers();audit('Access changed',USERS[i].email+' · '+_old+' → '+role);if(USERS[i].email===CURRENT.email){CURRENT=USERS[i];applyRole()}toast(USERS[i].name+' is now '+role)}
 function removeUser(i){if(USERS[i].email===ADMIN_EMAIL){toast('The main admin cannot be removed');return}
 if(USERS[i].role==='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');return}
-const n=USERS[i].name;USERS.splice(i,1);saveUsers();buildUsers();toast(n+' removed')}
+const n=USERS[i].name;const _e=USERS[i].email;USERS.splice(i,1);saveUsers();audit('Access removed',n+' · '+_e);buildUsers();toast(n+' removed')}
 function resetDemo(){localStorage.removeItem('pqc_users');localStorage.removeItem('pqc_lines');toast('Demo data cleared — sign in again to reload');setTimeout(()=>location.reload(),900)}
 function signIn(){const email=($('passForm').classList.contains('hidden')?$('otpEmail').value:$('uid').value);
 CURRENT=roleOf(email);localStorage.setItem('pqc_session',CURRENT.email);
-$('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();
+$('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();audit('Signed in',CURRENT.role+' access'+(CURRENT.guest?' · not on admin list, view-only':''));
 toast('Signed in as '+CURRENT.name+' · '+CURRENT.role+' access'+(CURRENT.guest?' · email not on the admin list, so view-only':''))}
 function signOut(){localStorage.removeItem('pqc_session');$('app').classList.add('hidden');$('login').classList.remove('hidden')}
 /* ---------- data ---------- */
@@ -274,12 +302,12 @@ if(LINES.some(l=>l.name.toLowerCase()===name.toLowerCase())){toast('A line with 
 const chkName=$('newLineChk').value.trim().toUpperCase();let chk=ops.findIndex(o=>o.toUpperCase().startsWith(chkName));if(chk<0)chk=ops.length-2;
 const colors=['#0e9384','#dc6803','#6941c6','#175cd3'];
 LINES.push({name,color:colors[LINES.length%4],fpy:97.4,rate:0.92,avg:0.98,ops,chk,checkpoints:[chk],data:series(9000+LINES.length*131,180,0.98,0)});
-saveLines();buildLines();drawTrend();buildAndon();applyRole();
+saveLines();audit('Line added',name+' · '+ops.length+' stations · checkpoint '+ops[chk]);buildLines();drawTrend();buildAndon();buildOee();applyRole();
 $('lineNote').textContent=name+' added with '+ops.length+' stations. Checkpoint: '+ops[chk]+'. Saved in this browser.';
 toast(name+' is now being tracked')}
 function addCheckpoint(i){if(!canEdit()){toast('View access is read-only');return}
 const inp=$('chkInput'+i),v=inp.value.trim();if(!v){toast('Type the checkpoint, e.g. OP25 Vision check');return}
-const l=LINES[i];l.ops.push(v);l.checkpoints.push(l.ops.length-1);saveLines();buildLines();applyRole();toast('Checkpoint added on '+l.name+': '+v)}
+const l=LINES[i];l.ops.push(v);l.checkpoints.push(l.ops.length-1);saveLines();audit('Checkpoint added',l.name+' · '+v);buildLines();applyRole();toast('Checkpoint added on '+l.name+': '+v)}
 const INCIDENTS=[
 {id:'INC-001',title:'FS1 scratch spike',sev:'High',cls:'red',meta:'FS1 · OP12 · scratch 0.65% → 2.81%',
  intro:'Top event: scratch rejects on FS1 crossed the 2% critical limit. Each branch below is a possible cause that still has to be checked against evidence.',
@@ -300,8 +328,9 @@ let curIncident=0;
 /* ---------- charts ---------- */
 function ctx(c){const d=devicePixelRatio||1,w=Math.max(280,c.clientWidth||280),h=c.clientHeight||+c.getAttribute('height');c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);return[x,w,h]}
 function axes(x,w,h,max,unit){x.strokeStyle='#e2e9f2';x.fillStyle='#98a2b3';x.font='11px Inter,system-ui';for(let i=0;i<=4;i++){const y=14+(h-44)*i/4;x.beginPath();x.moveTo(42,y);x.lineTo(w-10,y);x.stroke();x.fillText((max*(1-i/4)).toFixed(1)+unit,4,y+4)}}
+let RANGE=180;function setRange(n){RANGE=n;document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('on',+b.dataset.range===n));drawTrend();audit('Trend range changed','Last '+n+' days')}
 function drawTrend(){const[x,w,h]=ctx($('trend'));axes(x,w,h,3.2,'%');const yLim=14+(h-44)*(1-2/3.2);x.strokeStyle='#d92d20';x.setLineDash([6,5]);x.beginPath();x.moveTo(42,yLim);x.lineTo(w-10,yLim);x.stroke();x.setLineDash([]);x.fillStyle='#d92d20';x.fillText('Critical limit 2%',w-118,yLim-6);
-LINES.forEach(l=>{x.strokeStyle=l.color;x.lineWidth=l.bad?2.6:1.8;x.beginPath();l.data.forEach((v,i)=>{const px=42+(w-52)*i/(l.data.length-1),py=14+(h-44)*(1-v/3.2);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
+LINES.forEach(l=>{const d=l.data.slice(-RANGE);x.strokeStyle=l.color;x.lineWidth=l.bad?2.6:1.8;x.beginPath();d.forEach((v,i)=>{const px=42+(w-52)*i/(d.length-1),py=14+(h-44)*(1-v/3.2);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
 $('trendLegend').innerHTML=LINES.map(l=>`<span><i style="background:${l.color}"></i>${l.name} · ${l.rate}%</span>`).join('')}
 function drawLine(l,i){const c=document.querySelector(`canvas[data-line="${i}"]`);if(!c)return;const[x,w,h]=ctx(c);axes(x,w,h,3.2,'%');
 const wk=[];for(let k=0;k<26;k++)wk.push(l.data.slice(k*7,k*7+7).reduce((a,b)=>a+b,0)/7);
@@ -340,9 +369,9 @@ $('timeline').innerHTML=`<div><b>Detected</b><br><span class="muted">Abnormal wi
 <div><b>Quality review</b><br><span class="muted">Cause confirmed against evidence, then the lesson is saved for the next shift.</span></div>`;
 $('treeIntro').textContent=inc.intro;$('tree').innerHTML=treeSvg(JSON.parse(JSON.stringify(inc.tree)));$('treeText').textContent=inc.text;
 $('mailSubject').value=`[${inc.id}] ${inc.title} — containment requested`;$('mailBody').value=inc.mail;$('mailNote').textContent=''}
-function ack(){$('ackNote').textContent='Acknowledged by Kotesh Avvari · '+new Date().toLocaleTimeString()+' · escalation timer stopped.';toast('INC-001 acknowledged')}
-function checklist(){const boxes=document.querySelectorAll('input[type=checkbox]');const done=[...boxes].filter(b=>b.checked).length;$('checkNote').textContent=done+' of 4 done.'+(done===4?' Ready for quality review and closure.':' The case cannot close until all four are recorded.')}
-function sendMail(){$('mailNote').textContent='Escalation email simulated → '+$('mailTo').value+' · '+new Date().toLocaleTimeString()+' · No real email sent in this rehearsal.';
+function ack(){audit('Incident acknowledged','INC-001 · escalation timer stopped');$('ackNote').textContent='Acknowledged by Kotesh Avvari · '+new Date().toLocaleTimeString()+' · escalation timer stopped.';toast('INC-001 acknowledged')}
+function checklist(){const boxes=document.querySelectorAll('input[type=checkbox]');const done=[...boxes].filter(b=>b.checked).length;audit('Containment checklist',done+' of 4 done on INC-001');$('checkNote').textContent=done+' of 4 done.'+(done===4?' Ready for quality review and closure.':' The case cannot close until all four are recorded.')}
+function sendMail(){audit('Escalation email simulated',$('mailSubject').value+' → '+$('mailTo').value);$('mailNote').textContent='Escalation email simulated → '+$('mailTo').value+' · '+new Date().toLocaleTimeString()+' · No real email sent in this rehearsal.';
 $('timeline').innerHTML+=`<div><b>Escalation email triggered (simulated)</b><br><span class="muted">${$('mailSubject').value}</span></div>`;toast('Escalation email simulated — no real mail sent')}
 /* ---------- PLC ---------- */
 let plcTimer=null,parts=[];
@@ -374,16 +403,44 @@ else if(s.includes('contamin'))a='SOP-04: quarantine affected lots, check filter
 else if(s.includes('escalat'))a='SOP-05: escalate to the shift quality lead when the defect rate passes twice the baseline, any crack is found, or a customer-critical characteristic fails. Log it within one hour.';
 else if(s.includes('pareto')||s.includes('most defects'))a='Scratch (842) and torque failure (611) are the top two over 180 days. Together they are more than half of all rejects, so they get fixed first.';
 else if(s.includes('acknowledge')||s.includes('owner'))a='INC-001 is routed to the FS1 line owner with the shift quality lead copied. If it is not acknowledged in 30 minutes it escalates to the quality manager. In this rehearsal all alerts route to avvari.kotesh@ranegroup.com.';
+else if(s.includes('oee'))a='OEE is availability × performance × quality. ESA4.0 leads at about 88%, FS1 trails near 75% because quality (93.9% first-pass yield) and performance both drag. Fix FS1 scratch first — it lifts quality and OEE together.';
+else if(s.includes('spc')||s.includes('control limit')||s.includes('p-chart')||s.includes('stable'))a='The FS1 p-chart plots reject rate in subgroups of 400 against 3-sigma control limits. Points outside the limits mean the process changed. FS1 has points above the upper limit, so investigate OP12 fixture and guides rather than treating it as a bad hour.';
+else if(s.includes('shift'))a='Shift C rejects run highest (about 1.84% vs 1.27% on Shift A, last 30 days sample). Check staffing, tooling-change timing and first-piece discipline on nights before changing the process.';
+else if(s.includes('audit')||s.includes('who did'))a='The audit log near the bottom records sign-ins, acknowledgements, containment ticks and access changes with person and time. In this rehearsal it is stored in this browser; the plant version writes it server-side.';
 else if(s.includes('salary')||s.includes('policy'))a=PRESETS[3][1];
 setTimeout(()=>addMsg(a),350)}
+/* ---------- OEE, shifts, SPC ---------- */
+const OEE={'SPR4.1':[91.2,94.6],'SPR8':[92.8,95.1],'FS1':[88.4,90.7],'ESA4.0':[93.5,96.0]};
+function buildOee(){const b=$('oeeBody');if(!b)return;b.innerHTML=LINES.map(l=>{const[a,pf]=OEE[l.name]||[90,93];const o=a*pf*l.fpy/10000;
+return `<tr><td><b>${l.name}</b></td><td>${a}%</td><td>${pf}%</td><td>${l.fpy}%</td><td><b>${o.toFixed(1)}%</b></td><td><div class="oeeBar"><i style="width:${o}%"></i></div></td></tr>`}).join('');
+const sh=[['A · 06:00–14:00',48210,612],['B · 14:00–22:00',47980,698],['C · 22:00–06:00',44120,811]];const best=Math.min(...sh.map(x=>x[2]/x[1]));
+$('shiftBody').innerHTML=sh.map(x=>{const r=x[2]/x[1]*100;return `<tr><td><b>${x[0]}</b></td><td>${x[1].toLocaleString('en-IN')}</td><td>${x[2]}</td><td><b>${r.toFixed(2)}%</b></td><td>${(r-best*100)>=0.05?'+'+(r-best*100).toFixed(2)+' pts':'best'}</td></tr>`}).join('')}
+let SPC_LINE='FS1';
+function setSpc(name,btn){SPC_LINE=name;btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));drawSpc()}
+function spcData(){const l=LINES.find(x=>x.name===SPC_LINE)||LINES[2];const n=400,pts=[];
+for(let i=0;i<30;i++){const rate=l.data[l.data.length-30+i]/100;pts.push(Math.round(rate*n))}return{pts,n}}
+function drawSpc(){const c=$('spc');if(!c)return;const[x,w,h]=ctx(c);const{pts,n}=spcData();
+const pbar=pts.reduce((a,b)=>a+b,0)/(pts.length*n),se=Math.sqrt(pbar*(1-pbar)/n);
+const ucl=Math.min(1,pbar+3*se),lcl=Math.max(0,pbar-3*se),max=Math.max(ucl*100*1.25,3.4);
+axes(x,w,h,max,'%');const Y=v=>14+(h-44)*(1-v/max);
+[[ucl*100,'UCL','#d92d20'],[pbar*100,'Average','#14243d'],[lcl*100,'LCL','#98a2b3']].forEach(([v,t,col])=>{x.strokeStyle=col;x.setLineDash([6,5]);x.beginPath();x.moveTo(42,Y(v));x.lineTo(w-10,Y(v));x.stroke();x.setLineDash([]);x.fillStyle=col;x.fillText(t+' '+v.toFixed(2)+'%',w-104,Y(v)-5)});
+x.strokeStyle='#2865fa';x.lineWidth=2;x.beginPath();pts.forEach((d,i)=>{const px=42+(w-54)*i/(pts.length-1);i?x.lineTo(px,Y(d/n*100)):x.moveTo(px,Y(d/n*100))});x.stroke();
+let out=0;pts.forEach((d,i)=>{const px=42+(w-54)*i/(pts.length-1),v=d/n;const bad=v>ucl||v<lcl;if(bad)out++;x.fillStyle=bad?'#d92d20':'#2865fa';x.beginPath();x.arc(px,Y(v*100),bad?4.6:3.4,0,7);x.fill()});
+$('spcNote').textContent=SPC_LINE+': average '+(pbar*100).toFixed(2)+'% over 30 subgroups of 400. '+out+' point(s) outside the control limits.'+(out?' That is a process change to investigate, not normal variation.':' The process looks stable at this level — improve the average, do not chase single points.')}
+function chartTip(canvas,html,e){const t=$('tip');t.innerHTML=html;t.style.display='block';t.style.left=Math.min(innerWidth-270,e.clientX+14)+'px';t.style.top=(e.clientY+14)+'px'}
+function hideTip(){$('tip').style.display='none'}
+function bindTips(){const tr=$('trend');tr.addEventListener('mousemove',e=>{const r=tr.getBoundingClientRect();const f=Math.max(0,Math.min(1,(e.clientX-r.left-42)/(r.width-52)));const idx=Math.round(f*(RANGE-1));
+chartTip(tr,'<b>Day '+(180-RANGE+idx+1)+' of 180</b><br>'+LINES.map(l=>l.name+': '+l.data[180-RANGE+idx].toFixed(2)+'%').join('<br>'),e)});tr.addEventListener('mouseleave',hideTip);
+const sp=$('spc');sp.addEventListener('mousemove',e=>{const r=sp.getBoundingClientRect();const{pts,n}=spcData();const f=Math.max(0,Math.min(1,(e.clientX-r.left-42)/(r.width-54)));const i=Math.round(f*(pts.length-1));
+chartTip(sp,'<b>'+SPC_LINE+' · subgroup '+(i+1)+'</b><br>'+pts[i]+' rejects of '+n+' · '+(pts[i]/n*100).toFixed(2)+'%',e)});sp.addEventListener('mouseleave',hideTip)}
 /* ---------- live tick + init ---------- */
 let tick=0;
 function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
 const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});drawTrend()}
 let started=false;
-function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();selectIncident(0);
+function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();buildAudit();bindTips();selectIncident(0);
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
 setInterval(()=>{if(!document.hidden)liveTick()},6000)}
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(started){drawTrend();drawPareto();drawTorque();LINES.forEach(drawLine)}},180)});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(started){drawTrend();drawPareto();drawTorque();drawSpc();LINES.forEach(drawLine)}},180)});
 </script></body></html>
