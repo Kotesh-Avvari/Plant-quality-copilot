@@ -1,15 +1,16 @@
-<!doctype html><meta charset=utf-8><title>Plant Quality Copilot</title>
-<style>body{font-family:system-ui;margin:0;background:#0f172a;color:#e2e8f0}header{padding:24px}h1{margin:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:20px}.card{background:#1e293b;border-radius:16px;padding:18px}button{background:#38bdf8;border:0;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer}pre{white-space:pre-wrap}.ok{color:#4ade80}.nok{color:#f87171}input{width:70%;padding:10px;border-radius:10px;border:0}</style>
-<header><h1>🏭 Plant Quality Copilot</h1><p>IQMRS brain · PLC live · SOP RAG · LangGraph agent · Synthetic demo data</p></header>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Plant Quality Copilot · Quality overview</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui;background:#f3f6fb;color:#12233f}header{background:#0a1d39;color:#fff}.wrap{width:min(94%,1460px);margin:auto}.top{height:70px;display:flex;align-items:center;gap:40px}.brand{font-size:23px;font-weight:735;letter-spacing:-.6px}nav{display:flex;gap:28px;color:#becbe0}nav b{color:#fff;border-bottom:3px solid #6cb2ff;padding:24px 0}.demo{margin-left:auto;background:#19385c;color:#b6d8ff;padding:7px 12px;border-radius:20px;font-size:12px}main{padding:28px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}.card{background:#fff;border-radius:18px;padding:22px;box-shadow:0 8px 30px #0a1d3914}.card h2{margin:0 0 8px;font-size:18px}.muted{color:#64748b}button{background:#0a5cff;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-weight:650;cursor:pointer}button:hover{background:#0848c4}pre{white-space:pre-wrap;background:#f3f6fb;padding:14px;border-radius:12px;min-height:90px}input{width:100%;padding:12px;border:1px solid #dbe3ef;border-radius:10px;margin-bottom:10px}.kpi{font-size:34px;font-weight:760}.pill{display:inline-block;background:#e8f1ff;color:#144478;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:650}</style></head>
+<body><header><div class="wrap top"><div class=brand>◆ Plant Quality Copilot</div><nav><b>Overview</b><span>Lines</span><span>Incidents</span><span>Copilot</span></nav><div class=demo>● Synthetic demo</div></div></header>
+<main class=wrap><h1>Quality overview</h1><p class=muted>IQMRS brain · PLC live · SOP RAG · LangGraph agent</p>
 <div class=grid>
-<div class=card><h2>PLC Live Stream OP12</h2><button onclick=sim()>Run simulation</button><pre id=plc>Ready</pre></div>
-<div class=card><h2>Copilot Chat</h2><input id=q value="Line C scratch rising, what SOP, who escalate?"><button onclick=ask()>Ask</button><pre id=ans></pre></div>
-<div class=card><h2>KPIs</h2><p>Lines: SPR4.1 · SPR8 · FS1 · ESA4.0<br>Data: 12,960 rows · 180 days<br>SOPs: 10 · Eval precision 1.00<br>Faithfulness 0.99</p><button onclick=email()>Trigger escalation email (sim)</button><pre id=mail></pre></div>
-<div class=card><h2>Incident INC-001</h2><p>FS1 OP12 scratch high severity</p><button onclick=incident()>Run IQMRS bridge</button><pre id=inc></pre></div>
-</div>
+<section class=card><span class=pill>OP12 · Torque</span><h2>PLC live stream</h2><div class=kpi id=nok>—</div><p class=muted>NOK rate, drift after part 20</p><button onclick=sim()>Run simulation</button><pre id=plc>Ready</pre></section>
+<section class=card><span class=pill>GenAI</span><h2>Copilot</h2><input id=q value="Line C scratch rising, what SOP, who escalate?"><button onclick=ask()>Ask Copilot</button><pre id=ans>Data + SOP + escalation in one answer.</pre></section>
+<section class=card><span class=pill>180 days</span><h2>Plant KPIs</h2><div class=kpi>12,960</div><p>quality records · 4 lines · 10 SOPs<br>Eval precision <b>1.00</b> · Faithfulness <b>0.99</b></p><button onclick=email()>Trigger escalation email</button><pre id=mail></pre></section>
+<section class=card><span class=pill>High severity</span><h2>Incident INC-001</h2><p>FS1 · OP12 · Scratch spike</p><button onclick=incident()>Run IQMRS bridge</button><pre id=inc></pre></section>
+</div></main>
 <script>
-function sim(){let nok=0,s='';for(let i=1;i<=30;i++){let t=i<20?25+(Math.random()*2-1):22+(Math.random()*5-2.5),ok=t>=23&&t<=27;if(!ok)nok++;s+=`Part ${i} torque ${t.toFixed(1)} ${ok?'OK':'NOK'}\n`}plc.textContent=s+`\nNOK ${nok}/30 drift detected → alert owner`}
+function sim(){let nok=0,s='';for(let i=1;i<=30;i++){let t=i<20?25+(Math.random()*2-1):22+(Math.random()*5-2.5),ok=t>=23&&t<=27;if(!ok)nok++;s+=`Part ${i}  torque ${t.toFixed(1)}  ${ok?'OK':'NOK'}\n`}document.getElementById('nok').textContent=Math.round(nok/30*100)+'%';plc.textContent=s+'\nDrift detected → alert line owner'}
 function ask(){ans.textContent='[Data] Scratch 0.65% → 2.81%\n[SOP-01] Inspect fixture padding, conveyor guides, clean, first-piece inspection\n[Escalation] Shift quality lead, log within 1 hour'}
-function email(){mail.textContent='✉️ Escalation email simulated → shift quality lead\nSubject: INC-001 FS1 scratch spike\nSOP-01 attached, containment requested'}
-function incident(){inc.textContent='Steps: sql → rag → escalation\nAction: route line owner, human approves containment'}
-</script>
+function email(){mail.textContent='✉️ Escalation simulated → shift quality lead\nINC-001 FS1 scratch spike · SOP-01 attached'}
+function incident(){inc.textContent='sql → rag → escalation\nRoute to line owner · human approves containment'}
+</script></body></html>
