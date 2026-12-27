@@ -88,6 +88,22 @@ canvas{touch-action:pan-y}
 details{border:1px solid #e2e9f2;border-radius:12px;padding:12px 14px;margin:10px 0;background:#fbfdff}summary{cursor:pointer;font-weight:750}
 .pitchStep{display:grid;grid-template-columns:74px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #e6edf6}.pitchStep:last-child{border-bottom:0}
 @media(max-width:420px){.andon{grid-template-columns:1fr 1fr}.andon div{padding:11px 12px;font-size:14px}.btn{padding:11px 13px}.chip{padding:8px 10px;font-size:14px}h1{font-size:25px}.sub{font-size:15px}}
+
+html[data-theme=dark] body{background:#0b1626;color:#e6eef8}
+html[data-theme=dark] .card,html[data-theme=dark] .loginCard{background:#12233d;border-color:#27405f;color:#e6eef8}
+html[data-theme=dark] .muted,html[data-theme=dark] .sub,html[data-theme=dark] .lbl,html[data-theme=dark] footer{color:#a9bdd4}
+html[data-theme=dark] input,html[data-theme=dark] textarea,html[data-theme=dark] select{background:#0b1626;color:#e6eef8;border-color:#355273}
+html[data-theme=dark] label{color:#c7d6ea}html[data-theme=dark] .layout,html[data-theme=dark] .node,html[data-theme=dark] .roleHelp div,html[data-theme=dark] .rule,html[data-theme=dark] details{background:#0f2038;border-color:#27405f}
+html[data-theme=dark] .op,html[data-theme=dark] .chip{background:#12233d;color:#cfe3ff;border-color:#355273}
+html[data-theme=dark] .msg.bot{background:#0f2038}html[data-theme=dark] .inc{border-color:#27405f}html[data-theme=dark] .inc.sel{background:#162c4c}
+html[data-theme=dark] th,html[data-theme=dark] td{border-color:#27405f}html[data-theme=dark] .tree{background:#0f2038;border-color:#27405f}
+html[data-theme=dark] .tabs,html[data-theme=dark] .seg{background:#0b1626}html[data-theme=dark] .tabs button.on,html[data-theme=dark] .seg button.on{background:#27405f;color:#fff}
+.tourBox{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:#0a1d39;color:#fff;border-radius:18px;padding:20px;z-index:80;box-shadow:0 24px 60px #0008}
+.tourBox p{line-height:1.6;color:#cfe3ff}.tourHi{outline:3px solid #f79009!important;outline-offset:4px;border-radius:14px}
+kbd{background:#eef2f7;border:1px solid #cfdaea;border-bottom-width:3px;border-radius:6px;padding:2px 7px;font-family:inherit;font-weight:750}
+.modal{position:fixed;inset:0;background:#0a1d3988;display:grid;place-items:center;z-index:90;padding:18px}.modalCard{background:#fff;color:#14243d;border-radius:18px;padding:24px;width:min(520px,100%);line-height:2}
+html[data-theme=dark] .modalCard{background:#12233d;color:#e6eef8}
+@media print{.tourBox,.modal{display:none!important}}
 </style></head><body><a class="skip" href="#overview">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
@@ -120,7 +136,7 @@ details{border:1px solid #e2e9f2;border-radius:12px;padding:12px 14px;margin:10p
 <header><div class="wrap top"><div class="brand"><span class="mark">◆</span> Plant Quality Copilot</div>
 <nav><a class="on" href="#overview">Overview</a><a href="#lines">Lines</a><a href="#incidents">Incidents<span class="badge">3</span></a><a href="#copilot">Copilot</a><a href="#manual">Setup</a><a href="#admin" class="adminOnly">Admin</a></nav>
 <span class="demo">● Rehearsal · sample data</span><span class="roleBadge" id="roleBadge">admin</span><span class="avatar" id="avatar">KA</span>
-<button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
+<button class="btn ghost" onclick="toggleTheme()" id="themeBtn" title="Dark / light (D)">🌙</button><button class="btn ghost" onclick="startTour()" title="Guided tour (T)">▶ Tour</button><button class="btn ghost" onclick="showKeys()" title="Keyboard shortcuts (?)">?</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
 <main class="wrap" id="overview">
 <h1>Quality overview</h1>
 <div class="row" style="margin-bottom:14px"><span class="pill red">● FS1 needs attention</span><span class="pill green">3 lines in control</span><span class="pill">Shift B · sample data</span><span class="small muted" id="updated">Updated just now</span></div>
@@ -294,7 +310,10 @@ details{border:1px solid #e2e9f2;border-radius:12px;padding:12px 14px;margin:10p
 </section>
 <footer>Rehearsal with sample data. Real equipment does not feed or trigger external messages here. No operation controls a PLC, authorises material release, or substitutes for a plant control plan.</footer>
 </main></div>
-<div class="tip" id="tip"></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tip" id="tip"></div>
+<div id="tour" class="tourBox hidden" role="dialog" aria-label="Guided tour"><span class="pill amber" id="tourStep"></span><h2 id="tourTitle" style="margin:10px 0 4px"></h2><p id="tourText"></p><div class="row"><button class="btn ghost" onclick="tourMove(-1)">← Back</button><button class="btn" onclick="tourMove(1)" id="tourNext">Next →</button><span class="spacer"></span><button class="btn ghost" onclick="endTour()">End tour</button></div></div>
+<div id="keys" class="modal hidden" role="dialog" aria-label="Keyboard shortcuts"><div class="modalCard"><h2 style="margin-top:0">Keyboard shortcuts</h2><div><kbd>1</kbd> Overview &nbsp;<kbd>2</kbd> Lines &nbsp;<kbd>3</kbd> Incidents &nbsp;<kbd>4</kbd> Copilot</div><div><kbd>D</kbd> Dark / light &nbsp;<kbd>T</kbd> Guided tour &nbsp;<kbd>P</kbd> Print report</div><div><kbd>/</kbd> Ask Copilot &nbsp;<kbd>?</kbd> This help &nbsp;<kbd>Esc</kbd> Close</div><button class="btn" style="margin-top:14px" onclick="hideKeys()">Close</button></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',4200)}
@@ -596,4 +615,20 @@ $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
 setInterval(()=>{if(!document.hidden)liveTick()},6000)}
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(started){drawTrend();drawPareto();drawTorque();drawSpc();LINES.forEach(drawLine)}},180)});
+
+/* ---------- final EOD: theme, tour, shortcuts ---------- */
+function toggleTheme(){const d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';localStorage.setItem('pqc_theme',d?'light':'dark');const b=$('themeBtn');if(b)b.textContent=d?'🌙':'☀️';if(started){drawTrend();drawPareto();drawTorque();drawSpc();LINES.forEach(drawLine)}}
+try{if(localStorage.getItem('pqc_theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}
+const TOUR=[['andon','Plant state in 2 seconds','Andon strip: three lines running, FS1 red at 2.81% above the 2% limit. A manager sees where to look first.'],['kpis','The numbers that matter','First-pass yield, open incidents, SOP search quality and stations reporting — one row, no hunting.'],['lines','Every line, live','Each line has its own live reject chart and layout underneath, checkpoint marked. FS1 OP12 is flagged.'],['incidents','One case, one owner','INC-001: failure tree, containment checklist, acknowledgement timer and escalation routing to the line owner.'],['copilot','Ask in plain words','Copilot answers from the SOPs and records, names its source, and refuses questions outside plant procedures.'],['admin','Who can do what','Admin manages people: view is read-only, edit adds checkpoints and lines, admin can promote another admin.']];
+let tourI=0;
+function startTour(){if($('app').classList.contains('hidden')){toast('Sign in first, then start the tour');return}tourI=0;$('tour').classList.remove('hidden');showTour()}
+function showTour(){document.querySelectorAll('.tourHi').forEach(e=>e.classList.remove('tourHi'));const[id,t,x]=TOUR[tourI];const el=$(id);if(el){el.classList.add('tourHi');el.scrollIntoView({behavior:'smooth',block:'center'})}$('tourStep').textContent='Step '+(tourI+1)+' of '+TOUR.length;$('tourTitle').textContent=t;$('tourText').textContent=x;$('tourNext').textContent=tourI===TOUR.length-1?'Finish ✓':'Next →'}
+function tourMove(d){tourI+=d;if(tourI<0)tourI=0;if(tourI>=TOUR.length){endTour();toast('Tour done — ready for the manager');return}showTour()}
+function endTour(){$('tour').classList.add('hidden');document.querySelectorAll('.tourHi').forEach(e=>e.classList.remove('tourHi'))}
+function showKeys(){$('keys').classList.remove('hidden')}function hideKeys(){$('keys').classList.add('hidden')}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();
+if(k==='escape'){hideKeys();endTour()}else if(k==='d')toggleTheme();else if(k==='t')startTour();else if(k==='?')showKeys();
+else if(k==='p'&&typeof printReport==='function')printReport();
+else if(k==='/'){e.preventDefault();const q=$('q')||document.querySelector('#copilot input,#copilot textarea');if(q){q.scrollIntoView({behavior:'smooth',block:'center'});q.focus()}}
+else if(['1','2','3','4'].includes(k)){const ids=['overview','lines','incidents','copilot'];const el=$(ids[+k-1]);if(el)el.scrollIntoView({behavior:'smooth'})}});
 </script></body></html>
