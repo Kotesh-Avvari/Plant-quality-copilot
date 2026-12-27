@@ -223,6 +223,12 @@ body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!impo
 .installBtn{display:none}.installBtn.show{display:inline-flex}
 .netNote{font-size:13px}
 @media print{.installBtn,.netNote{display:none!important}}
+
+/* training matrix + document control */
+.trainWrap{overflow-x:auto}.trainWrap table{min-width:820px}.trainCell{cursor:pointer;text-align:center;font-size:19px;border-radius:8px;min-width:74px}.trainCell small{display:block;font-size:10.5px;color:#66788f}.trainCell.l0{color:#9aa9bd}.trainCell.l1{background:#fff4d6}.trainCell.l2{background:#dcf3e3}.trainCell.l3{background:#dbeafe}.trainCell.expired{background:#ffe1e1!important;color:#a11}.trainCell.dueSoon{outline:2px solid #e8a13a;outline-offset:-2px}
+html[data-theme=dark] .trainCell.l1{background:#3a2f14}html[data-theme=dark] .trainCell.l2{background:#14301f}html[data-theme=dark] .trainCell.l3{background:#16283f}html[data-theme=dark] .trainCell.expired{background:#3d1717!important}
+.docStatus{font-weight:800}.docStatus.ok{color:#177245}.docStatus.due{color:#b26a00}.docStatus.over{color:#c62828}.docStatus.obs{color:#7a8799;text-decoration:line-through}
+.legendRow{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#52667d;margin:10px 0}
 </style></head><body><a class="skip" href="#overview" onclick="return showPage('overview')">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
@@ -479,7 +485,9 @@ body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!impo
 <button class="editOnly" data-admin="editlines" onclick="showAdmin('editlines',this)">Edit lines</button>
 <button class="adminOnly" data-admin="thresholds" onclick="showAdmin('thresholds',this)">Thresholds</button>
 <button data-admin="setup" onclick="showAdmin('setup',this)">Setup &amp; audit</button>
-<button class="editOnly" data-admin="data" onclick="showAdmin('data',this)">Data import / backup</button></div>
+<button class="editOnly" data-admin="data" onclick="showAdmin('data',this)">Data import / backup</button>
+<button data-admin="training" onclick="showAdmin('training',this)">Training matrix</button>
+<button data-admin="docs" onclick="showAdmin('docs',this)">Document control</button></div>
 <div class="adminPanel" data-panel="people"><section class="card adminOnly" id="people"><span class="pill amber">Admin only</span><h2 style="margin-top:10px">People and access</h2>
 <p class="muted">Add people and choose what they can do. <b>View</b> is read-only. <b>Edit</b> can add checkpoints and new lines. <b>Admin</b> can also manage people, including making someone else an admin. The list is stored in this browser; server accounts connect through the backend in the README.</p>
 <div class="formGrid"><div><label for="newUserName">Name</label><input id="newUserName" placeholder="Full name"></div>
@@ -544,6 +552,34 @@ body.dense table{font-size:12px}body.dense th,body.dense td{padding:4px 6px!impo
 <button class="btn ghost" onclick="restoreJson()">Restore from file</button></div>
 <p id="backupNote" class="small muted" aria-live="polite"></p></section>
 </div>
+
+<div class="adminPanel hidden" data-panel="training">
+<section class="card" id="trainingMatrix"><span class="pill">People &amp; skills</span><h2 style="margin-top:10px">Training matrix — who can do what, unsupervised</h2>
+<p class="muted">One row per person, one column per skill. Click a cell to change the level (edit / admin). Setting “can work unsupervised” or higher stamps a 12-month refresher date. Red = refresher overdue, amber outline = due within 60 days. A skill with fewer than two people at unsupervised level is a coverage gap — one absence stops the line.</p>
+<div class="legendRow"><span>— Not trained</span><span>◐ Trained, supervised</span><span>● Can work unsupervised</span><span>★ Can train others</span></div>
+<div class="row" id="trainSummary"></div>
+<div class="trainWrap"><table aria-label="Training matrix"><thead id="trainHead"></thead><tbody id="trainBody"></tbody></table></div>
+<p class="small muted" id="trainGaps" aria-live="polite"></p>
+<div class="formGrid editOnly" style="margin-top:12px"><div><label for="trainPerson">Add person / role</label><input id="trainPerson" placeholder="e.g. Shift A operator — name"></div>
+<div><label for="trainSkill">Add skill / SOP</label><input id="trainSkill" placeholder="e.g. SOP-03 Misalignment"></div>
+<button class="btn" onclick="addTrainPerson()">Add person</button><button class="btn ghost" onclick="addTrainSkill()">Add skill</button></div>
+<div class="row" style="margin-top:12px"><button class="btn ghost" onclick="exportTrainingCsv()">⬇ Export matrix (CSV)</button>
+<button class="btn ghost" onclick="emailTrainingGaps()">✉ Email gaps &amp; overdue</button><span class="small muted">Saved in this browser; server deployment stores it with people &amp; access.</span></div>
+</section></div>
+<div class="adminPanel hidden" data-panel="docs">
+<section class="card" id="docControl"><span class="pill">Controlled documents</span><h2 style="margin-top:10px">Document control — SOP versions &amp; review dates</h2>
+<p class="muted">The current version of every SOP, who owns it, and when it must be reviewed. Issuing a new version archives the old one to history below — the floor should only ever see the current version. Review due within 30 days is flagged amber, overdue is red.</p>
+<div class="row" id="docSummary"></div>
+<div class="row"><input id="docSearch" placeholder="Search SOP number or title…" aria-label="Search documents" oninput="buildDocs()" style="flex:1;min-width:200px">
+<button class="btn ghost" onclick="exportDocsCsv()">⬇ Export register (CSV)</button>
+<button class="btn ghost" onclick="emailDocsDue()">✉ Email reviews due</button></div>
+<div style="overflow-x:auto"><table aria-label="Controlled document register"><thead><tr><th>Document</th><th>Title</th><th>Version</th><th>Effective</th><th>Review due</th><th>Owner</th><th>Status</th><th></th></tr></thead><tbody id="docBody"></tbody></table></div>
+<div class="formGrid editOnly" style="margin-top:14px"><div><label for="docNo">Document no.</label><input id="docNo" placeholder="e.g. SOP-11"></div>
+<div><label for="docTitle">Title</label><input id="docTitle" placeholder="e.g. Vision system checks"></div>
+<div><label for="docOwner">Owner</label><input id="docOwner" placeholder="Owner name"></div>
+<button class="btn" onclick="addDocument()">Add document</button></div>
+<h3 style="margin:18px 0 6px">Version history</h3><div id="docHistory" class="small muted">No superseded versions yet this session.</div>
+</section></div>
 </div>
 <footer>Read-only quality console. No operation controls a PLC, authorises material release, or substitutes for a plant control plan. Automatic email sending runs from the backend mail service once connected. <span class="netNote" id="netNote">Works on desktop window and mobile — layout adapts to the screen you open it on. Install it (browser menu → Install app / Add to Home Screen) and the console shell is cached for offline opening; live alerts, email and fresh data still need a connection, and cached data can be stale — check the updated time before acting.</span> <button class="btn ghost installBtn" id="installBtn" type="button">Install app</button></footer>
 
@@ -611,7 +647,7 @@ const _old=USERS[i].role;USERS[i].role=role;saveUsers();audit('Access changed',U
 function removeUser(i){if(USERS[i].email===ADMIN_EMAIL){toast('The main admin cannot be removed');return}
 if(USERS[i].role==='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');return}
 const n=USERS[i].name;const _e=USERS[i].email;USERS.splice(i,1);saveUsers();audit('Access removed',n+' · '+_e);buildUsers();toast(n+' removed')}
-function resetSavedData(){['pqc_whatif','pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_handover','pqc_calibration'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
+function resetSavedData(){['pqc_whatif','pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_handover','pqc_calibration','pqc_training','pqc_docs'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
 function signIn(){const email=($('passForm').classList.contains('hidden')?$('otpEmail').value:$('uid').value);
 CURRENT=roleOf(email);localStorage.setItem('pqc_session',CURRENT.email);
 $('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();audit('Signed in',CURRENT.role+' access'+(CURRENT.guest?' · not on admin list, view-only':''));
@@ -1082,6 +1118,62 @@ function whatifText(){if(!lastWhatif)buildWhatif();const w=lastWhatif;return 'WH
 function saveWhatifTarget(){if(!lastWhatif)buildWhatif();localStorage.setItem('pqc_whatif',JSON.stringify(lastWhatif));audit('What-if target saved',lastWhatif.line+' · −'+lastWhatif.red+'% defects → '+lastWhatif.newRate.toFixed(2)+'%');$('wiNote').textContent='Target saved for '+lastWhatif.line+': '+lastWhatif.newRate.toFixed(2)+'% rejects, saving '+inr(lastWhatif.total)+'/month.';toast('What-if target saved for '+lastWhatif.line)}
 function emailWhatif(){audit('What-if emailed','Kotesh Avvari + Bharath K');location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[What-if] '+(lastWhatif?lastWhatif.line:'Line')+' scenario')+'&body='+encodeURIComponent(whatifText());toast('Mail app opening with the scenario')}
 
+
+/* ---------- training matrix + document control ---------- */
+function _dstr(d){return d.toISOString().slice(0,10)}
+function _plusDays(n){const d=new Date();d.setDate(d.getDate()+n);return _dstr(d)}
+let TRAIN=JSON.parse(localStorage.getItem('pqc_training')||'null');
+if(!TRAIN){const mk=(l,days)=>({l,exp:l>=2?_plusDays(days):''});
+TRAIN={skills:['SOP-01 Scratch','SOP-06 Torque','SOP-05 Escalation','SPC p-chart','8D / CAPA','SOP-09 First-piece','SOP-10 Containment','OP12 vision check'],
+people:[{name:'Kotesh Avvari',cells:[mk(3,300),mk(3,280),mk(3,320),mk(2,240),mk(2,200),mk(2,260),mk(3,310),mk(2,180)]},
+{name:'Bharath K',cells:[mk(2,150),mk(2,140),mk(2,170),mk(1,0),mk(1,0),mk(2,160),mk(2,190),mk(3,220)]},
+{name:'Shift A operator',cells:[mk(2,90),mk(2,45),mk(1,0),mk(0,0),mk(0,0),mk(2,120),mk(1,0),mk(2,80)]},
+{name:'Shift B operator',cells:[mk(2,-12),mk(1,0),mk(1,0),mk(0,0),mk(0,0),mk(2,30),mk(1,0),mk(1,0)]},
+{name:'Shift C operator',cells:[mk(1,0),mk(2,200),mk(0,0),mk(0,0),mk(0,0),mk(1,0),mk(0,0),mk(2,210)]}]};
+localStorage.setItem('pqc_training',JSON.stringify(TRAIN))}
+function saveTrain(){localStorage.setItem('pqc_training',JSON.stringify(TRAIN))}
+const TRAIN_LBL=['Not trained','Trained, supervised','Can work unsupervised','Can train others'],TRAIN_SYM=['—','◐','●','★'];
+function trainCellState(c){if(!c||c.l<2||!c.exp)return'';const days=Math.round((new Date(c.exp)-new Date(_dstr(new Date())))/864e5);return days<0?'expired':days<=60?'dueSoon':''}
+function buildTraining(){const head=$('trainHead');if(!head)return;
+head.innerHTML='<tr><th>Person</th>'+TRAIN.skills.map(sk=>'<th>'+escHtml(sk)+'</th>').join('')+'<th>Unsupervised</th></tr>';
+let overdue=0,due=0,filled=0,total=0;
+$('trainBody').innerHTML=TRAIN.people.map((pn,pi)=>{let uns=0;const cells=TRAIN.skills.map((sk,si)=>{const c=pn.cells[si]||{l:0,exp:''};total++;if(c.l>=2){filled++;uns++}const st=trainCellState(c);if(st==='expired')overdue++;if(st==='dueSoon')due++;
+return `<td class="trainCell l${c.l} ${st}" title="${escHtml(pn.name)} · ${escHtml(sk)}: ${TRAIN_LBL[c.l]}${c.exp?' · refresher '+c.exp:''}${canEdit()?' — click to change':''}" ${canEdit()?`onclick="cycleTrain(${pi},${si})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cycleTrain(${pi},${si})}"`:''} aria-label="${escHtml(pn.name)} ${escHtml(sk)} ${TRAIN_LBL[c.l]}">${TRAIN_SYM[c.l]}${c.exp&&c.l>=2?`<small>${st==='expired'?'overdue ':''}${c.exp}</small>`:''}</td>`}).join('');
+return `<tr><td><b>${escHtml(pn.name)}</b></td>${cells}<td><b>${uns}</b> / ${TRAIN.skills.length}</td></tr>`}).join('');
+const gaps=TRAIN.skills.filter((sk,si)=>TRAIN.people.filter(pn=>(pn.cells[si]||{l:0}).l>=2&&trainCellState(pn.cells[si])!=='expired').length<2);
+$('trainSummary').innerHTML=`<span class="pill ${gaps.length?'amber':''}">Coverage ${total?Math.round(filled/total*100):0}% unsupervised</span><span class="pill ${overdue?'amber':''}">${overdue} refresher${overdue===1?'':'s'} overdue</span><span class="pill">${due} due within 60 days</span><span class="pill ${gaps.length?'amber':''}">${gaps.length} coverage gap${gaps.length===1?'':'s'}</span>`;
+$('trainGaps').textContent=gaps.length?('Coverage gaps (fewer than two people current at unsupervised level): '+gaps.join(', ')+'. Train a second person before the next absence finds this out.'):'Every skill has at least two people current at unsupervised level.'}
+function cycleTrain(pi,si){if(!canEdit()){toast('View access is read-only');return}const pn=TRAIN.people[pi];if(!pn.cells[si])pn.cells[si]={l:0,exp:''};const c=pn.cells[si];c.l=(c.l+1)%4;c.exp=c.l>=2?_plusDays(365):'';saveTrain();audit('Training updated',pn.name+' · '+TRAIN.skills[si]+' → '+TRAIN_LBL[c.l]);buildTraining();toast(pn.name+' · '+TRAIN.skills[si]+': '+TRAIN_LBL[c.l])}
+function addTrainPerson(){if(!canEdit())return;const v=$('trainPerson').value.trim();if(!v){toast('Type the person or role first');return}if(TRAIN.people.some(pn=>pn.name.toLowerCase()===v.toLowerCase())){toast(v+' is already in the matrix');return}TRAIN.people.push({name:v,cells:TRAIN.skills.map(()=>({l:0,exp:''}))});saveTrain();audit('Training person added',v);$('trainPerson').value='';buildTraining();toast(v+' added — click cells to set levels')}
+function addTrainSkill(){if(!canEdit())return;const v=$('trainSkill').value.trim();if(!v){toast('Type the skill or SOP first');return}if(TRAIN.skills.some(sk=>sk.toLowerCase()===v.toLowerCase())){toast(v+' is already a column');return}TRAIN.skills.push(v);TRAIN.people.forEach(pn=>pn.cells.push({l:0,exp:''}));saveTrain();audit('Training skill added',v);$('trainSkill').value='';buildTraining();toast(v+' added as a new column')}
+function trainingGapsText(){const lines=[];TRAIN.people.forEach(pn=>TRAIN.skills.forEach((sk,si)=>{const c=pn.cells[si]||{l:0};if(trainCellState(c)==='expired')lines.push('OVERDUE refresher: '+pn.name+' · '+sk+' (was due '+c.exp+')');else if(trainCellState(c)==='dueSoon')lines.push('Due soon: '+pn.name+' · '+sk+' (refresher '+c.exp+')')}));
+TRAIN.skills.forEach((sk,si)=>{const n=TRAIN.people.filter(pn=>(pn.cells[si]||{l:0}).l>=2&&trainCellState(pn.cells[si])!=='expired').length;if(n<2)lines.push('COVERAGE GAP: '+sk+' — only '+n+' person(s) current at unsupervised level')});
+return lines.length?lines.join('\n'):'No overdue refreshers and no coverage gaps.'}
+function exportTrainingCsv(){const rows=[['person'].concat(TRAIN.skills)];TRAIN.people.forEach(pn=>rows.push([pn.name].concat(TRAIN.skills.map((sk,si)=>{const c=pn.cells[si]||{l:0};return TRAIN_LBL[c.l]+(c.exp?' (refresher '+c.exp+')':'')}))));
+downloadCsv('training-matrix.csv',rows);audit('Training matrix exported','CSV');toast('Training matrix CSV downloaded')}
+function emailTrainingGaps(){const body='Training matrix — gaps and refreshers\n\n'+trainingGapsText()+'\n\nConsole: https://kotesh-avvari.github.io/Plant-quality-copilot/#admin';location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('Training matrix — gaps & overdue refreshers')+'&body='+encodeURIComponent(body);audit('Training gaps email opened','mailto to Kotesh Avvari + Bharath K')}
+let DOCS=JSON.parse(localStorage.getItem('pqc_docs')||'null');
+if(!DOCS){const seed=(no,title,ver,effAgo,revIn,owner)=>({no,title,ver,effective:_plusDays(-effAgo),review:_plusDays(revIn),owner,obsolete:false});
+DOCS={docs:[seed('SOP-01','Scratch defects — response','3.1',210,155,'Kotesh Avvari'),seed('SOP-02','Control limits & SPC reaction','2.0',400,-18,'Kotesh Avvari'),seed('SOP-03','Misalignment — checks','1.4',300,65,'Bharath K'),seed('SOP-04','Contamination control','2.2',260,105,'Bharath K'),seed('SOP-05','Escalation & acknowledgement','4.0',120,245,'Kotesh Avvari'),seed('SOP-06','Torque failure response','2.3',353,12,'Kotesh Avvari'),seed('SOP-07','Crack defect — disposition','1.1',180,185,'Bharath K'),seed('SOP-08','Dent defect — disposition','1.0',150,215,'Bharath K'),seed('SOP-09','First-piece approval','3.0',90,275,'Kotesh Avvari'),seed('SOP-10','Containment & suspect stock','2.1',140,225,'Kotesh Avvari')],history:[]};
+localStorage.setItem('pqc_docs',JSON.stringify(DOCS))}
+function saveDocs(){localStorage.setItem('pqc_docs',JSON.stringify(DOCS))}
+function docStatus(d){if(d.obsolete)return['Obsolete','obs'];const days=Math.round((new Date(d.review)-new Date(_dstr(new Date())))/864e5);return days<0?['Review overdue ('+(-days)+'d)','over']:days<=30?['Review due in '+days+'d','due']:['Current','ok']}
+function buildDocs(){const body=$('docBody');if(!body)return;const q=($('docSearch')?$('docSearch').value:'').toLowerCase();
+const list=DOCS.docs.map((d,i)=>[d,i]).filter(([d])=>!q||(d.no+' '+d.title+' '+d.owner).toLowerCase().includes(q));
+body.innerHTML=list.length?list.map(([d,i])=>{const[st,cls]=docStatus(d);return `<tr><td><b>${escHtml(d.no)}</b></td><td>${escHtml(d.title)}</td><td>v${escHtml(d.ver)}</td><td>${d.effective}</td><td>${d.review}</td><td>${escHtml(d.owner)}</td><td class="docStatus ${cls}">${st}</td><td>${canEdit()&&!d.obsolete?`<button class="btn ghost" onclick="issueDocVersion(${i})" title="Issue next version, archive v${escHtml(d.ver)}">Issue new version</button>`:''}${CURRENT.role==='admin'?` <button class="btn ghost" onclick="toggleDocObsolete(${i})">${d.obsolete?'Restore':'Mark obsolete'}</button>`:''}</td></tr>`}).join(''):'<tr><td colspan="8" class="muted">No documents match that search.</td></tr>';
+const cur=DOCS.docs.filter(d=>!d.obsolete),over=cur.filter(d=>docStatus(d)[1]==='over').length,due=cur.filter(d=>docStatus(d)[1]==='due').length;
+$('docSummary').innerHTML=`<span class="pill">${cur.length} current documents</span><span class="pill ${over?'amber':''}">${over} review${over===1?'':'s'} overdue</span><span class="pill ${due?'amber':''}">${due} due within 30 days</span>`;
+$('docHistory').innerHTML=DOCS.history.length?DOCS.history.slice(0,12).map(h=>`<div>${h.when} · <b>${escHtml(h.no)}</b> v${escHtml(h.ver)} superseded by v${escHtml(h.by)} — ${escHtml(h.title)} (was effective ${h.effective})</div>`).join(''):'No superseded versions yet this session.'}
+function issueDocVersion(i){if(!canEdit()){toast('View access is read-only');return}const d=DOCS.docs[i];const parts=String(d.ver).split('.');const next=parts.length>1?parts[0]+'.'+(+parts[1]+1):(+d.ver+1)+'.0';
+DOCS.history.unshift({no:d.no,title:d.title,ver:d.ver,by:next,effective:d.effective,when:_dstr(new Date())});d.ver=next;d.effective=_dstr(new Date());d.review=_plusDays(365);saveDocs();audit('Document version issued',d.no+' → v'+next);buildDocs();toast(d.no+' v'+next+' is now current — review due '+d.review)}
+function toggleDocObsolete(i){if(CURRENT.role!=='admin'){toast('Admin only');return}const d=DOCS.docs[i];d.obsolete=!d.obsolete;saveDocs();audit(d.obsolete?'Document obsoleted':'Document restored',d.no+' v'+d.ver);buildDocs();toast(d.no+(d.obsolete?' marked obsolete — remove floor copies':' restored as current'))}
+function addDocument(){if(!canEdit())return;const no=$('docNo').value.trim(),title=$('docTitle').value.trim(),owner=$('docOwner').value.trim()||CURRENT.name;if(!no||!title){toast('Document number and title are both needed');return}if(DOCS.docs.some(d=>d.no.toLowerCase()===no.toLowerCase()&&!d.obsolete)){toast(no+' already exists — issue a new version instead');return}
+DOCS.docs.push({no,title,ver:'1.0',effective:_dstr(new Date()),review:_plusDays(365),owner,obsolete:false});saveDocs();audit('Document added',no+' · '+title);$('docNo').value='';$('docTitle').value='';$('docOwner').value='';buildDocs();toast(no+' v1.0 added — review due '+_plusDays(365))}
+function docsDueText(){const lines=DOCS.docs.filter(d=>!d.obsolete&&docStatus(d)[1]!=='ok').map(d=>docStatus(d)[0]+': '+d.no+' '+d.title+' v'+d.ver+' (owner '+d.owner+', review '+d.review+')');return lines.length?lines.join('\n'):'No SOP reviews overdue or due within 30 days.'}
+function exportDocsCsv(){const rows=[['document','title','version','effective','review_due','owner','status']].concat(DOCS.docs.map(d=>[d.no,d.title,d.ver,d.effective,d.review,d.owner,docStatus(d)[0]]));
+downloadCsv('document-register.csv',rows);audit('Document register exported','CSV');toast('Document register CSV downloaded')}
+function emailDocsDue(){const body='SOP document control — reviews due\n\n'+docsDueText()+'\n\nConsole: https://kotesh-avvari.github.io/Plant-quality-copilot/#admin';location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('SOP reviews due — document control')+'&body='+encodeURIComponent(body);audit('Document reviews email opened','mailto to Kotesh Avvari + Bharath K')}
+
 /* ---------- pages ---------- */
 let CUR_PAGE='overview';
 function redrawCharts(){if(!started)return;try{drawTrend();drawPareto();drawTorque();drawSpc();drawRadar();buildForecast();buildWhatif();LINES.forEach(drawLine)}catch(e){}}
@@ -1092,7 +1184,7 @@ document.querySelectorAll('.bottomNav button[data-bnav]').forEach(b=>{b.classLis
 try{history.replaceState(null,'','#'+name)}catch(e){}
 document.title='Plant Quality Copilot · '+name[0].toUpperCase()+name.slice(1);window.scrollTo({top:0,behavior:'smooth'});requestAnimationFrame(redrawCharts);return false}
 function showAdmin(name,btn){document.querySelectorAll('.adminPanel').forEach(pn=>pn.classList.toggle('hidden',pn.dataset.panel!==name));
-document.querySelectorAll('.subnav button').forEach(b=>{b.classList.toggle('on',b.dataset.admin===name);b.setAttribute('aria-selected',b.dataset.admin===name)});if(name==='editlines')fillAdminChkLines()}
+document.querySelectorAll('.subnav button').forEach(b=>{b.classList.toggle('on',b.dataset.admin===name);b.setAttribute('aria-selected',b.dataset.admin===name)});if(name==='editlines')fillAdminChkLines();if(name==='training')buildTraining();if(name==='docs')buildDocs()}
 function fillAdminChkLines(){const sel=$('adminChkLine');if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map((l,i)=>`<option value="${i}">${l.name}</option>`).join('');if(cur)sel.value=cur}
 function addCheckpointAdmin(){if(!canEdit()){toast('View access is read-only');return}
 const i=+$('adminChkLine').value,v=$('adminChkName').value.trim();if(!v){toast('Type the checkpoint, e.g. OP25 Vision check');return}
@@ -1104,7 +1196,7 @@ let tick=0;
 function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
 const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});if(CUR_PAGE==='overview')drawTrend()}
 let started=false;
-function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();drawRadar();generateWeekly(true);buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildForecast();buildWhatif();buildHandover();buildCalibration();buildThresholds();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
+function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();drawRadar();generateWeekly(true);buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildForecast();buildWhatif();buildHandover();buildCalibration();buildThresholds();buildTraining();buildDocs();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
 setInterval(()=>{if(!document.hidden)liveTick()},6000);const hp=(location.hash||'').slice(1);if(['overview','lines','incidents','copilot','admin'].includes(hp))showPage(hp);else showPage('overview')}
@@ -1266,7 +1358,7 @@ function downloadCsvTemplate(){downloadCsv('line-import-template.csv',[['line','
  ['FS2','OP10 Load;OP20 Fit;OP30 Check;OP40 Pack','OP30','1.40','1.20','97.5','2'],
  ['SPR10','OP10 Load;OP20 Press;OP30 Weld;OP40 Check;OP50 Pack','OP40','0.85','0.90','98.1','2']]);
  audit('CSV template downloaded','line-import-template.csv');toast('Template downloaded — fill it and import it back')}
-const BACKUP_KEYS=['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_whatif','pqc_theme','pqc_sidebar','pqc_dense','pqc_handover','pqc_calibration'];
+const BACKUP_KEYS=['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_whatif','pqc_theme','pqc_sidebar','pqc_dense','pqc_handover','pqc_calibration','pqc_training','pqc_docs'];
 function backupJson(){if(CURRENT.role!=='admin'&&!REAL_CURRENT){toast('Only admin can download a backup');return}
  const data={app:'Plant Quality Copilot',version:1,exportedAt:new Date().toISOString(),exportedBy:CURRENT.email,keys:{}};
  BACKUP_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)data.keys[k]=v});

@@ -160,3 +160,19 @@ Repo: https://github.com/Kotesh-Avvari/Plant-quality-copilot
   in backup/restore and reset. Copilot answers "handover" and
   "calibration due" questions; both tools are in global search.
 - New user-entered text in both tools is HTML-escaped before rendering.
+
+## Training matrix & document control (Admin)
+
+- **Training matrix** (Admin → Training matrix): people × skills/SOPs, levels
+  not trained / supervised / unsupervised / can train others. Click a cell to
+  change level (edit/admin); unsupervised+ stamps a 12-month refresher.
+  Overdue refreshers, due-within-60-days and coverage gaps (fewer than two
+  people current unsupervised) are flagged, exportable as CSV and emailable
+  to Kotesh Avvari + Bharath K. Stored in `localStorage` (`pqc_training`).
+- **Document control** (Admin → Document control): SOP-01…SOP-10 register with
+  version, effective/review dates, owner and status. Issuing a new version
+  archives the superseded one to version history; admin can mark obsolete.
+  Reviews overdue / due within 30 days are flagged, exportable and emailable.
+  Stored in `localStorage` (`pqc_docs`). Both are included in backup/restore
+  and cleared by Reset saved data. Server deployment should hold these with
+  people & access so there is one controlled copy.
