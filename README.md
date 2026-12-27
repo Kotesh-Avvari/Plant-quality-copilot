@@ -38,3 +38,16 @@ returns 503 — it never claims a mail was sent. Setup: `backend/README.md`.
 Real login/roles: `supabase/schema.sql` (profiles/lines/stations/org_chart/
 incidents/workflow_events/lessons/audit_log + RLS view/edit/admin; admins =
 Kotesh Avvari <avvari.kotesh@ranegroup.com> + Bharath K <k.bharath-contr@ranegroup.com>, can promote other admins).
+
+## Loop pass — weekly report, radar, mobile bottom nav (2026-12-27)
+- **Weekly report generator** (Overview): 7/14/30-day report vs the previous
+  period — headline, line-by-line rejects vs limit, open incidents, top
+  defects, top downtime reason, next week's actions. Download `.txt`, copy,
+  or email (mailto) to Kotesh Avvari + Bharath K. Auto-generated on sign-in.
+- **Line comparison radar** (Lines): six axes (quality, reject control,
+  availability, performance, OEE, stability), further out is better, plus a
+  ranked overall-score table naming each line's strongest/weakest axis.
+  New lines join the radar automatically.
+- **Mobile bottom nav** (≤900px): fixed Overview / Lines / Incidents
+  (badge) / Copilot / Admin bar with safe-area padding; top nav hides,
+  toast/tour sit above it, Admin stays hidden for view access.

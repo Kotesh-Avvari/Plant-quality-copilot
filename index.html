@@ -155,6 +155,25 @@ html[data-theme=dark] .notifPanel{background:#0f2038;color:#e8f0fb;border-color:
 .slaBox b{display:block;font-size:22px;margin:4px 0}.slaBox.ok b{color:#067647}.slaBox.warn b{color:#b54708}.slaBox.breach{border-color:#f3b3ad;background:#fff4f3}.slaBox.breach b{color:#b42318}.slaBox.done b{color:#067647}
 .slaChip{font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 9px;background:#e8f1ff;color:#144478}.slaChip.breach{background:#fee4e2;color:#b42318}.slaChip.warn{background:#fef0c7;color:#93370d}.slaChip.done{background:#d3f8df;color:#067647}
 @media print{.bellWrap,.notifPanel{display:none!important}}
+
+/* weekly report + radar + mobile bottom nav */
+.weeklyOut{white-space:pre-wrap;word-break:break-word;background:#f7faff;border:1px solid #dbe5f3;border-radius:14px;padding:16px;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:420px;overflow:auto}
+html[data-theme=dark] .weeklyOut{background:#0f2038;border-color:#27405f;color:#dbe7f7}
+.radarLegend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}.radarLegend span{font-size:13px;font-weight:650}.radarLegend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+.bottomNav{display:none}
+@media(max-width:900px){
+ header nav{display:none!important}
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .bottomNav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;background:rgba(10,29,57,.97);backdrop-filter:blur(10px);border-top:1px solid #27405f;padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:2px}
+ .bottomNav button{flex:1;min-width:0;background:none;border:0;color:#aebfd6;border-radius:12px;padding:7px 2px 5px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+ .bottomNav button .bico{font-size:19px;line-height:1}
+ .bottomNav button.on{color:#fff;background:#1d3a63}
+ .bottomNav button.on:after{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:3px;background:#6cb2ff}
+ .bottomNav .bbadge{position:absolute;top:2px;right:calc(50% - 22px);background:#d92d20;color:#fff;border-radius:99px;min-width:17px;height:17px;font-size:10px;display:grid;place-items:center;padding:0 4px}
+ .toast{bottom:calc(88px + env(safe-area-inset-bottom))!important}
+ .tourBox{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+@media print{.bottomNav{display:none!important}body{padding-bottom:0}}
 </style></head><body><a class="skip" href="#overview" onclick="return showPage('overview')">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
@@ -209,12 +228,30 @@ html[data-theme=dark] .notifPanel{background:#0f2038;color:#e8f0fb;border-color:
 <h3>What happens next</h3><p class="muted">Record containment for stock since the last good check, inspect fixture padding and conveyor guides at OP12, then run a first-piece check before restart. Follow SOP-01.</p></article>
 </section>
 
+<section class="card" id="weeklyCard" style="margin-top:18px"><div class="row"><div><span class="pill">Weekly report</span><h2 style="margin-top:10px">Weekly quality report — generated from the console</h2></div><span class="spacer"></span>
+<label class="small muted" for="weeklyPeriod">Period</label><select id="weeklyPeriod" style="width:auto" onchange="generateWeekly()"><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></div>
+<p class="muted">One click builds the report managers ask for: each line against the previous period, open incidents, top defect and downtime reason, and the actions for next week. Download it, copy it, or email it to Kotesh Avvari + Bharath K.</p>
+<div class="row" style="margin:12px 0"><button class="btn" onclick="generateWeekly()">↻ Generate report</button><button class="btn ghost" onclick="downloadWeekly()">⬇ Download .txt</button><button class="btn ghost" onclick="copyWeekly()">Copy report</button><button class="btn ghost" onclick="emailWeekly()">✉ Email report</button><span id="weeklyNote" class="small muted"></span></div>
+<pre class="weeklyOut" id="weeklyOut" aria-label="Generated weekly quality report">Press Generate report.</pre></section>
+
 </div>
 <div class="page hidden" data-page="lines" id="page-lines"><section id="lines"><h1 style="font-size:27px">Lines</h1>
 <p class="sub">Live view by line. Each chart updates as new inspection windows arrive; the layout below it shows where the checkpoint sits.</p>
 <div class="grid lines" id="lineCards"></div>
 </section>
 
+
+<section class="grid two" style="margin-top:18px">
+<article class="card"><span class="pill">Line comparison</span><h2 style="margin-top:10px">Radar — every line on six measures</h2>
+<p class="muted">Further out is better on every axis. A line that caves in on one side tells you exactly where to work — FS1 caves on quality and reject control.</p>
+<div class="radarLegend" id="radarLegend"></div>
+<canvas id="radar" height="340" role="img" aria-label="Radar chart comparing lines on quality, reject control, availability, performance, OEE and stability"></canvas>
+<p class="small muted">Quality = first-pass yield. Reject control scores today's rate against the 3.2% chart scale. Stability scores day-to-day variation over 30 days — steady beats lucky.</p></article>
+<article class="card"><span class="pill">Ranking</span><h2 style="margin-top:10px">Overall line score</h2>
+<p class="muted">Average of the six radar measures, 0–100. Use it for the weekly review ranking, then open the weak axis — the score alone never fixes a line.</p>
+<div style="overflow-x:auto"><table aria-label="Line comparison scores"><thead><tr><th>#</th><th>Line</th><th>Score</th><th>Strongest</th><th>Weakest</th></tr></thead><tbody id="radarBody"></tbody></table></div>
+<p class="small muted" id="radarNote"></p></article>
+</section>
 <section style="margin-top:18px"><div class="grid two">
 <article class="card"><span class="pill">OEE · Shift B</span><h2 style="margin-top:10px">Overall equipment effectiveness</h2>
 <p class="muted">Availability × performance × quality. Quality is first-pass yield, so FS1 loses OEE twice — slower running and more rejects.</p>
@@ -391,7 +428,15 @@ html[data-theme=dark] .notifPanel{background:#0f2038;color:#e8f0fb;border-color:
 </div></div>
 <footer>Read-only quality console. No operation controls a PLC, authorises material release, or substitutes for a plant control plan. Automatic email sending runs from the backend mail service once connected.</footer>
 
-</main></div>
+</main>
+<nav class="bottomNav" aria-label="Pages (mobile)">
+<button class="on" data-bnav="overview" onclick="showPage('overview')" aria-label="Overview"><span class="bico">◈</span>Overview</button>
+<button data-bnav="lines" onclick="showPage('lines')" aria-label="Lines"><span class="bico">▦</span>Lines</button>
+<button data-bnav="incidents" onclick="showPage('incidents')" aria-label="Incidents"><span class="bico">⚠</span>Incidents<span class="bbadge">3</span></button>
+<button data-bnav="copilot" onclick="showPage('copilot')" aria-label="Copilot"><span class="bico">✦</span>Copilot</button>
+<button class="editOnly" data-bnav="admin" onclick="showPage('admin')" aria-label="Admin"><span class="bico">⚙</span>Admin</button>
+</nav>
+</div>
 <div class="tip" id="tip"></div>
 <div id="tour" class="tourBox hidden" role="dialog" aria-label="Guided tour"><span class="pill amber" id="tourStep"></span><h2 id="tourTitle" style="margin:10px 0 4px"></h2><p id="tourText"></p><div class="row"><button class="btn ghost" onclick="tourMove(-1)">← Back</button><button class="btn" onclick="tourMove(1)" id="tourNext">Next →</button><span class="spacer"></span><button class="btn ghost" onclick="endTour()">End tour</button></div></div>
 <div id="keys" class="modal hidden" role="dialog" aria-label="Keyboard shortcuts"><div class="modalCard"><h2 style="margin-top:0">Keyboard shortcuts</h2><div><kbd>1</kbd> Overview &nbsp;<kbd>2</kbd> Lines &nbsp;<kbd>3</kbd> Incidents &nbsp;<kbd>4</kbd> Copilot &nbsp;<kbd>5</kbd> Admin</div><div><kbd>D</kbd> Dark / light &nbsp;<kbd>T</kbd> Guided tour &nbsp;<kbd>P</kbd> Print report</div><div><kbd>/</kbd> Ask Copilot &nbsp;<kbd>?</kbd> This help &nbsp;<kbd>Esc</kbd> Close</div><button class="btn" style="margin-top:14px" onclick="hideKeys()">Close</button></div></div>
@@ -470,7 +515,7 @@ if(LINES.some(l=>l.name.toLowerCase()===name.toLowerCase())){toast('A line with 
 const chkName=$('newLineChk').value.trim().toUpperCase();let chk=ops.findIndex(o=>o.toUpperCase().startsWith(chkName));if(chk<0)chk=ops.length-2;
 const colors=['#0e9384','#dc6803','#6941c6','#175cd3'];
 LINES.push({name,color:colors[LINES.length%4],fpy:97.4,rate:0.92,avg:0.98,ops,chk,checkpoints:[chk],data:series(9000+LINES.length*131,180,0.98,0)});
-saveLines();if(typeof THR!=='undefined'&&!THR.limits[name]){THR.limits[name]=2;localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds()}audit('Line added',name+' · '+ops.length+' stations · checkpoint '+ops[chk]);buildLines();bindLineTips();drawTrend();buildAndon();buildOee();fillAdminChkLines();if(typeof fillIncidentLines==='function')fillIncidentLines();applyRole();
+saveLines();if(typeof THR!=='undefined'&&!THR.limits[name]){THR.limits[name]=2;localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds()}audit('Line added',name+' · '+ops.length+' stations · checkpoint '+ops[chk]);buildLines();bindLineTips();drawTrend();buildAndon();buildOee();drawRadar();generateWeekly(true);fillAdminChkLines();if(typeof fillIncidentLines==='function')fillIncidentLines();applyRole();
 $('lineNote').textContent=name+' added with '+ops.length+' stations. Checkpoint: '+ops[chk]+'. Saved in this browser.';
 toast(name+' is now being tracked')}
 function addCheckpoint(i){if(!canEdit()){toast('View access is read-only');return}
@@ -666,6 +711,8 @@ else if(s.includes('spc')||s.includes('control limit')||s.includes('p-chart')||s
 else if(s.includes('shift'))a='Shift C rejects run highest (about 1.84% vs 1.27% on Shift A, last 30 days). Check staffing, tooling-change timing and first-piece discipline on nights before changing the process.';
 else if(s.includes('audit')||s.includes('who did'))a='The audit log (Admin → Setup & audit) records sign-ins, acknowledgements, containment ticks and access changes with person and time. It is stored in this browser; the server deployment writes it centrally.';
 else if(s.includes('downtime')||s.includes('stopped')||s.includes('stop reason'))a='Last 30 days tooling change/adjustment on FS1 is the top unplanned stop reason (612 minutes), then fixture cleaning and debris (438). Fix tooling discipline and OP12 cleaning first — together they are over a third of lost time.';
+else if(s.includes('weekly')||s.includes('report'))a='The weekly report is on the Overview page — pick 7, 14 or 30 days and press Generate. It compares each line with the previous period, lists open incidents, top defect and downtime reason, and next week’s actions. Download, copy, or email it to Kotesh Avvari + Bharath K.';
+else if(s.includes('radar')||s.includes('compare')||s.includes('best line')||s.includes('worst line'))a='The radar on the Lines page compares every line on quality, reject control, availability, performance, OEE and stability — further out is better. ESA4.0 ranks first overall; FS1 ranks last, weakest on reject control, so FS1 scratch stays the first job.';
 else if(s.includes('salary')||s.includes('policy'))a=PRESETS[3][1];
 setTimeout(()=>addMsg(a),350)}
 /* ---------- OEE, shifts, SPC ---------- */
@@ -788,12 +835,80 @@ Object.keys(THR.limits).forEach(l=>THR.limits[l]=parseFloat($('thr_'+l).value)||
 THR.ack=+$('thrAck').value||30;THR.esc=$('thrEsc').value.trim()||'Quality manager';
 localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds();buildAndon();audit('Thresholds changed',JSON.stringify(THR));toast('Alert thresholds saved — andon updated')}
 
+
+/* ---------- weekly report generator ---------- */
+let lastWeekly='';
+function avgArr(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
+function weeklyReportText(){const n=+$('weeklyPeriod').value||7;
+const rows=LINES.map(l=>{const cur=avgArr(l.data.slice(-n)),prev=avgArr(l.data.slice(-2*n,-n));
+return{l,cur,prev,delta:cur-prev,lim:lineLimit(l)}}).sort((a,b)=>b.cur-a.cur);
+const worst=rows[0],best=rows[rows.length-1];
+const dt=DOWNTIME.slice().sort((a,b)=>b[3]-a[3])[0];
+const today=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const lines=[`WEEKLY QUALITY REPORT — Plant Quality Copilot`,`Generated ${today} · last ${n} days vs previous ${n} days · alerts route to Kotesh Avvari + Bharath K`,'',
+`HEADLINE`,`${worst.l.name} needs attention first at ${worst.cur.toFixed(2)}% rejects (${worst.delta>=0?'+':''}${worst.delta.toFixed(2)} pts vs previous period, limit ${worst.lim}%). ${best.l.name} is the steadiest line at ${best.cur.toFixed(2)}%.`,'',
+`LINE BY LINE`];
+rows.forEach(r=>lines.push(`- ${r.l.name}: ${r.cur.toFixed(2)}% rejects (was ${r.prev.toFixed(2)}%, ${r.delta>=0?'+':''}${r.delta.toFixed(2)} pts) · first-pass yield ${r.l.fpy}% · ${r.cur>r.lim?'ABOVE '+r.lim+'% LIMIT — case open':'inside limit'}`));
+lines.push('',`OPEN INCIDENTS (${INCIDENTS.length})`);
+INCIDENTS.forEach(i=>lines.push(`- ${i.id} [${i.sev}] ${i.title} — ${i.meta} · ${i.sop}`));
+lines.push('',`TOP DEFECTS (180 days)`,`- ${PARETO[0][0]} ${PARETO[0][1]} and ${PARETO[1][0]} ${PARETO[1][1]} lead the Pareto — fix these two first.`,'',
+`TOP DOWNTIME REASON (30 days)`,`- ${dt[0]} on ${dt[1]}: ${dt[3]} minutes across ${dt[2]} stops.`,'',
+`ACTIONS FOR NEXT WEEK`,
+`1. ${worst.l.name}: record containment, complete the failure-tree checks at the checkpoint, first-piece check before restart.`,
+`2. Close the 8D for the highest-severity open incident and save the lesson to the knowledge base.`,
+`3. Attack the top downtime reason (${dt[0].toLowerCase()}) — owner and date to be confirmed in the weekly review.`,
+`4. Re-check every line against its alert threshold; escalate unacknowledged cases after ${THR.ack} minutes.`,'',
+`— Plant Quality Copilot · https://kotesh-avvari.github.io/Plant-quality-copilot/`);
+return lines.join('\n')}
+function generateWeekly(silent){lastWeekly=weeklyReportText();$('weeklyOut').textContent=lastWeekly;
+$('weeklyNote').textContent='Generated '+new Date().toLocaleTimeString()+' · last '+$('weeklyPeriod').value+' days';
+if(!silent){audit('Weekly report generated','Last '+$('weeklyPeriod').value+' days');toast('Weekly report ready — download, copy or email it')}}
+function downloadWeekly(){if(!lastWeekly)generateWeekly(true);
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lastWeekly],{type:'text/plain'}));
+a.download='weekly-quality-report-'+new Date().toISOString().slice(0,10)+'.txt';a.click();
+setTimeout(()=>URL.revokeObjectURL(a.href),2000);audit('Weekly report downloaded','');toast('Weekly report downloaded')}
+function copyWeekly(){if(!lastWeekly)generateWeekly(true);const done=()=>toast('Weekly report copied — paste it anywhere');
+if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(lastWeekly).then(done,()=>fallbackCopy(lastWeekly,done));else fallbackCopy(lastWeekly,done)}
+function emailWeekly(){if(!lastWeekly)generateWeekly(true);
+const subj='Weekly quality report — last '+$('weeklyPeriod').value+' days';
+audit('Weekly report emailed','Kotesh Avvari + Bharath K');
+location.href='mailto:avvari.kotesh@ranegroup.com,k.bharath-contr@ranegroup.com?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(lastWeekly);
+toast('Mail app opening with the weekly report to Kotesh Avvari + Bharath K')}
+/* ---------- line comparison radar ---------- */
+const RADAR_AXES=['Quality','Reject control','Availability','Performance','OEE','Stability'];
+function radarScores(l){const[a,pf]=OEE[l.name]||[90,93];const oee=a*pf*l.fpy/10000;
+const last30=l.data.slice(-30),m=avgArr(last30),sd=Math.sqrt(avgArr(last30.map(v=>(v-m)*(v-m))));
+const clamp=v=>Math.max(0,Math.min(100,v));
+return[clamp((l.fpy-88)/12*100),clamp(100-l.rate/3.2*100),clamp((a-80)/20*100),clamp((pf-80)/20*100),clamp(oee),clamp(100-sd*90)]}
+function drawRadar(){const c=$('radar');if(!c)return;const[x,w,h]=ctx(c);
+const cx=w/2,cy=h/2+6,R=Math.min(w,h)/2-52,dark=document.documentElement.dataset.theme==='dark';
+x.font='11.5px Inter,system-ui';
+for(let ring=1;ring<=4;ring++){x.strokeStyle=dark?'#27405f':'#e2e9f2';x.beginPath();
+RADAR_AXES.forEach((_,i)=>{const t=-Math.PI/2+i*Math.PI/3,px=cx+Math.cos(t)*R*ring/4,py=cy+Math.sin(t)*R*ring/4;i?x.lineTo(px,py):x.moveTo(px,py)});
+x.closePath();x.stroke()}
+RADAR_AXES.forEach((ax,i)=>{const t=-Math.PI/2+i*Math.PI/3;
+x.strokeStyle=dark?'#27405f':'#e2e9f2';x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(t)*R,cy+Math.sin(t)*R);x.stroke();
+x.fillStyle=dark?'#9db4d4':'#63748b';x.textAlign=Math.abs(Math.cos(t))<.3?'center':(Math.cos(t)>0?'left':'right');
+x.fillText(ax,cx+Math.cos(t)*(R+10),cy+Math.sin(t)*(R+10)+4)});
+LINES.forEach(l=>{const sc=radarScores(l);x.beginPath();
+sc.forEach((v,i)=>{const t=-Math.PI/2+i*Math.PI/3,px=cx+Math.cos(t)*R*v/100,py=cy+Math.sin(t)*R*v/100;i?x.lineTo(px,py):x.moveTo(px,py)});
+x.closePath();x.fillStyle=l.color+'2e';x.fill();x.strokeStyle=l.color;x.lineWidth=l.bad?2.6:1.8;x.stroke();
+sc.forEach((v,i)=>{const t=-Math.PI/2+i*Math.PI/3;x.fillStyle=l.color;x.beginPath();x.arc(cx+Math.cos(t)*R*v/100,cy+Math.sin(t)*R*v/100,3,0,7);x.fill()})});
+x.textAlign='left';
+$('radarLegend').innerHTML=LINES.map(l=>`<span><i style="background:${l.color}"></i>${l.name}</span>`).join('');
+const ranked=LINES.map(l=>{const sc=radarScores(l);return{l,sc,tot:avgArr(sc)}}).sort((a,b)=>b.tot-a.tot);
+$('radarBody').innerHTML=ranked.map((r,i)=>{const hi=r.sc.indexOf(Math.max(...r.sc)),lo=r.sc.indexOf(Math.min(...r.sc));
+return `<tr><td>${i+1}</td><td><b style="color:${r.l.color}">${r.l.name}</b></td><td><b>${r.tot.toFixed(0)}</b></td><td>${RADAR_AXES[hi]} ${r.sc[hi].toFixed(0)}</td><td>${RADAR_AXES[lo]} ${r.sc[lo].toFixed(0)}</td></tr>`}).join('');
+const last=ranked[ranked.length-1],lo=last.sc.indexOf(Math.min(...last.sc));
+$('radarNote').textContent=last.l.name+' ranks last — its weakest axis is '+RADAR_AXES[lo].toLowerCase()+' ('+last.sc[lo].toFixed(0)+'/100). That axis is next week’s work.'}
+
 /* ---------- pages ---------- */
 let CUR_PAGE='overview';
-function redrawCharts(){if(!started)return;try{drawTrend();drawPareto();drawTorque();drawSpc();LINES.forEach(drawLine)}catch(e){}}
+function redrawCharts(){if(!started)return;try{drawTrend();drawPareto();drawTorque();drawSpc();drawRadar();LINES.forEach(drawLine)}catch(e){}}
 function showPage(name){if(name==='admin'&&!canEdit()){toast('Admin is for edit and admin access');return false}
 CUR_PAGE=name;document.querySelectorAll('.page').forEach(pg=>pg.classList.toggle('hidden',pg.dataset.page!==name));
 document.querySelectorAll('nav a[data-nav]').forEach(a=>{a.classList.toggle('on',a.dataset.nav===name);if(a.dataset.nav===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+document.querySelectorAll('.bottomNav button[data-bnav]').forEach(b=>{b.classList.toggle('on',b.dataset.bnav===name);if(b.dataset.bnav===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 try{history.replaceState(null,'','#'+name)}catch(e){}
 document.title='Plant Quality Copilot · '+name[0].toUpperCase()+name.slice(1);window.scrollTo({top:0,behavior:'smooth'});requestAnimationFrame(redrawCharts);return false}
 function showAdmin(name,btn){document.querySelectorAll('.adminPanel').forEach(pn=>pn.classList.toggle('hidden',pn.dataset.panel!==name));
@@ -809,14 +924,14 @@ let tick=0;
 function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
 const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});if(CUR_PAGE==='overview')drawTrend()}
 let started=false;
-function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildThresholds();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
+function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();drawRadar();generateWeekly(true);buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildThresholds();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
 setInterval(()=>{if(!document.hidden)liveTick()},6000);const hp=(location.hash||'').slice(1);if(['overview','lines','incidents','copilot','admin'].includes(hp))showPage(hp);else showPage('overview')}
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(started){drawTrend();drawPareto();drawTorque();drawSpc();LINES.forEach(drawLine)}},180)});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(started){drawTrend();drawPareto();drawTorque();drawSpc();drawRadar();LINES.forEach(drawLine)}},180)});
 
 /* ---------- final EOD: theme, tour, shortcuts ---------- */
-function toggleTheme(){const d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';localStorage.setItem('pqc_theme',d?'light':'dark');const b=$('themeBtn');if(b)b.textContent=d?'🌙':'☀️';if(started){drawTrend();drawPareto();drawTorque();drawSpc();LINES.forEach(drawLine)}}
+function toggleTheme(){const d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';localStorage.setItem('pqc_theme',d?'light':'dark');const b=$('themeBtn');if(b)b.textContent=d?'🌙':'☀️';if(started){drawTrend();drawPareto();drawTorque();drawSpc();drawRadar();LINES.forEach(drawLine)}}
 try{if(localStorage.getItem('pqc_theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}
 const TOUR=[['overview','andon','Plant state in 2 seconds','Andon strip: three lines running, FS1 red at 2.81% above the 2% limit.'],['overview','kpis','The numbers that matter','First-pass yield, open incidents, SOP search quality and stations reporting.'],['lines','lines','Every line, live','Each line has its own live reject chart and layout underneath, checkpoint marked.'],['incidents','incidents','One case, one owner','INC-001: failure tree, containment checklist and acknowledgement timer.'],['copilot','copilot','Ask in plain words','Copilot answers from the SOPs and records, names its source, and refuses outside questions.'],['admin','page-admin','Who can do what','Admin: people and access, edit lines, thresholds. View is read-only, edit adds lines/checkpoints, admin manages people.']];
 let tourI=0;
