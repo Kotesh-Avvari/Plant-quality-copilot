@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Plant Quality Copilot rehearsal: line rejection trends, checkpoint monitor, failure tree and SOP answers. Sample data only."><meta name="theme-color" content="#0a1d39">
 <title>Plant Quality Copilot · Quality overview</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#eef2f7;color:#14243d}
@@ -65,20 +65,25 @@ canvas{width:100%!important;max-width:100%;display:block}
  .metrics{gap:12px}.chat{max-height:400px}.msg{max-width:96%}
  .op{flex-basis:48px;min-width:48px;font-size:10.5px}
 }
-</style></head><body>
+
+:focus-visible{outline:3px solid #84adff;outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:#14243d;padding:12px 16px;z-index:99;font-weight:750}.skip:focus{left:12px;top:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:420px){.andon{grid-template-columns:1fr 1fr}.andon div{padding:11px 12px;font-size:14px}.btn{padding:11px 13px}.chip{padding:8px 10px;font-size:14px}h1{font-size:25px}.sub{font-size:15px}}
+</style></head><body><a class="skip" href="#overview">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
 <h1 style="margin-top:24px">Sign in to the quality console</h1>
 <p class="muted">For line owners, quality engineers and shift leads. This rehearsal uses sample data only — no plant system is connected.</p>
 <div class="tabs"><button id="tabPass" class="on" onclick="authTab('pass')">Password</button><button id="tabOtp" onclick="authTab('otp')">Email OTP</button></div>
 <div id="passForm">
-<label>Email or mobile number</label><input id="uid" value="kotesh.avvari@plant.example" autocomplete="username">
-<label>Password</label><input id="pwd" type="password" value="demo" autocomplete="current-password">
+<label for="uid">Email or mobile number</label><input id="uid" value="kotesh.avvari@plant.example" autocomplete="username">
+<label for="pwd">Password</label><input id="pwd" type="password" value="demo" autocomplete="current-password">
 <div class="row" style="margin-top:12px"><span class="small muted">Demo login — any password works.</span><span class="spacer"></span><a href="#" onclick="forgot(event)">Forgot password?</a></div>
 <button class="btn" style="width:100%;margin-top:20px" onclick="signIn()">Sign in →</button>
 </div>
 <div id="otpForm" class="hidden">
-<label>Work email</label><input id="otpEmail" value="kotesh.avvari@plant.example">
+<label for="otpEmail">Work email</label><input id="otpEmail" value="kotesh.avvari@plant.example">
 <button class="btn ghost" style="width:100%;margin-top:14px" onclick="sendOtp()">Send one-time code</button>
 <p id="otpNote" class="small muted"></p>
 <label>Enter the 6-digit code</label><div class="otp" id="otpBoxes"></div>
@@ -108,7 +113,7 @@ canvas{width:100%!important;max-width:100%;display:block}
 <section class="grid two" style="margin-top:18px">
 <article class="card"><span class="pill red">Priority incident</span><h2 style="margin-top:10px">Rejection trend</h2>
 <p class="muted">Daily first-pass rejection rate by line. The dashed line is the 2% critical limit from the control plan.</p>
-<div class="legend" id="trendLegend"></div><canvas id="trend" height="310"></canvas>
+<div class="legend" id="trendLegend"></div><canvas id="trend" role="img" aria-label="Rejection trend chart, daily rate by line, critical limit 2 percent" height="310"></canvas>
 <p class="small muted">FS1 scratch rejects rose from 0.65% to 2.81% in the last three weeks. The other lines stayed inside the limit.</p></article>
 <article class="card"><span class="pill red">INC-001 · High</span><h2 style="margin-top:10px">FS1 scratch spike at OP12</h2>
 <p class="muted">194 scratch defects in the last week. Checkpoint OP12 saw the rise first. Containment is still awaiting the line owner's confirmation.</p>
@@ -126,11 +131,11 @@ canvas{width:100%!important;max-width:100%;display:block}
 <article class="card"><h2>Checkpoint monitor · OP12 torque</h2>
 <p class="muted">Torque readings from the assembly station, against the 23–27 Nm limits. In the rehearsal, drift starts after part 35.</p>
 <div class="metrics"><div><b id="pTotal">0</b><span class="muted small">inspected</span></div><div><b id="pOk">0</b><span class="muted small">OK</span></div><div><b id="pNok">0</b><span class="muted small">rejected</span></div><div><b id="pFpy">—</b><span class="muted small">first-pass yield</span></div></div>
-<canvas id="torque" height="270"></canvas>
+<canvas id="torque" role="img" aria-label="OP12 torque chart, limits 23 to 27 Nm" height="270"></canvas>
 <div class="row" style="margin:14px 0"><button class="btn" id="runBtn" onclick="runPlc()">Run simulation</button><button class="btn ghost" onclick="resetPlc()">Reset</button><span id="plcStatus" class="pill">Ready</span></div>
 <div class="log" id="plcLog">Station OP12 ready. Press Run simulation.</div></article>
 <article class="card"><h2>Defect Pareto</h2><p class="muted">180 days, all lines. Bars are defect counts; the line is the cumulative share.</p>
-<canvas id="pareto" height="310"></canvas>
+<canvas id="pareto" role="img" aria-label="Defect Pareto chart, scratch and torque are the top two" height="310"></canvas>
 <p class="small muted">Scratch and torque failure together account for most rejects. Fixing those two moves the plant number.</p></article>
 </section>
 
@@ -146,12 +151,12 @@ canvas{width:100%!important;max-width:100%;display:block}
 <section class="grid two" style="margin-top:18px">
 <article class="card" id="copilot"><span class="pill">SOP-01 to SOP-10 indexed</span><h2 style="margin-top:10px">Ask about the line</h2>
 <p class="muted">Numbers come from inspection records. Procedure answers come from the SOPs, with the source named. If the SOPs do not cover it, the Copilot says so.</p>
-<div class="chips" id="chips"></div><div class="chat" id="chat"></div>
-<div class="row" style="margin-top:14px"><input id="q" style="flex:1;min-width:220px" placeholder="e.g. What should we check when torque fails?" onkeydown="if(event.key==='Enter')ask()"><button class="btn" onclick="ask()">Ask →</button></div></article>
+<div class="chips" id="chips"></div><div class="chat" id="chat" aria-live="polite" aria-label="Copilot conversation"></div>
+<div class="row" style="margin-top:14px"><input id="q" aria-label="Ask the Copilot" style="flex:1;min-width:220px" placeholder="e.g. What should we check when torque fails?" onkeydown="if(event.key==='Enter')ask()"><button class="btn" onclick="ask()">Ask →</button></div></article>
 <article class="card"><h2>Escalation email</h2><p class="muted">Drafted from the incident, the failure tree and the SOP. A person reviews and sends it — nothing goes out on its own.</p>
-<label>To</label><input id="mailTo" value="avvari.kotesh@ranegroup.com">
-<label>Subject</label><input id="mailSubject">
-<label>Message</label><textarea id="mailBody" rows="11"></textarea>
+<label for="mailTo">To</label><input id="mailTo" value="avvari.kotesh@ranegroup.com">
+<label for="mailSubject">Subject</label><input id="mailSubject">
+<label for="mailBody">Message</label><textarea id="mailBody" rows="11"></textarea>
 <div class="row" style="margin-top:14px"><button class="btn red" onclick="sendMail()">✉ Trigger escalation email</button><span class="small muted">Rehearsal routing: alerts go to avvari.kotesh@ranegroup.com. This button simulates the send; the live alert was emailed separately.</span></div>
 <p id="mailNote" class="small muted"></p></article>
 </section>
@@ -185,7 +190,7 @@ canvas{width:100%!important;max-width:100%;display:block}
 </section>
 <footer>Rehearsal with sample data. Real equipment does not feed or trigger external messages here. No operation controls a PLC, authorises material release, or substitutes for a plant control plan.</footer>
 </main></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',4200)}
@@ -246,7 +251,7 @@ function buildKpis(){$('kpis').innerHTML=ring(96.6,'First-pass yield','96.6%','D
 function buildLines(){$('lineCards').innerHTML=LINES.map((l,i)=>`<article class="card">
 <div class="row"><h2>${l.name}</h2><span class="spacer"></span><span class="pill ${l.bad?'red':'green'}">${l.bad?'Above critical limit':'In control'}</span></div>
 <div class="metrics"><div><b>${l.fpy}%</b><span class="muted small">first-pass yield</span></div><div><b>${l.rate}%</b><span class="muted small">rejects now</span></div><div><b>${l.avg}%</b><span class="muted small">180-day average</span></div></div>
-<canvas data-line="${i}" height="190"></canvas>
+<canvas data-line="${i}" height="190" role="img" aria-label="${l.name} rejection chart"></canvas>
 <p class="small muted">Weekly bars with the daily rejection rate over them. Dashed line: 2% critical limit. <span id="live${i}"></span></p>
 <div class="bar"><i style="width:${l.fpy}%"></i></div>
 <div class="layout"><h3>${l.name} line layout</h3><div class="flow">${l.ops.map((op,k)=>`${k?'<span class="arr">→</span>':''}<div class="op ${l.bad&&k===l.chk?'bad':k===l.chk?'chk':''}">${op.split(' ')[0]}<span>${op.split(' ').slice(1).join(' ')}${k===l.chk?' · checkpoint':''}</span></div>`).join('')}</div>
@@ -310,6 +315,6 @@ let started=false;
 function init(){if(started)return;started=true;buildKpis();buildLines();drawTrend();drawPareto();drawTorque();selectIncident(0);
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
-setInterval(liveTick,6000)}
-addEventListener('resize',()=>{if(started){drawTrend();drawPareto();drawTorque();LINES.forEach(drawLine)}});
+setInterval(()=>{if(!document.hidden)liveTick()},6000)}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(started){drawTrend();drawPareto();drawTorque();LINES.forEach(drawLine)}},180)});
 </script></body></html>
