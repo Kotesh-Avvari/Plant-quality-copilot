@@ -5,8 +5,7 @@ LLM generation is extractive fallback, plug LLM via generate() hook."""
 import math, re, hashlib
 import numpy as np
 from collections import Counter
-import sys; sys.path.insert(0,'/home/hatch/workspace/proactivity/plant-quality-copilot')
-from copilot import SOPS, build_db, answer as sql_answer, parse_intent
+from quality_db import SOPS, build_db, answer as sql_answer, parse_intent
 SOPS=dict(SOPS)
 SOPS["SOP-06 torque failure"]="When torque fails, stop the station, verify torque tool calibration and socket condition, check bolt and joint surface, re-torque a sample of five parts and measure. If failures repeat, quarantine parts since last good check and escalate to process engineering and shift quality lead."
 # chunking: by sentence groups ~40 words

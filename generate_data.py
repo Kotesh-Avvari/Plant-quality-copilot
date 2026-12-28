@@ -13,7 +13,7 @@ for d in range(180):
     if line=="FS1" and defect=="scratch" and d>150: rate*=4
     if shift=="C": rate*=1.3
     rows.append([day,line,shift,defect,units,round(units*rate)])
+import os; os.makedirs("data",exist_ok=True)
 with open("data/quality_records.csv","w",newline="") as f:
- import os; os.makedirs("data",exist_ok=True)
- w=csv.writer(open("data/quality_records.csv","w",newline="")); w.writerow(["day","line","shift","defect","units_produced","defects"]); w.writerows(rows)
+ w=csv.writer(f); w.writerow(["day","line","shift","defect","units_produced","defects"]); w.writerows(rows)
 print(len(rows),"rows")

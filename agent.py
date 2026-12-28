@@ -1,8 +1,7 @@
 """Phase 2: LangGraph agent - planner routes to SQL/RAG/SPC/escalation tools, combines."""
 from typing import TypedDict, List
 from langgraph.graph import StateGraph, END
-import sys; sys.path.insert(0,'/home/hatch/workspace/proactivity/plant-quality-copilot')
-from copilot import build_db, answer as sql_answer
+from quality_db import build_db, answer as sql_answer
 from copilot_v2 import ask as rag_ask, retrieve
 CON=build_db()
 class S(TypedDict): q:str; steps:List[str]; parts:List[str]; answer:str

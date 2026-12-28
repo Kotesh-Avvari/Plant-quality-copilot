@@ -550,7 +550,14 @@ html[data-theme=dark] .dataTableWrap td{border-color:#1d3557}
 <label style="font-weight:600"><input type="checkbox" class="containBox" style="width:auto" onchange="checklist()"> <span class="containLbl">Inspect fixture padding and conveyor guides at OP12</span></label>
 <label style="font-weight:600"><input type="checkbox" class="containBox" style="width:auto" onchange="checklist()"> <span class="containLbl">Clean contact surfaces and check the last tooling change</span></label>
 <label style="font-weight:600"><input type="checkbox" class="containBox" style="width:auto" onchange="checklist()"> <span class="containLbl">First-piece check passed before restart</span></label>
-<p id="checkNote" class="small muted">0 of 4 done. The case cannot close until all four are recorded.</p></section>
+<p id="checkNote" class="small muted">0 of 4 done. The case cannot close until all four are recorded.</p>
+<div class="formGrid" style="margin-top:12px">
+<div><label for="holdLot">Hold lot / batch reference</label><input id="holdLot" class="holdField" placeholder="e.g. FS1-2026-12-28-A" oninput="saveHold()"></div>
+<div><label for="holdQty">Quantity held (parts)</label><input id="holdQty" class="holdField" type="number" min="0" placeholder="e.g. 420" oninput="saveHold()"></div>
+<div><label for="holdSorted">Quantity sorted / inspected</label><input id="holdSorted" class="holdField" type="number" min="0" placeholder="e.g. 420" oninput="saveHold()"></div>
+<div><label for="holdRejected">Rejected in sorting</label><input id="holdRejected" class="holdField" type="number" min="0" placeholder="e.g. 11" oninput="saveHold()"></div>
+<div><label for="holdDispo">Disposition</label><select id="holdDispo" class="holdField" onchange="saveHold()"><option value="">Select disposition</option><option>Hold — awaiting decision</option><option>Sort 100% then release good stock</option><option>Rework</option><option>Scrap</option><option>Use as is — concession</option><option>Return to supplier</option></select></div>
+</div><p id="holdNote" class="small muted" style="margin-top:8px"></p></section>
 
 </div>
 <div class="page hidden" data-page="admin" id="page-admin"><h1 style="font-size:27px">Admin</h1>
@@ -749,7 +756,7 @@ function roleOf(email){email=(email||'').trim().toLowerCase();return USERS.find(
 function canEdit(){return CURRENT.role==='edit'||CURRENT.role==='admin'}
 function applyRole(){document.querySelectorAll('.adminOnly').forEach(e=>e.classList.toggle('hidden',CURRENT.role!=='admin'));
 document.querySelectorAll('.editOnly').forEach(e=>e.classList.toggle('hidden',!canEdit()));
-document.querySelectorAll('.containBox').forEach(e=>e.disabled=!canEdit());
+document.querySelectorAll('.containBox').forEach(e=>e.disabled=!canEdit());document.querySelectorAll('.holdField').forEach(e=>e.disabled=!canEdit());
 $('roleBadge').textContent=CURRENT.role+(CURRENT.guest?' (not on list)':'');
 $('whoami').textContent='Signed in as '+CURRENT.name+' ('+CURRENT.email+') · '+CURRENT.role+' access'+(CURRENT.role==='view'?' — read-only':'');
 $('avatar').textContent=(CURRENT.name||'U').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
@@ -834,7 +841,7 @@ d.forEach((v,i)=>{const bw=(w-62)/d.length,bh=(h-58)*v[1]/mx,px=46+i*bw;x.fillSt
 /* ---------- build sections ---------- */
 function ring(pct,label,big,delta,color){const r=40,c=2*Math.PI*r,off=c*(1-Math.min(pct,100)/100);
 return `<section class="card kpi"><div class="ring"><svg width="94" height="94"><circle cx="47" cy="47" r="${r}" fill="none" stroke="#e6edf6" stroke-width="10"/><circle cx="47" cy="47" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 47 47)"/></svg><b>${Math.round(pct)}%</b></div><div><div class="lbl">${label}</div><div class="big">${big}</div><div class="muted small">${delta}</div></div></section>`}
-function isClosed(n){const w=wf(n);return w.ack&&w.contain.every(Boolean)&&w.capa&&w.lesson}function openIncidents(){return INCIDENTS.filter(n=>!isClosed(n))}
+function isClosed(n){const w=wf(n);return w.ack&&containDone(n)&&w.capa&&w.lesson}function openIncidents(){return INCIDENTS.filter(n=>!isClosed(n))}
 function buildKpis(){const open=openIncidents(),acked=open.filter(n=>wf(n).ack).length,ackPct=open.length?Math.round(acked/open.length*100):100,high=open.filter(n=>n.sev==='High').length;
 const fpy=LINES.reduce((a,l)=>a+(100-l.rate),0)/LINES.length,stations=LINES.reduce((a,l)=>a+l.ops.length,0),chks=LINES.reduce((a,l)=>a+(l.checkpoints||[l.chk]).length,0);$('kpis').innerHTML=ring(fpy,'First-pass yield',fpy.toFixed(1)+'%','Mean of '+LINES.length+' lines · worst '+Math.max(...LINES.map(l=>l.rate)).toFixed(2)+'% rejects','#2865fa')+ring(ackPct,'Open incidents',String(open.length),open.length?ackPct+'% acknowledged · '+high+' high':'All loops closed','#d92d20')+ring(100,'SOP search check','1.00','10 SOPs · 8 of 8 test questions','#12b76a')+ring(chks/stations*100,'Checkpoints reporting',String(chks),'of '+stations+' stations are checkpoints','#7a5af8')}
 function buildLines(){$('lineCards').innerHTML=LINES.map((l,i)=>`<article class="card">
@@ -899,16 +906,17 @@ function requestedActions(inc){
  if(inc.type==='torque')return 'Requested actions ('+inc.sop+'): stop the station, verify calibration and socket condition, inspect bolt and joint surface, re-torque a sample of five and measure. If failures repeat, quarantine parts since the last good check.';
  if(inc.type==='contamination')return 'Requested actions ('+inc.sop+'): check filter dates and wipe-down records this week; quarantine and re-inspect only if the rate crosses the limit.';
  return 'Requested actions ('+inc.sop+'): record containment for stock since the last good check, inspect fixture padding and conveyor guides, clean contact surfaces, and run a first-piece check before restart.'}
-function buildMailBody(inc,headline){return 'Team,\n\n'+(headline?headline+'\n\n':'')+incidentSummary(inc)+'\n\nFAILURE TREE — '+inc.id+' '+inc.title+'\n'+treePlain(failureTreeFor(inc))+'\nReading the tree: '+treeReading(inc)+'\n\n'+requestedActions(inc)+'\n\nPlease confirm on '+inc.id+' in the quality console.\n\n— Plant Quality Copilot'}
+function buildMailBody(inc,headline){return 'Team,\n\n'+(headline?headline+'\n\n':'')+incidentSummary(inc)+'\n\nFAILURE TREE — '+inc.id+' '+inc.title+'\n'+treePlain(failureTreeFor(inc))+'\nReading the tree: '+treeReading(inc)+'\n\n'+requestedActions(inc)+'\n\nContainment hold: '+holdText(inc)+'\n\nPlease confirm on '+inc.id+' in the quality console.\n\n— Plant Quality Copilot'}
 /* ---------- escalation loop: acknowledge -> containment -> 8D -> knowledge base ---------- */
 let WORKFLOW=safeGet('pqc_workflow',{},'object');
 function wf(inc){if(!WORKFLOW[inc.id])WORKFLOW[inc.id]={ack:false,ackAt:'',contain:[false,false,false,false],capa:false,lesson:false};return WORKFLOW[inc.id]}
 function saveWf(){localStorage.setItem('pqc_workflow',JSON.stringify(WORKFLOW))}
+function containDone(inc){const w=wf(inc),h=w.hold||{};return w.contain.every(Boolean)&&!!h.lot&&+h.qty>0}
 function workflowSteps(inc){const w=wf(inc),done=w.contain.filter(Boolean).length;
  return [
  {key:'detected',label:'Detected & routed',owner:inc.line+' line owner ('+ALERT_NAMES+')',done:true,detail:inc.meta+' · case opened, owner alerted'},
  {key:'ack',label:'Acknowledge',owner:inc.line+' line owner ('+ALERT_NAMES+')',done:w.ack,detail:w.ack?'Acknowledged '+w.ackAt:'Escalation timer running — '+(typeof THR!=='undefined'?THR.ack:30)+' minutes to quality manager · '+slaState(inc).label,action:'ack()',actionLabel:'Acknowledge'},
- {key:'contain',label:'Containment checklist',owner:'Shift quality lead ('+ALERT_NAMES+')',done:done===4,detail:done+' of 4 recorded'+(done===4?'':' — hold stock, inspect '+inc.checkpoint+', clean, first-piece check'),action:'goContainment()',actionLabel:'Open checklist'},
+ {key:'contain',label:'Containment checklist',owner:'Shift quality lead ('+ALERT_NAMES+')',done:containDone(inc),detail:done+' of 4 recorded'+(done===4&&!containDone(inc)?' — record hold lot + quantity held to complete':done===4?' · '+holdText(inc):' — hold stock, inspect '+inc.checkpoint+', clean, first-piece check'),action:'goContainment()',actionLabel:'Open checklist'},
  {key:'capa',label:'8D / CAPA',owner:'Quality engineer ('+ALERT_NAMES+')',done:w.capa,detail:w.capa?'8D complete and saved':'Root cause, corrective action, prevention — D1 to D8',action:'openCapa()',actionLabel:'Open 8D'},
  {key:'lesson',label:'Lesson to knowledge base',owner:'Quality manager ('+ALERT_NAMES+')',done:w.lesson,detail:w.lesson?'Lesson saved and searchable':'Save cause → fix so the next shift starts from evidence',action:'openLessons()',actionLabel:'Add lesson'},
  {key:'closed',label:'Closure & review',owner:'Quality manager ('+ALERT_NAMES+')',done:w.lesson&&w.capa,detail:(w.lesson&&w.capa)?'Loop closed — ready for quality review sign-off':'Closes when 8D and lesson are both recorded'}]}
@@ -928,7 +936,7 @@ function buildWorkflow(){const inc=INCIDENTS[curIncident],steps=workflowSteps(in
  $('containmentTitle').textContent='Containment checklist — '+inc.id;
  document.querySelectorAll('.containBox').forEach((b,i)=>{b.checked=!!w.contain[i];b.disabled=!canEdit()});
  const done=w.contain.filter(Boolean).length;
- $('checkNote').textContent=done+' of 4 done.'+(done===4?' Containment recorded — 8D owner is next.':' The case cannot close until all four are recorded.')}
+ $('checkNote').textContent=done+' of 4 done.'+(containDone(inc)?' Containment recorded — '+holdText(inc)+' 8D owner is next.':done===4?' Now record the hold lot reference and quantity held below to complete containment.':' The case cannot close until all four are recorded.')}
 function prepareNextMail(){const inc=INCIDENTS[curIncident],nx=nextStep(inc);$('mailTo').value=ALERT_RECIPIENTS;
  if(nx){$('mailSubject').value='['+inc.id+'] Next action: '+nx.label+' — '+nx.owner;
   $('mailBody').value=buildMailBody(inc,'Next step in the loop: '+nx.label+'.\nOwner: '+nx.owner+'.\nStatus: '+nx.detail+'.')}
@@ -974,14 +982,27 @@ const pp=$('prioPill');if(pp){pp.textContent=inc.id+' · '+inc.sev;pp.className=
 const nv=$('nowViewing');if(nv)nv.innerHTML='Now viewing <span class="pill '+(inc.cls||'')+'">'+escHtml(inc.id)+'</span> '+escHtml(inc.title)+' · '+escHtml(inc.line)+' '+escHtml(inc.checkpoint)+' · '+escHtml(inc.sev)+' · '+escHtml(inc.sop)+' <span class="small muted">— SLA, failure tree, timeline, 8D, containment and email below all follow this case.</span>';
 const ct=$('capaTitle');if(ct)ct.textContent='8D report — '+inc.id+' '+inc.title;
 if(typeof buildCapa==='function')buildCapa();
-const clabels=containmentLabels(inc);document.querySelectorAll('.containLbl').forEach((el,i)=>{if(clabels[i])el.textContent=clabels[i]});
+syncHold();const clabels=containmentLabels(inc);document.querySelectorAll('.containLbl').forEach((el,i)=>{if(clabels[i])el.textContent=clabels[i]});
 buildWorkflow();buildSla();updateIncBadge();if(wf(inc).ack||wf(inc).contain.some(Boolean))prepareNextMail()}
 function ack(){if(!canEdit()){toast('View access is read-only');return}const inc=INCIDENTS[curIncident],w=wf(inc);
 if(w.ack){toast(inc.id+' already acknowledged');return}w.ack=true;w.ackAt='by '+CURRENT.name+' · '+new Date().toLocaleTimeString();
 $('timeline').innerHTML+=`<div><b>Acknowledged</b><br><span class="muted">${escHtml(inc.id)} ${escHtml(w.ackAt)}. Containment owner: shift quality lead.</span></div>`;advanceLoop('Acknowledge')}
+function holdOf(inc){const w=wf(inc);if(!w.hold)w.hold={lot:'',qty:'',sorted:'',rejected:'',dispo:''};return w.hold}
+function holdText(inc){const h=holdOf(inc);if(!h.lot&&!h.qty)return 'Hold lot / quantity: not recorded yet.';
+return 'Hold lot '+h.lot+' · '+h.qty+' parts held'+(h.sorted!==''?' · '+h.sorted+' sorted':'')+(h.rejected!==''?' · '+h.rejected+' rejected in sorting':'')+(h.dispo?' · disposition: '+h.dispo:'')}
+function syncHold(){const inc=INCIDENTS[curIncident];if(!inc)return;const h=holdOf(inc);
+$('holdLot').value=h.lot;$('holdQty').value=h.qty;$('holdSorted').value=h.sorted;$('holdRejected').value=h.rejected;$('holdDispo').value=h.dispo;
+document.querySelectorAll('.holdField').forEach(e=>e.disabled=!canEdit());
+$('holdNote').textContent=holdText(inc)+' Saved per case in this browser.'}
+function saveHold(){if(!canEdit())return;const inc=INCIDENTS[curIncident],h=holdOf(inc);
+h.lot=$('holdLot').value.trim();h.qty=$('holdQty').value;h.sorted=$('holdSorted').value;h.rejected=$('holdRejected').value;h.dispo=$('holdDispo').value;
+saveWf();$('holdNote').textContent=holdText(inc)+' Saved per case in this browser.';
+if(wf(inc).contain.every(Boolean)&&h.lot&&+h.qty>0){$('checkNote').textContent='Containment complete — '+holdText(inc);audit('Containment hold recorded',inc.id+' · '+holdText(inc));advanceLoop('Containment checklist')}}
 function checklist(){if(!canEdit()){buildWorkflow();return}const inc=INCIDENTS[curIncident],w=wf(inc);
 w.contain=[...document.querySelectorAll('.containBox')].map(b=>b.checked);const done=w.contain.filter(Boolean).length;
-if(done===4){$('timeline').innerHTML+=`<div><b>Containment recorded</b><br><span class="muted">All four items done on ${escHtml(inc.id)}. 8D owner: quality engineer.</span></div>`;advanceLoop('Containment checklist')}
+if(done===4){const h=holdOf(inc);
+if(!h.lot||!(+h.qty>0)){$('checkNote').textContent='4 of 4 ticked — now record the hold lot reference and quantity held below to complete containment.';saveWf();buildWorkflow();toast('Record hold lot + quantity held to complete containment');$('holdLot').focus();return}
+$('timeline').innerHTML+=`<div><b>Containment recorded</b><br><span class="muted">All four items done on ${escHtml(inc.id)}. ${escHtml(holdText(inc))} 8D owner: quality engineer.</span></div>`;audit('Containment hold recorded',inc.id+' · '+holdText(inc));advanceLoop('Containment checklist')}
 else{saveWf();buildWorkflow();audit('Containment checklist',done+' of 4 done on '+inc.id)}}
 /* ---------- PLC ---------- */
 let plcTimer=null,parts=[];
@@ -1009,6 +1030,11 @@ let a='I can answer from the inspection records and SOP-01 to SOP-10. Try asking
 if(s.includes('torque')||s.includes('bolt'))a=PRESETS[1][1];
 else if(s.includes('scratch'))a=PRESETS[0][1];
 else if(s.includes('worst')||s.includes('which line'))a=PRESETS[2][1];
+else if(s.includes('crack'))a='SOP-07: any crack is customer-critical — stop, hold stock since the last good check, and escalate to the shift quality lead at once (SOP-05). Do not sort-and-release cracked parts; disposition is scrap unless the quality manager gives a written concession.';
+else if(s.includes('dent'))a='SOP-08: check handling and tray condition first, then fixture contact points. Hold and sort stock since the last good check, record the hold lot and quantity, and run a first-piece check before restart.';
+else if(s.includes('first-piece')||s.includes('first piece'))a='SOP-09: after any tooling change, adjustment or restart, the first piece is checked against every critical characteristic and signed off before the line runs. No sign-off, no production.';
+else if(s.includes('contain')||s.includes('quarantine')||s.includes('hold stock'))a='SOP-10: hold all stock since the last good check, tag it with the hold lot reference and quantity, sort 100% where the defect is detectable, and record disposition (release good stock, rework, scrap or concession) on the case before closure.';
+else if(s.includes('misalign')||s.includes('datum')||s.includes('clamp'))a='SOP-03: verify datum pins and clamp pressure, check the tightening sequence, then measure ten parts. If Cpk is below 1.33, notify process engineering before running.';
 else if(s.includes('contamin'))a='SOP-04: quarantine affected lots, check filter change dates and glove discipline, follow the wipe-down schedule, and re-inspect before release.';
 else if(s.includes('escalat'))a='SOP-05: escalate to the shift quality lead when the defect rate passes twice the baseline, any crack is found, or a customer-critical characteristic fails. Log it within one hour.';
 else if(s.includes('pareto')||s.includes('most defects'))a='Scratch (842) and torque failure (611) are the top two over 180 days. Together they are more than half of all rejects, so they get fixed first.';
@@ -1122,15 +1148,19 @@ const CAPA_D=[['D1 Team','Names / roles'],['D2 Problem description','What, where
 let CAPA=safeGet('pqc_capa',null,'object')||{'D1 Team':'Line owner FS1, shift quality lead, OP12 operator','D2 Problem description':'FS1 scratch rejects 0.65% → 2.81%, above 2% limit, OP12','D3 Containment':'Hold stock since last good check; inspect padding/guides'};
 let CAPA_BY=safeGet('pqc_capa_by',{},'object');
 function capaFor(){const id=INCIDENTS[curIncident].id;if(!CAPA_BY[id])CAPA_BY[id]=(id==='INC-001'?Object.assign({},CAPA):{});return CAPA_BY[id]}
-function buildCapa(){const cur=capaFor();$('capaForm').innerHTML=CAPA_D.map(([k,h])=>`<div><label for="capa_${k}">${k}</label><input id="capa_${k}" placeholder="${h}" value="${escHtml(cur[k]||'')}" ${canEdit()?'':'disabled'} oninput="capaPct()"></div>`).join('');capaPct()}
+function buildCapa(){const cur=capaFor();$('capaForm').innerHTML=CAPA_D.map(([k,h])=>`<div><label for="capa_${k}">${k}</label><input id="capa_${k}" placeholder="${h}" value="${escHtml(cur[k]||'')}" ${canEdit()?'':'disabled'} oninput="capaPct()">
+<div class="row" style="gap:6px;margin-top:4px"><input id="capaOwner_${k}" aria-label="${k} owner" placeholder="Owner" style="flex:1;min-width:90px" value="${escHtml(cur[k+' owner']||'')}" ${canEdit()?'':'disabled'} oninput="capaPct()"><input id="capaDue_${k}" aria-label="${k} due date" type="date" style="flex:1;min-width:120px" value="${escHtml(cur[k+' due']||'')}" ${canEdit()?'':'disabled'} oninput="capaPct()"></div></div>`).join('');capaPct()}
 function capaPct(){const done=CAPA_D.filter(([k])=>($('capa_'+k)&&$('capa_'+k).value.trim())).length;
-$('capaPct').textContent=done+' of 8 complete ('+Math.round(done/8*100)+'%).';return done}
+const owned=CAPA_D.filter(([k])=>($('capaOwner_'+k)&&$('capaOwner_'+k).value.trim())).length;
+const today=new Date().toISOString().slice(0,10);
+const overdue=CAPA_D.filter(([k])=>{const d=$('capaDue_'+k);return d&&d.value&&d.value<today&&!$('capa_'+k).value.trim()}).map(([k])=>k.split(' ')[0]);
+$('capaPct').textContent=done+' of 8 complete ('+Math.round(done/8*100)+'%) · '+owned+' of 8 with an owner'+(overdue.length?' · OVERDUE: '+overdue.join(', '):'')+'.';return done}
 function saveCapa(){if(!canEdit()){toast('View access cannot edit the 8D');return}
-const cur=capaFor();CAPA_D.forEach(([k])=>cur[k]=$('capa_'+k).value.trim());localStorage.setItem('pqc_capa_by',JSON.stringify(CAPA_BY));if(INCIDENTS[curIncident].id==='INC-001'){CAPA=cur;localStorage.setItem('pqc_capa',JSON.stringify(CAPA))}
+const cur=capaFor();CAPA_D.forEach(([k])=>{cur[k]=$('capa_'+k).value.trim();cur[k+' owner']=$('capaOwner_'+k).value.trim();cur[k+' due']=$('capaDue_'+k).value});localStorage.setItem('pqc_capa_by',JSON.stringify(CAPA_BY));if(INCIDENTS[curIncident].id==='INC-001'){CAPA=cur;localStorage.setItem('pqc_capa',JSON.stringify(CAPA))}
 const done=capaPct();$('capaNote').textContent='Saved '+new Date().toLocaleTimeString()+' · '+done+' of 8 complete';
 wf(INCIDENTS[curIncident]).capa=(done===8);if(done===8){$('timeline').innerHTML+=`<div><b>8D complete</b><br><span class="muted">D1–D8 recorded. Lesson owner: quality manager.</span></div>`;advanceLoop('8D / CAPA')}
 else{audit('8D saved',INCIDENTS[curIncident].id+' · '+done+' of 8');toast('8D saved — '+(8-done)+' section(s) left before the lesson step')}}
-function exportCapa(){const inc=INCIDENTS[curIncident];const txt='8D REPORT — '+inc.id+' '+inc.title+' ('+inc.line+' '+inc.checkpoint+')\n'+CAPA_D.map(([k])=>k+': '+($('capa_'+k).value||'—')).join('\n');
+function exportCapa(){const inc=INCIDENTS[curIncident];const txt='8D REPORT — '+inc.id+' '+inc.title+' ('+inc.line+' '+inc.checkpoint+')\n'+CAPA_D.map(([k])=>k+': '+($('capa_'+k).value||'—')+'\n  Owner: '+($('capaOwner_'+k).value||'—')+' · Due: '+($('capaDue_'+k).value||'—')).join('\n');
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='8D-'+inc.id+'.txt';a.click();audit('8D exported',inc.id)}
 /* ---------- cost of poor quality ---------- */
 const COPQ=[['FS1',1240,860,42,6.5],['SPR4.1',520,390,18,3.2],['SPR8',460,310,14,2.4],['ESA4.0',300,210,10,1.8]];
@@ -1186,7 +1216,7 @@ function copyWeekly(){if(!lastWeekly)generateWeekly(true);const done=()=>toast('
 if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(lastWeekly).then(done,()=>fallbackCopy(lastWeekly,done));else fallbackCopy(lastWeekly,done)}
 function emailWeekly(){if(!lastWeekly)generateWeekly(true);
 const subj='Weekly quality report — last '+$('weeklyPeriod').value+' days';
-audit('Weekly report emailed','Kotesh Avvari + Bharath K');
+audit('Weekly report email opened (press Send in mail app)','Kotesh Avvari + Bharath K');
 location.href='mailto:avvari.kotesh@ranegroup.com,k.bharath-contr@ranegroup.com?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(lastWeekly);
 toast('Mail app opening with the weekly report to Kotesh Avvari + Bharath K')}
 /* ---------- line comparison radar ---------- */
@@ -1247,7 +1277,7 @@ x.strokeStyle='#dc6803';x.setLineDash([7,5]);x.beginPath();for(let i=0;i<=horizo
 x.fillStyle='#475467';x.fillText('last 30 days',46,h-10);x.fillText('forecast +'+horizon+' days',w-128,h-10);
 x.fillStyle='#dc6803';x.beginPath();x.arc(X(total-1),Y(f.fH),4,0,7);x.fill();x.fillText(f.fH.toFixed(2)+'%',X(total-1)-44,Y(f.fH)-10)}
 function forecastText(){const horizon=+$('fcHorizon').value||14;return 'PREDICTIVE ALERT FORECAST — Plant Quality Copilot\nHorizon '+horizon+' days · alerts route to Kotesh Avvari + Bharath K\n\n'+LINES.map(l=>{const f=fcStats(l);return l.name+': now '+l.rate.toFixed(2)+'%, trend '+(f.slope>=0?'+':'')+(f.slope*100).toFixed(1)+' bp/day, forecast '+f.fH.toFixed(2)+'% in '+horizon+' days vs '+f.limit+'% limit, '+(f.days===null?'no crossing in 90 days':f.days===0?'already over limit':'crosses in ~'+f.days+' days')+' — '+f.risk+': '+f.action}).join('\n')+'\n\nMethod: linear trend + EWMA on last 30 days, ±1σ band. Early warning only; confirm at the checkpoint before acting.'}
-function emailForecast(){audit('Forecast emailed','Kotesh Avvari + Bharath K');location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[Forecast] Predictive alert — lines vs limit')+'&body='+encodeURIComponent(forecastText());$('fcMailNote').textContent='Mail app opening to Kotesh + Bharath with the forecast filled in.';toast('Mail app opening with the forecast')}
+function emailForecast(){audit('Forecast email opened (press Send in mail app)','Kotesh Avvari + Bharath K');location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[Forecast] Predictive alert — lines vs limit')+'&body='+encodeURIComponent(forecastText());$('fcMailNote').textContent='Mail app opening to Kotesh + Bharath with the forecast filled in.';toast('Mail app opening with the forecast')}
 function copyForecast(){const t=forecastText(),done=()=>toast('Forecast copied — paste it anywhere');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(done);else done()}
 let lastWhatif=null;
 function whatifPreset(k){const set=(d,dn)=>{$('wiDefect').value=d;$('wiDown').value=dn};
@@ -1271,7 +1301,7 @@ card('SAVING / MONTH',inr(saveMonth+downSave),inr(saveMonth)+' rejects + '+inr(d
 `</div><p class="small muted" style="margin-top:10px">${l.name} with ${red}% fewer defects and ${down}% less downtime: ${l.rate.toFixed(2)}% → ${newRate.toFixed(2)}% rejects, FPY ${l.fpy.toFixed(1)}% → ${newFpy.toFixed(1)}%, OEE ${oee.toFixed(1)}% → ${newOee.toFixed(1)}%. ${newRate<=limit?'That brings the line back inside its '+limit+'% limit.':'Still above the '+limit+'% limit — combine fixes or go deeper.'}</p>`}
 function whatifText(){if(!lastWhatif)buildWhatif();const w=lastWhatif;return 'WHAT-IF SCENARIO — '+w.line+'\nDefect reduction '+w.red+'%, downtime reduction '+w.down+'%, '+w.vol+' parts/day, '+w.days+' days/month, ₹'+w.cost+'/reject.\nReject rate '+w.rate.toFixed(2)+'% -> '+w.newRate.toFixed(2)+'% (limit '+w.limit+'%)\nFirst-pass yield '+w.fpy.toFixed(1)+'% -> '+w.newFpy.toFixed(1)+'%\nOEE '+w.oee.toFixed(1)+'% -> '+w.newOee.toFixed(1)+'%\nRejects avoided '+Math.round(w.savedDay)+'/day\nSaving '+inr(w.total)+'/month ('+inr(w.total*12)+'/year)\n\n— Plant Quality Copilot what-if simulator'}
 function saveWhatifTarget(){if(!lastWhatif)buildWhatif();localStorage.setItem('pqc_whatif',JSON.stringify(lastWhatif));audit('What-if target saved',lastWhatif.line+' · −'+lastWhatif.red+'% defects → '+lastWhatif.newRate.toFixed(2)+'%');$('wiNote').textContent='Target saved for '+lastWhatif.line+': '+lastWhatif.newRate.toFixed(2)+'% rejects, saving '+inr(lastWhatif.total)+'/month.';toast('What-if target saved for '+lastWhatif.line)}
-function emailWhatif(){audit('What-if emailed','Kotesh Avvari + Bharath K');location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[What-if] '+(lastWhatif?lastWhatif.line:'Line')+' scenario')+'&body='+encodeURIComponent(whatifText());toast('Mail app opening with the scenario')}
+function emailWhatif(){audit('What-if email opened (press Send in mail app)','Kotesh Avvari + Bharath K');location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[What-if] '+(lastWhatif?lastWhatif.line:'Line')+' scenario')+'&body='+encodeURIComponent(whatifText());toast('Mail app opening with the scenario')}
 
 
 /* ---------- training matrix + document control ---------- */
@@ -1677,7 +1707,7 @@ function ackHandover(i){if(!canEdit()){toast('View access is read-only');return}
 function handoverText(){const h=HANDOVERS[0];if(!h)return 'No shift handover recorded yet. The log is on the Overview page.';
  return 'Latest shift handover ('+h.shift+', '+h.line+', '+h.t+'):\n'+h.from+' → '+h.to+'\nHappened: '+h.summary+'\nWatch / do next: '+h.watch+'\n'+(h.ackBy?'Acknowledged by '+h.ackBy+' at '+h.ackAt+'.':'Not yet acknowledged by the incoming shift.')}
 function emailHandover(){const h=HANDOVERS[0];if(!h){toast('Record a handover first');return}
- audit('Handover emailed',h.shift+' · '+h.line);
+ audit('Handover email opened (press Send in mail app)',h.shift+' · '+h.line);
  location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[Handover] '+h.shift+' · '+h.line)+'&body='+encodeURIComponent(handoverText()+'\n\nConsole: https://kotesh-avvari.github.io/Plant-quality-copilot/#overview');
  toast('Mail app opening with the handover to Kotesh + Bharath')}
 function isoDay(d){return d.toISOString().slice(0,10)}
@@ -1718,7 +1748,7 @@ function removeCalibration(i){if(!canEdit()){toast('View access is read-only');r
 function calibrationText(){const due=CALS.filter(c=>calDays(c)<=14).sort((a,z)=>calDays(a)-calDays(z));
  if(!due.length)return 'Calibration: all '+CALS.length+' tracked instruments are OK, none due within 14 days. Full list is on the Lines page.';
  return 'Calibration due / overdue ('+due.length+' of '+CALS.length+' instruments):\n'+due.map(c=>'• '+c.name+' ('+c.station+', owner '+c.owner+') — due '+isoDay(calDue(c))+' · '+calStatus(c)[1]).join('\n')+'\n\nAn expired torque tool is how drift starts — calibrate before the station runs (SOP-06).'}
-function emailCalibration(){audit('Calibration list emailed','Kotesh Avvari + Bharath K');
+function emailCalibration(){audit('Calibration list email opened (press Send in mail app)','Kotesh Avvari + Bharath K');
  location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('[Calibration] Due / overdue instruments')+'&body='+encodeURIComponent(calibrationText()+'\n\nConsole: https://kotesh-avvari.github.io/Plant-quality-copilot/#lines');
  const n=$('calNote');if(n)n.textContent='Mail app opening to Kotesh + Bharath with the due list.';toast('Mail app opening with the calibration list')}
 

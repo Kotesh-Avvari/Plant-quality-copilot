@@ -1,0 +1,6 @@
+# Optional heavy extras: real embeddings + vector DB + LangGraph agent
+-r requirements.txt
+chromadb
+sentence-transformers
+langgraph
+langchain-core

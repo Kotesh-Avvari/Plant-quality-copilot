@@ -1,5 +1,2 @@
-chromadb
-sentence-transformers
-numpy
-langgraph
-langchain-core
+# Core demo (app.py / copilot_v2.py / eval) — light, installs in seconds
+numpy>=1.26
