@@ -1054,6 +1054,14 @@ const PRESETS=[
 function addMsg(t,me){const d=document.createElement('div');d.className='msg '+(me?'me':'bot');d.textContent=t;$('chat').appendChild(d);$('chat').scrollTop=1e6}
 function worstLineAnswer(){const sorted=[...LINES].sort((a,b)=>b.rate-a.rate),w=sorted[0],lim=lineLimit(w);
  return w.name+' is highest at '+w.rate.toFixed(2)+'% rejects'+(w.rate>lim?', above its '+lim+'% limit.':' , inside its '+lim+'% limit.')+'\n\n'+sorted.slice(1).map(l=>l.name+' '+l.rate.toFixed(2)+'% (limit '+lineLimit(l)+'%, '+(isBad(l)?'above limit':'in control')+')').join(' · ')+'.'}
+function paretoAnswer(){refreshPareto();const tot=PARETO.reduce((a,b)=>a+b[1],0),top=PARETO.slice(0,2),share=top.reduce((a,b)=>a+b[1],0)/tot*100;
+ return 'Last 30 days Pareto: '+PARETO.map(x=>x[0]+' '+x[1].toLocaleString('en-IN')).join(' · ')+'.\n\n'+top.map(x=>x[0]).join(' and ')+' together are '+share.toFixed(1)+'% of '+tot.toLocaleString('en-IN')+' defects, so they get fixed first.'}
+function oeeAnswer(){const rows=LINES.map(l=>{const[a,pf]=OEE[l.name]||[90,93];return{name:l.name,oee:a*pf*l.fpy/10000,fpy:l.fpy}}).sort((a,b)=>b.oee-a.oee);
+ return 'OEE is availability × performance × quality. '+rows.map(r=>r.name+' '+r.oee.toFixed(1)+'% (FPY '+r.fpy.toFixed(1)+'%)').join(' · ')+'.\n\n'+rows[rows.length-1].name+' trails — lifting its first-pass yield lifts OEE directly.'}
+function shiftAnswer(){const rows=buildDataRows().slice(-2160);const sh=['A','B','C'].map(x=>{const r=rows.filter(y=>y.shift===x),um={};r.forEach(y=>um[y.day+'|'+y.line]=y.units);const u=Object.values(um).reduce((a,b)=>a+b,0),d=r.reduce((a,y)=>a+y.defects,0);return{x,rate:d/u*100,d,u}}).sort((a,b)=>b.rate-a.rate);
+ return 'Last 30 days by shift: '+sh.map(x=>'Shift '+x.x+' '+x.rate.toFixed(2)+'% ('+x.d.toLocaleString('en-IN')+' defects / '+x.u.toLocaleString('en-IN')+' units)').join(' · ')+'.\n\nShift '+sh[0].x+' runs highest — check staffing, tooling-change timing and first-piece discipline there before changing the process.'}
+function downtimeAnswer(){const rows=DOWNTIME.slice().sort((a,b)=>b[3]-a[3]),tot=rows.reduce((a,b)=>a+b[3],0),top=rows.slice(0,2),share=top.reduce((a,b)=>a+b[3],0)/tot*100;
+ return 'Last 30 days downtime: '+top.map(d=>d[0]+' on '+d[1]+' '+d[3]+' minutes ('+d[2]+' stops)').join(', then ')+'.\n\nTogether they are '+share.toFixed(1)+'% of '+tot.toLocaleString('en-IN')+' unplanned minutes — start there.'}
 function askPreset(i){showPage('copilot');addMsg(PRESETS[i][0],1);setTimeout(()=>addMsg(i===2?worstLineAnswer():PRESETS[i][1]),350)}
 function ask(){const q=$('q').value.trim();if(!q)return;$('q').value='';addMsg(q,1);const s=q.toLowerCase();
 let a='I can answer from the inspection records and SOP-01 to SOP-10. Try asking about a line, a defect, or a procedure — for example, “What should we check when torque fails?”';
@@ -1067,17 +1075,17 @@ else if(s.includes('contain')||s.includes('quarantine')||s.includes('hold stock'
 else if(s.includes('misalign')||s.includes('datum')||s.includes('clamp'))a='SOP-03: verify datum pins and clamp pressure, check the tightening sequence, then measure ten parts. If Cpk is below 1.33, notify process engineering before running.';
 else if(s.includes('contamin'))a='SOP-04: quarantine affected lots, check filter change dates and glove discipline, follow the wipe-down schedule, and re-inspect before release.';
 else if(s.includes('escalat'))a='SOP-05: escalate to the shift quality lead when the defect rate passes twice the baseline, any crack is found, or a customer-critical characteristic fails. Log it within one hour.';
-else if(s.includes('pareto')||s.includes('most defects'))a='Scratch (842) and torque failure (611) are the top two over 180 days. Together they are more than half of all rejects, so they get fixed first.';
+else if(s.includes('pareto')||s.includes('most defects'))a=paretoAnswer();
 else if(s.includes('acknowledge')||s.includes('owner')){const ci=INCIDENTS[curIncident];a=ci.id+' ('+ci.title+') is routed to the '+ci.line+' line owner with the shift quality lead copied. If it is not acknowledged in 30 minutes it escalates to the quality manager. All alerts currently route to both Kotesh Avvari (avvari.kotesh@ranegroup.com) and Bharath K (k.bharath-contr@ranegroup.com).'}
-else if(s.includes('oee'))a='OEE is availability × performance × quality. ESA4.0 leads at about 88%, FS1 trails near 75% because quality (93.9% first-pass yield) and performance both drag. Fix FS1 scratch first — it lifts quality and OEE together.';
+else if(s.includes('oee'))a=oeeAnswer();
 else if(s.includes('spc')||s.includes('control limit')||s.includes('p-chart')||s.includes('stable'))a='The FS1 p-chart plots reject rate in subgroups of 400 against 3-sigma control limits. Points outside the limits mean the process changed. FS1 shows run/trend rule hits from the upward drift, so investigate OP12 fixture and guides rather than treating it as a bad hour.';
 else if(s.includes('handover')||s.includes('hand over'))a=handoverText();
 else if(s.includes('calibrat')||s.includes('gauge due')||s.includes('tool due'))a=calibrationText();
-else if(s.includes('shift'))a='Shift C rejects run highest (about 1.84% vs 1.27% on Shift A, last 30 days). Check staffing, tooling-change timing and first-piece discipline on nights before changing the process.';
+else if(s.includes('shift'))a=shiftAnswer();
 else if(s.includes('supplier')||s.includes('scar')||s.includes('ppm')||s.includes('incoming'))a=supplierText();
 else if(s.includes('lpa')||s.includes('layered'))a=lpaText();
 else if(s.includes('audit')||s.includes('who did'))a='The audit log (Admin → Setup & audit) records sign-ins, acknowledgements, containment ticks and access changes with person and time. It is stored in this browser; the server deployment writes it centrally.';
-else if(s.includes('downtime')||s.includes('stopped')||s.includes('stop reason'))a='Last 30 days tooling change/adjustment on FS1 is the top unplanned stop reason (612 minutes), then fixture cleaning and debris (438). Fix tooling discipline and OP12 cleaning first — together they are over a third of lost time.';
+else if(s.includes('downtime')||s.includes('stopped')||s.includes('stop reason'))a=downtimeAnswer();
 else if(s.includes('weekly')||s.includes('report'))a='The weekly report is on the Overview page — pick 7, 14 or 30 days and press Generate. It compares each line with the previous period, lists open incidents, top defect and downtime reason, and next week’s actions. Download, copy, or email it to Kotesh Avvari + Bharath K.';
 else if(s.includes('radar')||s.includes('compare')||s.includes('best line')||s.includes('worst line'))a='The radar on the Lines page compares every line on quality, reject control, availability, performance, OEE and stability — further out is better. ESA4.0 ranks first overall; FS1 ranks last, weakest on reject control, so FS1 scratch stays the first job.';
 else if(s.includes('forecast')||s.includes('predict')||s.includes('cross')||s.includes('next alert'))a=forecastText();
