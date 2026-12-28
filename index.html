@@ -706,7 +706,7 @@ html[data-theme=dark] .dataTableWrap td{border-color:#1d3557}
 <script>function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 const $=id=>document.getElementById(id);
-function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',4200)}
+let toastTimer=null;function toast(m){const t=$('toast');if(!t)return;t.textContent=m;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',4200)}
 /* ---------- audit log ---------- */
 let AUDIT=[];try{AUDIT=JSON.parse(localStorage.getItem('pqc_audit')||'[]')}catch(e){}
 function audit(action,detail){AUDIT.unshift({t:new Date().toLocaleString(),who:(typeof CURRENT!=='undefined'&&CURRENT?CURRENT.email:'—'),action,detail:detail||''});AUDIT=AUDIT.slice(0,200);localStorage.setItem('pqc_audit',JSON.stringify(AUDIT));buildAudit()}
@@ -827,7 +827,9 @@ d.forEach((v,i)=>{const bw=(w-62)/d.length,bh=(h-58)*v[1]/900,px=46+i*bw;x.fillS
 /* ---------- build sections ---------- */
 function ring(pct,label,big,delta,color){const r=40,c=2*Math.PI*r,off=c*(1-Math.min(pct,100)/100);
 return `<section class="card kpi"><div class="ring"><svg width="94" height="94"><circle cx="47" cy="47" r="${r}" fill="none" stroke="#e6edf6" stroke-width="10"/><circle cx="47" cy="47" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 47 47)"/></svg><b>${Math.round(pct)}%</b></div><div><div class="lbl">${label}</div><div class="big">${big}</div><div class="muted small">${delta}</div></div></section>`}
-function buildKpis(){$('kpis').innerHTML=ring(96.6,'First-pass yield','96.6%','Down 0.8 pts this week — FS1','#2865fa')+ring(72,'Open incidents','3','72% acknowledged · 1 high','#d92d20')+ring(100,'SOP search check','1.00','10 SOPs · 8 of 8 test questions','#12b76a')+ring(88,'Stations reporting','45','88% reporting in the last hour','#7a5af8')}
+function openIncidents(){return INCIDENTS.filter(n=>!(wf(n).capa&&wf(n).lesson))}
+function buildKpis(){const open=openIncidents(),acked=open.filter(n=>wf(n).ack).length,ackPct=open.length?Math.round(acked/open.length*100):100,high=open.filter(n=>n.sev==='High').length;
+$('kpis').innerHTML=ring(96.6,'First-pass yield','96.6%','Down 0.8 pts this week — FS1','#2865fa')+ring(ackPct,'Open incidents',String(open.length),open.length?ackPct+'% acknowledged · '+high+' high':'All loops closed','#d92d20')+ring(100,'SOP search check','1.00','10 SOPs · 8 of 8 test questions','#12b76a')+ring(88,'Stations reporting','45','88% reporting in the last hour','#7a5af8')}
 function buildLines(){$('lineCards').innerHTML=LINES.map((l,i)=>`<article class="card">
 <div class="row"><h2>${l.name}</h2><span class="spacer"></span><span class="pill ${l.bad?'red':'green'}">${l.bad?'Above critical limit':'In control'}</span></div>
 <div class="metrics"><div><b>${l.fpy}%</b><span class="muted small">first-pass yield</span></div><div><b>${l.rate}%</b><span class="muted small">rejects now</span></div><div><b>${l.avg}%</b><span class="muted small">180-day average</span></div></div>
@@ -925,7 +927,7 @@ function prepareNextMail(){const inc=INCIDENTS[curIncident],nx=nextStep(inc);$('
   $('mailBody').value=buildMailBody(inc,'Next step in the loop: '+nx.label+'.\nOwner: '+nx.owner+'.\nStatus: '+nx.detail+'.')}
  else{$('mailSubject').value='['+inc.id+'] Loop closed — ready for quality review';
   $('mailBody').value=buildMailBody(inc,'Acknowledgement, containment, 8D and the knowledge-base lesson are all recorded. Ready for quality review sign-off.')}}
-function advanceLoop(completedLabel){saveWf();buildWorkflow();prepareNextMail();const inc=INCIDENTS[curIncident],nx=nextStep(inc);
+function advanceLoop(completedLabel){saveWf();buildWorkflow();updateIncBadge();prepareNextMail();const inc=INCIDENTS[curIncident],nx=nextStep(inc);
  audit('Loop step completed',inc.id+' · '+completedLabel+(nx?' → next: '+nx.label+' ('+nx.owner+')':' → loop closed'));notify(nx?'⏭ '+inc.id+' next: '+nx.label:'✅ '+inc.id+' loop closed',nx?'Owner: '+nx.owner+' · '+nx.detail:'Lesson is in the knowledge base.',curIncident,nx?'':'done');buildSla();
  toast(nx?completedLabel+' done. Next: '+nx.label+' — '+nx.owner+'. Tap “Email next owner”.':inc.id+' loop closed — lesson is in the knowledge base.')}
 function goContainment(){showPage('copilot');setTimeout(()=>$('containmentTitle').scrollIntoView({behavior:'smooth',block:'center'}),80)}
@@ -941,9 +943,12 @@ function openMailApp(){const to=$('mailTo').value.trim()||ALERT_RECIPIENTS;
  mailto(to,$('mailSubject').value,$('mailBody').value)}
 function emailNextOwner(){prepareNextMail();openMailApp()}
 function copyMail(){const txt='To: '+$('mailTo').value+'\nSubject: '+$('mailSubject').value+'\n\n'+$('mailBody').value;
- const done=()=>toast('Email text copied — paste it into any mail app');
- if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt,done));else fallbackCopy(txt,done)}
-function fallbackCopy(txt,done){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){toast('Copy blocked by the browser — select the message text manually')}ta.remove()}
+ const done=()=>{const n=$('mailNote');if(n)n.textContent='Email text copied at '+new Date().toLocaleTimeString()+' — paste it into any mail app.';toast('Email text copied — paste it into any mail app')};
+ const fail=()=>{const n=$('mailNote');if(n)n.textContent='Copy was blocked by the browser — tap inside the message, select all, and copy manually.';toast('Copy blocked by the browser — select the message text manually')};
+ if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt,done,fail));else fallbackCopy(txt,done,fail)}
+function fallbackCopy(txt,done,fail){const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.left='-9999px';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();try{ta.setSelectionRange(0,txt.length)}catch(e){}
+ let ok=false;try{ok=document.execCommand('copy')}catch(e){ok=false}ta.remove();
+ if(ok)done();else if(fail)fail();else toast('Copy blocked by the browser — select the message text manually')}
 
 function selectIncident(i){curIncident=i;const inc=INCIDENTS[i];
 $('incidentList').innerHTML=INCIDENTS.map((n,k)=>`<div class="inc ${k===i?'sel':''}" role="button" tabindex="0" aria-label="Open ${escHtml(n.id)} ${escHtml(n.title)}" onclick="selectIncident(${k})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectIncident(${k})}"><div class="row"><b>${escHtml(n.id)} · ${escHtml(n.title)}</b><span class="spacer"></span><span class="pill ${escHtml(n.cls)}">${escHtml(n.sev)}</span></div><div class="muted small" style="margin-top:5px">${escHtml(n.meta)}</div><div style="margin-top:7px"><span class="slaChip ${slaState(n).cls}" data-sla-chip="${n.id}">${slaState(n).label}</span></div></div>`).join('');
@@ -1522,7 +1527,9 @@ function checkSlaBreaches(){INCIDENTS.forEach((inc,i)=>{const st=slaState(inc);
   notify('⛔ SLA breached · '+inc.id+' '+st.step.label,inc.title+' — '+fmtLeft(st.left)+'. Escalated to quality manager (Kotesh Avvari + Bharath K).',i,'breach');
   audit('SLA breached',inc.id+' · '+st.step.label+' · '+fmtLeft(st.left));toast('⛔ SLA breached: '+inc.id+' '+st.step.label)}}})}
 function startSlaTicker(){checkSlaBreaches();buildSla();setInterval(()=>{if(document.hidden)return;checkSlaBreaches();buildSla()},30000)}
-function updateIncBadge(){const b=$('incBadge');if(b)b.textContent=INCIDENTS.filter(n=>!(wf(n).capa&&wf(n).lesson)).length}
+function updateIncBadge(){const open=openIncidents().length;const b=$('incBadge');if(b){b.textContent=open;b.style.display=open?'':'none'}
+ document.querySelectorAll('.bbadge').forEach(x=>{x.textContent=open;x.style.display=open?'':'none'});
+ if($('kpis')&&typeof buildKpis==='function')buildKpis()}
 function fillIncidentLines(){const sel=$('newIncLine');if(!sel)return;const cur=sel.value;sel.innerHTML=LINES.map(l=>`<option>${escHtml(l.name)}</option>`).join('');if(cur)sel.value=cur}
 function createIncident(){if(!canEdit()){toast('View access is read-only');return}
  const title=$('newIncTitle').value.trim(),line=$('newIncLine').value,checkpoint=$('newIncCheckpoint').value.trim()||'OP—',type=$('newIncType').value,sev=$('newIncSev').value,metaObs=$('newIncMeta').value.trim();
@@ -1536,7 +1543,7 @@ function createIncident(){if(!canEdit()){toast('View access is read-only');retur
   text:'',tree:null,mail:''};
  INCIDENTS.push(inc);
  const custom=INCIDENTS.filter(n=>n.detectedAt);localStorage.setItem('pqc_incidents',JSON.stringify(custom));
- const idx=INCIDENTS.length-1;selectIncident(idx);applyRole();
+ const idx=INCIDENTS.length-1;selectIncident(idx);updateIncBadge();applyRole();
  notify((sev==='High'?'🔴 ':'🟠 ')+id+' created · '+title,inc.meta+' — routed to Kotesh Avvari + Bharath K. Acknowledge within '+(typeof THR!=='undefined'?THR.ack:30)+' min.',idx,'');
  audit('Incident created',id+' · '+title+' · '+line+' '+checkpoint+' · '+sev);
  $('newIncNote').textContent=id+' created — failure tree generated below, SLA timers running, bell notified, escalation email drafted on the Copilot page.';
