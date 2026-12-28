@@ -1062,11 +1062,17 @@ function shiftAnswer(){const rows=buildDataRows().slice(-2160);const sh=['A','B'
  return 'Last 30 days by shift: '+sh.map(x=>'Shift '+x.x+' '+x.rate.toFixed(2)+'% ('+x.d.toLocaleString('en-IN')+' defects / '+x.u.toLocaleString('en-IN')+' units)').join(' · ')+'.\n\nShift '+sh[0].x+' runs highest — check staffing, tooling-change timing and first-piece discipline there before changing the process.'}
 function downtimeAnswer(){const rows=DOWNTIME.slice().sort((a,b)=>b[3]-a[3]),tot=rows.reduce((a,b)=>a+b[3],0),top=rows.slice(0,2),share=top.reduce((a,b)=>a+b[3],0)/tot*100;
  return 'Last 30 days downtime: '+top.map(d=>d[0]+' on '+d[1]+' '+d[3]+' minutes ('+d[2]+' stops)').join(', then ')+'.\n\nTogether they are '+share.toFixed(1)+'% of '+tot.toLocaleString('en-IN')+' unplanned minutes — start there.'}
-function askPreset(i){showPage('copilot');addMsg(PRESETS[i][0],1);setTimeout(()=>addMsg(i===2?worstLineAnswer():PRESETS[i][1]),350)}
+function scratchAnswer(){const l=LINES.find(x=>x.name==='FS1')||LINES[0],rows=buildDataRows().slice(-504).filter(r=>r.line===l.name&&r.defect==='scratch'),d=rows.reduce((a,r)=>a+r.defects,0);
+ return 'Scratch rejects on '+l.name+' are at '+l.rate.toFixed(2)+'% (limit '+lineLimit(l)+'%, 180-day average '+l.avg.toFixed(2)+'%). '+d.toLocaleString('en-IN')+' scratch defects in the last 7 days, first seen at OP12.\n\nSOP-01: inspect fixture padding and conveyor guides for wear or trapped debris, clean contact surfaces, check the last tooling change, then run a first-piece inspection.\n\nSOP-05: tell the shift quality lead, log the escalation within one hour, and record containment for stock since the last good check.'}
+function radarAnswer(){const ranked=LINES.map(l=>{const sc=radarScores(l);return{l,sc,tot:avgArr(sc)}}).sort((a,b)=>b.tot-a.tot),last=ranked[ranked.length-1],lo=last.sc.indexOf(Math.min(...last.sc));
+ return 'Line comparison (average of quality, reject control, availability, performance, OEE, stability): '+ranked.map(r=>r.l.name+' '+r.tot.toFixed(0)+'/100').join(' · ')+'.\n\n'+last.l.name+' ranks last, weakest on '+RADAR_AXES[lo].toLowerCase()+' ('+last.sc[lo].toFixed(0)+'/100) — that axis is the first job. Full radar is on the Lines page.'}
+function spcAnswer(){const{pts,n}=spcData(),pbar=pts.reduce((a,b)=>a+b,0)/(pts.length*n),se=Math.sqrt(pbar*(1-pbar)/n),ucl=pbar+3*se,lcl=Math.max(0,pbar-3*se),out=pts.filter(d=>d/n>ucl||d/n<lcl).length;
+ return SPC_LINE+' p-chart: average '+(pbar*100).toFixed(2)+'%, control limits '+(lcl*100).toFixed(2)+'% to '+(ucl*100).toFixed(2)+'% over '+pts.length+' subgroups of '+n+'. '+out+' point(s) outside the limits.\n\n'+(out?'That is a process change to investigate (SOP-02), not normal variation.':'No point breaks the limits — improve the average, do not chase single points.')}
+function askPreset(i){showPage('copilot');addMsg(PRESETS[i][0],1);setTimeout(()=>addMsg(i===0?scratchAnswer():i===2?worstLineAnswer():PRESETS[i][1]),350)}
 function ask(){const q=$('q').value.trim();if(!q)return;$('q').value='';addMsg(q,1);const s=q.toLowerCase();
 let a='I can answer from the inspection records and SOP-01 to SOP-10. Try asking about a line, a defect, or a procedure — for example, “What should we check when torque fails?”';
 if(s.includes('torque')||s.includes('bolt'))a=PRESETS[1][1];
-else if(s.includes('scratch'))a=PRESETS[0][1];
+else if(s.includes('scratch'))a=scratchAnswer();
 else if(s.includes('worst')||s.includes('which line'))a=worstLineAnswer();
 else if(s.includes('crack'))a='SOP-07: any crack is customer-critical — stop, hold stock since the last good check, and escalate to the shift quality lead at once (SOP-05). Do not sort-and-release cracked parts; disposition is scrap unless the quality manager gives a written concession.';
 else if(s.includes('dent'))a='SOP-08: check handling and tray condition first, then fixture contact points. Hold and sort stock since the last good check, record the hold lot and quantity, and run a first-piece check before restart.';
@@ -1076,9 +1082,9 @@ else if(s.includes('misalign')||s.includes('datum')||s.includes('clamp'))a='SOP-
 else if(s.includes('contamin'))a='SOP-04: quarantine affected lots, check filter change dates and glove discipline, follow the wipe-down schedule, and re-inspect before release.';
 else if(s.includes('escalat'))a='SOP-05: escalate to the shift quality lead when the defect rate passes twice the baseline, any crack is found, or a customer-critical characteristic fails. Log it within one hour.';
 else if(s.includes('pareto')||s.includes('most defects'))a=paretoAnswer();
-else if(s.includes('acknowledge')||s.includes('owner')){const ci=INCIDENTS[curIncident];a=ci.id+' ('+ci.title+') is routed to the '+ci.line+' line owner with the shift quality lead copied. If it is not acknowledged in 30 minutes it escalates to the quality manager. All alerts currently route to both Kotesh Avvari (avvari.kotesh@ranegroup.com) and Bharath K (k.bharath-contr@ranegroup.com).'}
+else if(s.includes('acknowledge')||s.includes('owner')){const ci=INCIDENTS[curIncident];a=ci.id+' ('+ci.title+') is routed to the '+ci.line+' line owner with the shift quality lead copied. If it is not acknowledged in '+(typeof THR!=='undefined'?THR.ack:30)+' minutes it escalates to the quality manager. All alerts currently route to both Kotesh Avvari (avvari.kotesh@ranegroup.com) and Bharath K (k.bharath-contr@ranegroup.com).'}
 else if(s.includes('oee'))a=oeeAnswer();
-else if(s.includes('spc')||s.includes('control limit')||s.includes('p-chart')||s.includes('stable'))a='The FS1 p-chart plots reject rate in subgroups of 400 against 3-sigma control limits. Points outside the limits mean the process changed. FS1 shows run/trend rule hits from the upward drift, so investigate OP12 fixture and guides rather than treating it as a bad hour.';
+else if(s.includes('spc')||s.includes('control limit')||s.includes('p-chart')||s.includes('stable'))a=spcAnswer();
 else if(s.includes('handover')||s.includes('hand over'))a=handoverText();
 else if(s.includes('calibrat')||s.includes('gauge due')||s.includes('tool due'))a=calibrationText();
 else if(s.includes('shift'))a=shiftAnswer();
@@ -1087,7 +1093,7 @@ else if(s.includes('lpa')||s.includes('layered'))a=lpaText();
 else if(s.includes('audit')||s.includes('who did'))a='The audit log (Admin → Setup & audit) records sign-ins, acknowledgements, containment ticks and access changes with person and time. It is stored in this browser; the server deployment writes it centrally.';
 else if(s.includes('downtime')||s.includes('stopped')||s.includes('stop reason'))a=downtimeAnswer();
 else if(s.includes('weekly')||s.includes('report'))a='The weekly report is on the Overview page — pick 7, 14 or 30 days and press Generate. It compares each line with the previous period, lists open incidents, top defect and downtime reason, and next week’s actions. Download, copy, or email it to Kotesh Avvari + Bharath K.';
-else if(s.includes('radar')||s.includes('compare')||s.includes('best line')||s.includes('worst line'))a='The radar on the Lines page compares every line on quality, reject control, availability, performance, OEE and stability — further out is better. ESA4.0 ranks first overall; FS1 ranks last, weakest on reject control, so FS1 scratch stays the first job.';
+else if(s.includes('radar')||s.includes('compare')||s.includes('best line')||s.includes('worst line'))a=radarAnswer();
 else if(s.includes('forecast')||s.includes('predict')||s.includes('cross')||s.includes('next alert'))a=forecastText();
 else if(s.includes('what if')||s.includes('what-if')||s.includes('simulat')||s.includes('saving')||s.includes('save if'))a=whatifText()+'\n\nOpen Lines → What-if simulator to move the sliders yourself.';
 else if(s.includes('salary')||s.includes('policy'))a=PRESETS[3][1];
