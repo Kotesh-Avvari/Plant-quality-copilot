@@ -37,6 +37,14 @@ def load_sop(path):
     with open(path) as f:
         return f.read()
 
+def run(arg):
+    if arg.lower().endswith(".csv"):
+        rows = load_csv(arg)
+        print(f"{arg}: {len(rows)} valid rows, {sum(int(r['defects']) for r in rows)} defects, "
+              f"{len({r['day'] for r in rows})} days, lines {sorted({r['line'] for r in rows})}")
+    else:
+        print(load_sop(arg)[:500])
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         raise SystemExit("usage: python3 ingest.py <sop.txt|sop.pdf|records.csv>")
@@ -46,10 +54,3 @@ if __name__ == "__main__":
     except (ValueError, FileNotFoundError) as e:
         raise SystemExit(f"ingest error: {e}")
 
-def run(arg):
-    if arg.lower().endswith(".csv"):
-        rows = load_csv(arg)
-        print(f"{arg}: {len(rows)} valid rows, {sum(int(r['defects']) for r in rows)} defects, "
-              f"{len({r['day'] for r in rows})} days, lines {sorted({r['line'] for r in rows})}")
-    else:
-        print(load_sop(arg)[:500])
