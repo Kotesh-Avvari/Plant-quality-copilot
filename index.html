@@ -760,7 +760,7 @@ const _old=USERS[i].role;USERS[i].role=role;saveUsers();audit('Access changed',U
 function removeUser(i){if(USERS[i].email===ADMIN_EMAIL){toast('The main admin cannot be removed');return}
 if(USERS[i].role==='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');return}
 const n=USERS[i].name;const _e=USERS[i].email;USERS.splice(i,1);saveUsers();audit('Access removed',n+' · '+_e);buildUsers();toast(n+' removed')}
-function resetSavedData(){['pqc_whatif','pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_handover','pqc_calibration','pqc_training','pqc_docs','pqc_suppliers','pqc_lpa'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
+function resetSavedData(){['pqc_whatif','pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_capa_by','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_handover','pqc_calibration','pqc_training','pqc_docs','pqc_suppliers','pqc_lpa'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
 function signIn(){const email=($('passForm').classList.contains('hidden')?$('otpEmail').value:$('uid').value);
 CURRENT=roleOf(email);localStorage.setItem('pqc_session',CURRENT.email);
 $('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();audit('Signed in',CURRENT.role+' access'+(CURRENT.guest?' · not on admin list, view-only':''));
@@ -768,11 +768,11 @@ toast('Signed in as '+CURRENT.name+' · '+CURRENT.role+' access'+(CURRENT.guest?
 function signOut(){audit('Signed out',CURRENT.email);localStorage.removeItem('pqc_session');endTour();hideKeys();authTab('pass');$('app').classList.add('hidden');$('login').classList.remove('hidden');toast('Signed out')}
 /* ---------- data ---------- */
 let LINES=[
-{name:'SPR4.1',color:'#2865fa',fpy:96.8,rate:1.18,avg:1.24,ops:['OP10 Load','OP20 Press','OP30 Weld','OP40 Check','OP50 Pack'],chk:3},
-{name:'SPR8',color:'#12b76a',fpy:97.6,rate:1.03,avg:1.08,ops:['OP10 Load','OP20 Rivet','OP30 Torque','OP40 Check','OP50 Pack'],chk:3},
-{name:'FS1',color:'#d92d20',fpy:93.9,rate:2.81,avg:1.62,ops:['OP10 Load','OP12 Torque','OP20 Fit','OP30 Check','OP40 Pack'],chk:1,bad:1},
-{name:'ESA4.0',color:'#7a5af8',fpy:98.2,rate:0.69,avg:0.74,ops:['OP10 Load','OP20 Crimp','OP30 Test','OP40 Check','OP50 Pack'],chk:3}];
-function series(seed,n,base,drift){let s=seed,out=[];for(let i=0;i<n;i++){s=(s*1103515245+12345)%2147483648;const r=s/2147483648;out.push(Math.max(.25,base+(r-.5)*.34+(drift&&i>n-28?(i-(n-28))*.062:0)))}return out}
+{name:'SPR4.1',color:'#2865fa',fpy:98.8,rate:1.18,avg:1.24,ops:['OP10 Load','OP20 Press','OP30 Weld','OP40 Check','OP50 Pack'],chk:3},
+{name:'SPR8',color:'#12b76a',fpy:99.0,rate:1.03,avg:1.08,ops:['OP10 Load','OP20 Rivet','OP30 Torque','OP40 Check','OP50 Pack'],chk:3},
+{name:'FS1',color:'#d92d20',fpy:97.2,rate:2.81,avg:1.62,ops:['OP10 Load','OP12 Torque','OP20 Fit','OP30 Check','OP40 Pack'],chk:1,bad:1},
+{name:'ESA4.0',color:'#7a5af8',fpy:99.3,rate:0.69,avg:0.74,ops:['OP10 Load','OP20 Crimp','OP30 Test','OP40 Check','OP50 Pack'],chk:3}];
+function series(seed,n,base,drift){let s=seed,out=[];for(let i=0;i<n;i++){s=(s*1103515245+12345)%2147483648;const r=s/2147483648;out.push(Math.min(3.05,Math.max(.25,base+(r-.5)*.34+(drift&&i>n-28?(i-(n-28))*.045:0))))}return out}
 LINES.forEach(l=>l.checkpoints=[l.chk]);
 try{(JSON.parse(localStorage.getItem('pqc_lines')||'[]')).forEach(l=>{if(!LINES.some(x=>x.name===l.name))LINES.push(l)})}catch(e){}
 LINES.forEach((l,i)=>l.data=series(1234+i*777,180,l.avg,l.bad));
@@ -816,20 +816,20 @@ function drawTrend(){const[x,w,h]=ctx($('trend'));axes(x,w,h,3.2,'%');const yLim
 LINES.forEach(l=>{const d=l.data.slice(-RANGE);x.strokeStyle=l.color;x.lineWidth=l.bad?2.6:1.8;x.beginPath();d.forEach((v,i)=>{const px=42+(w-52)*i/(d.length-1),py=14+(h-44)*(1-v/3.2);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
 $('trendLegend').innerHTML=LINES.map(l=>`<span><i style="background:${l.color}"></i>${l.name} · ${l.rate}%</span>`).join('')}
 function drawLine(l,i){const c=document.querySelector(`canvas[data-line="${i}"]`);if(!c)return;const[x,w,h]=ctx(c);axes(x,w,h,3.2,'%');
-const wk=[];for(let k=0;k<26;k++)wk.push(l.data.slice(k*7,k*7+7).reduce((a,b)=>a+b,0)/7);
+const wk=[];for(let k=0;k<26;k++){const sl=l.data.slice(Math.max(0,l.data.length-(26-k)*7),l.data.length-(25-k)*7);wk.push(sl.length?sl.reduce((a,b)=>a+b,0)/sl.length:0)}
 x.fillStyle=l.color+'33';wk.forEach((v,k)=>{const bw=(w-52)/26,bh=(h-44)*v/3.2;x.fillRect(42+k*bw+1,h-30-bh,bw-2,bh)});
 x.strokeStyle=l.color;x.lineWidth=2.2;x.beginPath();l.data.forEach((v,k)=>{const px=42+(w-52)*k/(l.data.length-1),py=14+(h-44)*(1-v/3.2);k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
 const yLim=14+(h-44)*(1-2/3.2);x.strokeStyle='#d92d20';x.setLineDash([5,5]);x.beginPath();x.moveTo(42,yLim);x.lineTo(w-10,yLim);x.stroke();x.setLineDash([])}
-const PARETO=[['Scratch',842],['Torque',611],['Misalign.',388],['Contam.',301],['Dent',214],['Crack',96]];
-function drawPareto(){const[x,w,h]=ctx($('pareto'));const d=PARETO,tot=d.reduce((a,b)=>a+b[1],0);axes(x,w,h,900,'');
+let PARETO=[['Scratch',842],['Torque',611],['Misalign.',388],['Contam.',301],['Dent',214],['Crack',96]];function refreshPareto(){if(typeof buildDataRows!=='function')return;const rows=buildDataRows().slice(-2160),m={};rows.forEach(r=>m[r.defect]=(m[r.defect]||0)+r.defects);const names={scratch:'Scratch',torque_failure:'Torque',misalignment:'Misalign.',contamination:'Contam.',dent:'Dent',crack:'Crack'};PARETO=Object.entries(m).map(([k,v])=>[names[k]||k,v]).sort((a,b)=>b[1]-a[1])}
+function drawPareto(){refreshPareto();const[x,w,h]=ctx($('pareto'));const d=PARETO,tot=d.reduce((a,b)=>a+b[1],0),mx=Math.max(...d.map(v=>v[1]))*1.15;axes(x,w,h,mx,'');
 let cum=0;x.strokeStyle='#14243d';x.lineWidth=2;x.beginPath();
-d.forEach((v,i)=>{const bw=(w-62)/d.length,bh=(h-58)*v[1]/900,px=46+i*bw;x.fillStyle=i<2?'#d92d20':'#2865fa';x.fillRect(px+5,h-34-bh,bw-10,bh);x.fillStyle='#475467';x.font='11px Inter,system-ui';x.fillText(v[0],px+4,h-16);x.fillText(v[1],px+bw/2-12,h-42-bh);cum+=v[1];const cy=14+(h-58)*(1-cum/tot);i?x.lineTo(px+bw/2,cy):x.moveTo(px+bw/2,cy)});x.stroke()}
+d.forEach((v,i)=>{const bw=(w-62)/d.length,bh=(h-58)*v[1]/mx,px=46+i*bw;x.fillStyle=i<2?'#d92d20':'#2865fa';x.fillRect(px+5,h-34-bh,bw-10,bh);x.fillStyle='#475467';x.font='11px Inter,system-ui';x.fillText(v[0],px+4,h-16);x.fillText(v[1],px+bw/2-12,h-42-bh);cum+=v[1];const cy=14+(h-58)*(1-cum/tot);i?x.lineTo(px+bw/2,cy):x.moveTo(px+bw/2,cy)});x.stroke()}
 /* ---------- build sections ---------- */
 function ring(pct,label,big,delta,color){const r=40,c=2*Math.PI*r,off=c*(1-Math.min(pct,100)/100);
 return `<section class="card kpi"><div class="ring"><svg width="94" height="94"><circle cx="47" cy="47" r="${r}" fill="none" stroke="#e6edf6" stroke-width="10"/><circle cx="47" cy="47" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 47 47)"/></svg><b>${Math.round(pct)}%</b></div><div><div class="lbl">${label}</div><div class="big">${big}</div><div class="muted small">${delta}</div></div></section>`}
-function openIncidents(){return INCIDENTS.filter(n=>!(wf(n).capa&&wf(n).lesson))}
+function isClosed(n){const w=wf(n);return w.ack&&w.contain.every(Boolean)&&w.capa&&w.lesson}function openIncidents(){return INCIDENTS.filter(n=>!isClosed(n))}
 function buildKpis(){const open=openIncidents(),acked=open.filter(n=>wf(n).ack).length,ackPct=open.length?Math.round(acked/open.length*100):100,high=open.filter(n=>n.sev==='High').length;
-$('kpis').innerHTML=ring(96.6,'First-pass yield','96.6%','Down 0.8 pts this week — FS1','#2865fa')+ring(ackPct,'Open incidents',String(open.length),open.length?ackPct+'% acknowledged · '+high+' high':'All loops closed','#d92d20')+ring(100,'SOP search check','1.00','10 SOPs · 8 of 8 test questions','#12b76a')+ring(88,'Stations reporting','45','88% reporting in the last hour','#7a5af8')}
+const fpy=LINES.reduce((a,l)=>a+(100-l.rate),0)/LINES.length,stations=LINES.reduce((a,l)=>a+l.ops.length,0),chks=LINES.reduce((a,l)=>a+(l.checkpoints||[l.chk]).length,0);$('kpis').innerHTML=ring(fpy,'First-pass yield',fpy.toFixed(1)+'%','Mean of '+LINES.length+' lines · worst '+Math.max(...LINES.map(l=>l.rate)).toFixed(2)+'% rejects','#2865fa')+ring(ackPct,'Open incidents',String(open.length),open.length?ackPct+'% acknowledged · '+high+' high':'All loops closed','#d92d20')+ring(100,'SOP search check','1.00','10 SOPs · 8 of 8 test questions','#12b76a')+ring(chks/stations*100,'Checkpoints reporting',String(chks),'of '+stations+' stations are checkpoints','#7a5af8')}
 function buildLines(){$('lineCards').innerHTML=LINES.map((l,i)=>`<article class="card">
 <div class="row"><h2>${l.name}</h2><span class="spacer"></span><span class="pill ${l.bad?'red':'green'}">${l.bad?'Above critical limit':'In control'}</span></div>
 <div class="metrics"><div><b>${l.fpy}%</b><span class="muted small">first-pass yield</span></div><div><b>${l.rate}%</b><span class="muted small">rejects now</span></div><div><b>${l.avg}%</b><span class="muted small">180-day average</span></div></div>
@@ -1023,7 +1023,7 @@ setTimeout(()=>addMsg(a),350)}
 const OEE={'SPR4.1':[91.2,94.6],'SPR8':[92.8,95.1],'FS1':[88.4,90.7],'ESA4.0':[93.5,96.0]};
 function buildOee(){const b=$('oeeBody');if(!b)return;b.innerHTML=LINES.map(l=>{const[a,pf]=OEE[l.name]||[90,93];const o=a*pf*l.fpy/10000;
 return `<tr><td><b>${l.name}</b></td><td>${a}%</td><td>${pf}%</td><td>${l.fpy}%</td><td><b>${o.toFixed(1)}%</b></td><td><div class="oeeBar"><i style="width:${o}%"></i></div></td></tr>`}).join('');
-const sh=[['A · 06:00–14:00',48210,612],['B · 14:00–22:00',47980,698],['C · 22:00–06:00',44120,811]];const best=Math.min(...sh.map(x=>x[2]/x[1]));
+const sh=['A','B','C'].map((shf,i)=>{const rows=buildDataRows().slice(-2160).filter(r=>r.shift===shf),um={};rows.forEach(r=>um[r.day+'|'+r.line]=r.units);return [shf+' · '+['06:00–14:00','14:00–22:00','22:00–06:00'][i],Object.values(um).reduce((a,b)=>a+b,0),rows.reduce((a,r)=>a+r.defects,0)]});const best=Math.min(...sh.map(x=>x[2]/x[1]));
 $('shiftBody').innerHTML=sh.map(x=>{const r=x[2]/x[1]*100;return `<tr><td><b>${x[0]}</b></td><td>${x[1].toLocaleString('en-IN')}</td><td>${x[2]}</td><td><b>${r.toFixed(2)}%</b></td><td>${(r-best*100)>=0.05?'+'+(r-best*100).toFixed(2)+' pts':'best'}</td></tr>`}).join('')}
 let SPC_LINE='FS1';
 function setSpc(name,btn){SPC_LINE=name;btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));$('spcPill').textContent='SPC · '+name;$('spcTitle').textContent='p-chart — is '+name+' stable, or drifting?';drawSpc()}
@@ -1105,7 +1105,7 @@ function addLesson(){if(!canEdit()){toast('View access cannot add lessons');retu
 const t=$('lesTitle').value.trim(),b=$('lesBody').value.trim();if(!t||!b){toast('Give the lesson a title and cause → fix');return}
 LESSONS.unshift({line:$('lesLine').value,title:t,body:b,date:new Date().toLocaleDateString()});
 localStorage.setItem('pqc_lessons',JSON.stringify(LESSONS));buildLessons();
-const inc=INCIDENTS[curIncident];if(wf(inc).capa||t.toLowerCase().includes(inc.type)||t.toLowerCase().includes(inc.line.toLowerCase())){wf(inc).lesson=true;
+const inc=INCIDENTS[curIncident];if(wf(inc).capa&&wf(inc).ack&&wf(inc).contain.every(Boolean)){wf(inc).lesson=true;
 $('timeline').innerHTML+=`<div><b>Lesson saved to knowledge base</b><br><span class="muted">${escHtml(t)}</span></div>`;advanceLoop('Lesson to knowledge base')}
 else{audit('Lesson added',t);toast('Lesson saved — searchable now')}}
 /* ---------- 8D / CAPA ---------- */
@@ -1119,7 +1119,7 @@ $('capaPct').textContent=done+' of 8 complete ('+Math.round(done/8*100)+'%).';re
 function saveCapa(){if(!canEdit()){toast('View access cannot edit the 8D');return}
 const cur=capaFor();CAPA_D.forEach(([k])=>cur[k]=$('capa_'+k).value.trim());localStorage.setItem('pqc_capa_by',JSON.stringify(CAPA_BY));if(INCIDENTS[curIncident].id==='INC-001'){CAPA=cur;localStorage.setItem('pqc_capa',JSON.stringify(CAPA))}
 const done=capaPct();$('capaNote').textContent='Saved '+new Date().toLocaleTimeString()+' · '+done+' of 8 complete';
-if(done===8){wf(INCIDENTS[curIncident]).capa=true;$('timeline').innerHTML+=`<div><b>8D complete</b><br><span class="muted">D1–D8 recorded. Lesson owner: quality manager.</span></div>`;advanceLoop('8D / CAPA')}
+wf(INCIDENTS[curIncident]).capa=(done===8);if(done===8){$('timeline').innerHTML+=`<div><b>8D complete</b><br><span class="muted">D1–D8 recorded. Lesson owner: quality manager.</span></div>`;advanceLoop('8D / CAPA')}
 else{audit('8D saved',INCIDENTS[curIncident].id+' · '+done+' of 8');toast('8D saved — '+(8-done)+' section(s) left before the lesson step')}}
 function exportCapa(){const inc=INCIDENTS[curIncident];const txt='8D REPORT — '+inc.id+' '+inc.title+' ('+inc.line+' '+inc.checkpoint+')\n'+CAPA_D.map(([k])=>k+': '+($('capa_'+k).value||'—')).join('\n');
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='8D-'+inc.id+'.txt';a.click();audit('8D exported',inc.id)}
@@ -1396,22 +1396,21 @@ buildLines();bindLineTips();applyRole();$('adminChkName').value='';$('adminChkNo
 addEventListener('hashchange',()=>{const h=(location.hash||'').slice(1);if(['overview','lines','incidents','copilot','admin'].includes(h)&&h!==CUR_PAGE&&started)showPage(h)});
 /* ---------- live tick + init ---------- */
 let tick=0;
-function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);l.data.push(v);l.data.shift();drawLine(l,i);
-const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});if(CUR_PAGE==='overview')drawTrend()}
+function liveTick(){tick++;const u=$("updated");if(u)u.textContent="Updated just now · window "+tick;LINES.forEach((l,i)=>{const v=Math.max(.3,l.rate+(Math.random()-.5)*.12);
+const el=$('live'+i);if(el)el.textContent='Latest window: '+v.toFixed(2)+'% · updated just now.'});}
 let started=false;
 
 /* ---------- 180-day / 12,960-row data explorer ---------- */
 let DATA_ROWS=null,dataPage=0,DATA_FILTERED=[];
 function buildDataRows(){if(DATA_ROWS)return DATA_ROWS;
  let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
- const lines=['SPR4.1','SPR8','FS1','ESA4.0'],shifts=['A','B','C'],defects=['scratch','dent','misalignment','contamination','crack','torque_failure'];
- const rows=[],start=new Date(Date.UTC(2026,6,1));
+ const base={'SPR4.1':1.18,'SPR8':1.03,'FS1':0.95,'ESA4.0':0.69},shares={scratch:.34,torque_failure:.24,misalignment:.15,contamination:.12,dent:.09,crack:.06};
+ const lines=Object.keys(base),shifts=['A','B','C'],defects=Object.keys(shares),rows=[],start=new Date(Date.UTC(2026,6,1));
  for(let d=0;d<180;d++){const day=new Date(start.getTime()+d*86400000).toISOString().slice(0,10);
   for(const line of lines)for(const shift of shifts){const units=800+Math.floor(rnd()*601);
-   for(const defect of defects){let rate=.001+rnd()*.011;
-    if(line==='FS1'&&defect==='scratch'&&d>150)rate*=4;
-    if(shift==='C')rate*=1.3;
-    rows.push({day,line,shift,defect,units,defects:Math.round(units*rate)})}}}
+   let total=base[line]*(0.85+rnd()*0.3);if(line==='FS1'&&d>150)total=0.95+(d-150)/29*(2.81-0.95);if(shift==='C')total*=1.15;if(shift==='B')total*=1.07;
+   for(const defect of defects){let share=shares[defect];if(line==='FS1'&&defect==='scratch'&&d>150)share=.55;
+    rows.push({day,line,shift,defect,units,defects:Math.max(0,Math.round(units*total/100*share*(0.7+rnd()*0.6)))})}}}
  DATA_ROWS=rows;return rows}
 function filteredData(){const line=$('dataLine').value,defect=$('dataDefect').value,shift=$('dataShift').value,q=$('dataQ').value.trim();
  return buildDataRows().filter(r=>(line==='All lines'||r.line===line)&&(defect==='All defects'||r.defect===defect)&&(shift==='All shifts'||r.shift===shift)&&(!q||r.day.includes(q)))}
@@ -1447,7 +1446,7 @@ function downloadDataCsv(all){const rows=all?buildDataRows():DATA_FILTERED;
  audit('Data CSV downloaded',(all?'all 12,960 rows':rows.length+' filtered rows'));
  toast('CSV downloaded: '+rows.length.toLocaleString('en-IN')+' rows')}
 
-function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();drawRadar();generateWeekly(true);buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildForecast();buildWhatif();buildHandover();buildCalibration();buildThresholds();buildTraining();buildDocs();buildSuppliers();buildLpa();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
+function init(){if(started){applyRole();return}started=true;buildKpis();buildAndon();buildLines();drawTrend();drawPareto();drawTorque();buildOee();drawSpc();drawRadar();generateWeekly(true);buildAudit();buildDowntime();buildLessons();buildCapa();buildCopq();buildForecast();buildWhatif();buildDataExplorer();buildHandover();buildCalibration();buildThresholds();buildTraining();buildDocs();buildSuppliers();buildLpa();fillAdminChkLines();fillIncidentLines();seedNotifs();buildNotifs();bindTips();bindLineTips();selectIncident(0);startSlaTicker();
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" onclick="askPreset(${i})">${p[0]}</button>`).join('');
 addMsg('Ready. Ask about a line, a defect or a procedure. Answers name the SOP they came from.');
 setInterval(()=>{if(!document.hidden)liveTick()},6000);const hp=(location.hash||'').slice(1);if(['overview','lines','incidents','copilot','admin'].includes(hp))showPage(hp);else showPage('overview')}
@@ -1593,7 +1592,7 @@ function importCsv(){if(!canEdit()){toast('View access is read-only');return}
    const agg={};
    rows.slice(1).forEach(r=>{const line=(r[col('line')]||'').trim(),u=+r[col('units_produced')],d=+r[col('defects')];
     if(!line||!isFinite(u)||!isFinite(d)||u<=0){skipped++;return}
-    agg[line]=agg[line]||{u:0,d:0};agg[line].u+=u;agg[line].d+=d});
+    agg[line]=agg[line]||{u:0,d:0,seen:{}};const key=(col('day')>=0?r[col('day')]:'')+'|'+line+'|'+(col('shift')>=0?r[col('shift')]:'');if(!agg[line].seen[key]){agg[line].seen[key]=1;agg[line].u+=u}agg[line].d+=d});
    Object.entries(agg).forEach(([line,a])=>{const rate=a.d/a.u*100;
     upsertLine(line,null,null,rate,rate,100-rate,null)?added++:updated++;
     notes.push(line+': '+a.d.toLocaleString()+' defects / '+a.u.toLocaleString()+' units = '+rate.toFixed(2)+'%')});
@@ -1613,7 +1612,7 @@ function downloadCsvTemplate(){downloadCsv('line-import-template.csv',[['line','
  ['FS2','OP10 Load;OP20 Fit;OP30 Check;OP40 Pack','OP30','1.40','1.20','97.5','2'],
  ['SPR10','OP10 Load;OP20 Press;OP30 Weld;OP40 Check;OP50 Pack','OP40','0.85','0.90','98.1','2']]);
  audit('CSV template downloaded','line-import-template.csv');toast('Template downloaded — fill it and import it back')}
-const BACKUP_KEYS=['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_whatif','pqc_theme','pqc_sidebar','pqc_dense','pqc_handover','pqc_calibration','pqc_training','pqc_docs','pqc_suppliers','pqc_lpa'];
+const BACKUP_KEYS=['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_capa_by','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_whatif','pqc_theme','pqc_sidebar','pqc_dense','pqc_handover','pqc_calibration','pqc_training','pqc_docs','pqc_suppliers','pqc_lpa'];
 function backupJson(){if(CURRENT.role!=='admin'&&!REAL_CURRENT){toast('Only admin can download a backup');return}
  const data={app:'Plant Quality Copilot',version:1,exportedAt:new Date().toISOString(),exportedBy:CURRENT.email,keys:{}};
  BACKUP_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)data.keys[k]=v});
