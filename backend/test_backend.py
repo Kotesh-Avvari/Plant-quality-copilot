@@ -1,9 +1,13 @@
 """Run: .venv/bin/python -m pytest backend/test_backend.py  (or plain python)"""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-os.environ.pop("SMTP_HOST", None)  # must never fake-send in tests
+os.environ.pop("SMTP_HOST", None)
+os.environ["API_KEY"]="test-key"  # must never fake-send in tests
 
-from fastapi.testclient import TestClient
+try:
+    from fastapi.testclient import TestClient
+except ModuleNotFoundError:
+    raise SystemExit("backend tests need backend deps: pip install -r backend/requirements.txt")
 from backend.main import app, resolve_recipients, tree_text, FailureTree, TreeBranch
 
 c = TestClient(app, raise_server_exceptions=False)
@@ -23,7 +27,8 @@ def test_tree_text():
     assert "★" in s and "Padding worn" in s and "Reading the tree" in s
 
 def test_no_smtp_no_fake_send():
-    r = c.post("/alerts/escalation", json={"incident_id": "INC-001", "line": "FS1"})
+    assert c.post("/alerts/escalation", json={"incident_id":"INC-001","line":"FS1"}).status_code==401
+    r = c.post("/alerts/escalation", headers={"X-API-Key":"test-key"}, json={"incident_id": "INC-001", "line": "FS1"})
     assert r.status_code == 503 and "SMTP not configured" in r.text
 
 if __name__ == "__main__":
