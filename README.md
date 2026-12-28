@@ -182,3 +182,11 @@ Repo: https://github.com/Kotesh-Avvari/Plant-quality-copilot
 
 - **Supplier quality**: scorecard (quality/delivery/responsiveness, A–D grade), PPM vs target, lots rejected/received, status (Approved / Watch / Controlled shipping), open SCARs with raise/close, next supplier audit, watchlist email to Kotesh + Bharath, CSV export. Seed rows use SUP codes — replace with the approved vendor list.
 - **LPA audit schedule**: layered process audits (operator daily / team leader weekly / manager monthly), due/overdue states, complete (auto-schedules next layer), reschedule, plan-next-7-days, CSV export, due/overdue email.
+
+## Functionality fix loop (2026-12-28)
+- Sidebar mode grid fixed (header full width, sidebar left, main right — main no longer squeezed into the sidebar column); header no longer clips Sign out.
+- Failure tree: dynamic width per branch count, wrapped labels (no clipped branches), tap a branch to select the check; tree, SLA timers, timeline, workflow, containment labels, 8D form (now stored per incident) and escalation email all follow the selected/new incident — nothing stays stuck on INC-001. "Now viewing" banner states the active case.
+- Email: mailto recipients keep the comma between Kotesh + Bharath (some mail apps rejected the encoded form); added Open in Gmail compose alongside mail app + copy. Silent auto-send still needs backend SMTP.
+- Dark mode: kbd/modal/pills/tree/search/notifications/SLA surfaces themed; toggle shows current mode; charts redraw with dark axes.
+- Data explorer on Overview: the full 180-day, 12,960-row dataset (4 lines × 3 shifts × 6 defects) with line/defect/shift/date filters, summary stats, daily-defects chart, paginated table (25/page) and filtered/full CSV download; repo CSV at `data/quality_records.csv`.
+- Service worker cache bumped to pqc-shell-v2 so browsers pick up the fixed shell.
