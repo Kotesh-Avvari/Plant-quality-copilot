@@ -1,7 +1,7 @@
 /* Plant Quality Copilot service worker.
    Navigation: network-first (fresh dashboard online), cached shell offline.
    Static assets: cache-first. Bump CACHE on shell changes. */
-const CACHE = "pqc-shell-v11";
+const CACHE = "pqc-shell-v12";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

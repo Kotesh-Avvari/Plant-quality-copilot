@@ -27,6 +27,7 @@ input,textarea,select{width:100%;padding:12px 13px;border:1px solid #cfdaea;bord
 .flow{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:8px 2px}.op{min-width:62px;text-align:center;background:#fff;border:1.5px solid #b9cdf0;border-radius:10px;padding:8px 4px;font-size:11px;font-weight:750}.op span{display:block;color:#63748b;font-weight:600;margin-top:3px}.op.bad{border-color:#f04438;background:#fff1f0;color:#912018}.op.chk{border-color:#12b76a;background:#ecfdf3}.arr{color:#98a2b3;font-weight:900}
 .metrics{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}.metrics div b{font-size:20px;display:block}.bar{height:9px;background:#e6edf6;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2865fa,#6cb2ff)}
 .log{background:#0c203e;color:#cfe3ff;border-radius:14px;padding:14px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;height:170px;overflow:auto;line-height:1.65}
+.searchResults button.sel{background:#eef4ff;outline:2px solid #2865fa}html[data-theme=dark] .searchResults button.sel{background:#162c4c}
 .inc{border:1px solid #e2e9f2;border-radius:14px;padding:15px;margin:10px 0;cursor:pointer}.inc.sel{border-color:#2865fa;background:#f5f9ff}
 .timeline{border-left:2px solid #d0e5ff;margin:18px 0 0 8px;padding-left:22px}.timeline div{position:relative;padding:0 0 17px}.timeline div:before{content:"";position:absolute;left:-30px;top:3px;width:13px;height:13px;border-radius:50%;background:#2865fa;border:3px solid #d0e5ff}
 .chat{display:flex;flex-direction:column;gap:12px;max-height:470px;overflow:auto;padding:4px}.msg{max-width:90%;padding:14px 16px;border-radius:16px;line-height:1.6;white-space:pre-wrap}.msg.me{align-self:flex-end;background:#2865fa;color:#fff}.msg.bot{background:#f2f6fc}
@@ -317,7 +318,7 @@ html[data-theme=dark] .dataTableWrap td{border-color:#1d3557}
 <nav aria-label="Pages"><a class="on" href="#overview" data-nav="overview" onclick="return showPage('overview')">Overview</a><a href="#lines" data-nav="lines" onclick="return showPage('lines')">Lines</a><a href="#incidents" data-nav="incidents" onclick="return showPage('incidents')">Incidents<span class="badge" id="incBadge">3</span></a><a href="#copilot" data-nav="copilot" onclick="return showPage('copilot')">Copilot</a><a href="#admin" data-nav="admin" class="editOnly" onclick="return showPage('admin')">Admin</a></nav>
 <span class="livePill">● Alerts route to Kotesh Avvari + Bharath K</span><span class="roleBadge" id="roleBadge">admin</span><span class="avatar" id="avatar">KA</span>
 <span class="bellWrap"><button class="btn ghost" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications" aria-haspopup="true" title="Notifications">🔔<span class="bellBadge hidden" id="bellBadge">0</span></button><div class="notifPanel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notifHead"><b>Notifications</b><span class="small muted" id="notifCount"></span><button class="btn ghost" onclick="markAllRead()">Mark all read</button></div><div class="notifList" id="notifList"></div></div></span><button class="btn ghost" onclick="toggleSidebar()" title="Sidebar nav (desktop)">☰ Sidebar</button><button class="btn ghost" onclick="toggleDense()" title="Dense tables">▤ Dense</button><button class="btn ghost" onclick="toggleTheme()" id="themeBtn" title="Dark / light (D)">🌙</button><button class="btn ghost" onclick="startTour()" title="Guided tour (T)">▶ Tour</button><button class="btn ghost" onclick="showKeys()" title="Keyboard shortcuts (?)">?</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></header>
-<main class="wrap" id="main"><div class="searchBar" role="search"><span class="ico" aria-hidden="true">🔍</span><input id="globalQ" aria-label="Search lines, incidents, lessons and pages" placeholder="Search lines, incidents, lessons, SOPs…" autocomplete="off" oninput="globalSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';globalSearch('')}"><kbd>Ctrl K</kbd><div id="searchResults" class="searchResults hidden" role="listbox" aria-label="Search results"></div></div>
+<main class="wrap" id="main"><div class="searchBar" role="search"><span class="ico" aria-hidden="true">🔍</span><input id="globalQ" aria-label="Search lines, incidents, lessons and pages" placeholder="Search lines, incidents, lessons, SOPs…" autocomplete="off" oninput="globalSearch(this.value)" onkeydown="searchKeys(event)"><kbd>Ctrl K</kbd><div id="searchResults" class="searchResults hidden" role="listbox" aria-label="Search results"></div></div>
 <div class="page" data-page="overview" id="page-overview">
 <h1>Quality overview</h1>
 <div class="row" style="margin-bottom:14px"><span class="pill red" id="pillAttention">● FS1 needs attention</span><span class="pill green" id="pillControl">3 lines in control</span><span class="pill" id="pillShift">Shift B</span><span class="small muted" id="updated">Updated just now</span></div>
@@ -1205,8 +1206,8 @@ function buildThresholds(){$('thrForm').innerHTML=Object.keys(THR.limits).map(l=
 $('thrAck').value=THR.ack;$('thrEsc').value=THR.esc;
 $('thrNote').textContent='Current: '+Object.entries(THR.limits).map(([l,v])=>l+' > '+v+'%').join(' · ')+' · escalate after '+THR.ack+' min to '+THR.esc+'.'}
 function saveThresholds(){if(CURRENT.role!=='admin'){toast('Only admin can change thresholds');return}
-const newLimits={};for(const l of Object.keys(THR.limits)){const v=parseFloat($('thr_'+l).value);
- if(!isFinite(v)||v<=0||v>20){toast(l+' limit must be between 0 and 20%');$('thr_'+l).focus();return}newLimits[l]=Math.round(v*100)/100}
+const newLimits={};for(const l of Object.keys(THR.limits)){const inp=$('thr_'+l);if(!inp){newLimits[l]=THR.limits[l];continue}const v=parseFloat(inp.value);
+ if(!isFinite(v)||v<=0||v>20){toast(l+' limit must be between 0 and 20%');inp.focus();return}newLimits[l]=Math.round(v*100)/100}
 const ackV=+$('thrAck').value;if(!isFinite(ackV)||ackV<1||ackV>1440){toast('Escalation time must be 1 to 1440 minutes');$('thrAck').focus();return}
 THR.limits=newLimits;THR.ack=Math.round(ackV);THR.esc=$('thrEsc').value.trim()||'Quality manager';
 localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds();buildAndon();buildLines();bindLineTips();drawTrend();buildForecast();generateWeekly(true);audit('Thresholds changed',JSON.stringify(THR));toast('Alert thresholds saved — andon updated')}
@@ -1500,7 +1501,7 @@ function buildDataExplorer(){if(!$('dataBody'))return;DATA_FILTERED=filteredData
  $('dataBody').innerHTML=slice.length?slice.map(r=>'<tr><td>'+r.day+'</td><td><b>'+escHtml(r.line)+'</b></td><td>'+r.shift+'</td><td>'+escHtml(r.defect)+'</td><td>'+r.units.toLocaleString('en-IN')+'</td><td>'+r.defects+'</td><td>'+(r.defects/r.units*100).toFixed(2)+'%</td></tr>').join('')
   :'<tr><td colspan="7">No records match these filters. Clear the date search or choose All.</td></tr>';
  $('dataPageInfo').textContent='Page '+(dataPage+1)+' of '+pages+' · rows '+(rows.length?dataPage*per+1:0)+'–'+Math.min(rows.length,dataPage*per+per)+' of '+rows.length.toLocaleString('en-IN');
- $('dataNote').textContent=rows.length.toLocaleString('en-IN')+' records match. The full set is 180 days × 4 lines × 3 shifts × 6 defect types = 12,960 rows.';
+ const dq=$('dataQ').value.trim();$('dataNote').textContent=(dq&&!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(dq)?'Date search format is YYYY, YYYY-MM or YYYY-MM-DD (e.g. 2026-12). ':'')+rows.length.toLocaleString('en-IN')+' records match. The full set is 180 days × 4 lines × 3 shifts × 6 defect types = 12,960 rows.';
  drawDataChart()}
 function dataMove(dir){dataPage+=dir;buildDataExplorer()}
 function drawDataChart(){const c=$('dataChart');if(!c||!DATA_FILTERED.length)return;
@@ -1554,7 +1555,14 @@ if(!q){box.classList.add('hidden');box.innerHTML='';return}
 const hits=searchIndex().filter(r=>(r[0]+' '+r[1]+' '+r[2]).toLowerCase().includes(q)).slice(0,9);
 box.innerHTML=hits.length?hits.map(r=>`<button role="option" onclick="goSearch('${r[3]}',${r[4]===undefined?'null':r[4]})"><span class="tag">${escHtml(r[0])}</span><span><b>${escHtml(r[1])}</b><br><span class="small muted">${escHtml(r[2])}</span></span></button>`).join('')
 :'<div class="emptyState" style="border:0"><span class="eico">🔍</span><b>Nothing found</b><span class="muted small">Try a line name, INC-001, scratch or torque.</span></div>';
-box.classList.remove('hidden')}
+searchSel=-1;box.classList.remove('hidden')}
+let searchSel=-1;
+function searchKeys(e){const box=$('searchResults'),items=box?[...box.querySelectorAll('button')]:[];
+ if(e.key==='Escape'){e.target.value='';globalSearch('');searchSel=-1;return}
+ if(!items.length)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();searchSel=(searchSel+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
+  items.forEach((b,i)=>{b.classList.toggle('sel',i===searchSel);b.setAttribute('aria-selected',i===searchSel?'true':'false')});if(items[searchSel].scrollIntoView)items[searchSel].scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'){e.preventDefault();(items[searchSel>=0?searchSel:0]).click();searchSel=-1}}
 function goSearch(page,inc){$('globalQ').value='';globalSearch('');if(inc!==null&&typeof selectIncident==='function')selectIncident(inc);showPage(page)}
 document.addEventListener('click',e=>{if(!e.target.closest('.searchBar')){const b=$('searchResults');if(b)b.classList.add('hidden')}});
 document.addEventListener('keydown',e=>{if($('app').classList.contains('hidden'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();const q=$('globalQ');if(q){q.focus();q.select()}}});
@@ -1651,12 +1659,13 @@ function upsertLine(name,ops,chkName,rate,avg,fpy,limit){
      ops:ops&&ops.length>=2?ops:['OP10 Load','OP20 Fit','OP30 Check','OP40 Pack'],chk:2,checkpoints:[2]};
   LINES.push(l)}
  if(ops&&ops.length>=2){l.ops=ops;let ci=ops.findIndex(o=>chkName&&o.toUpperCase().startsWith(String(chkName).toUpperCase()));l.chk=ci>=0?ci:Math.max(0,ops.length-2);l.checkpoints=[l.chk]}
- if(rate!=null&&isFinite(rate))l.rate=+rate.toFixed(2);
- if(avg!=null&&isFinite(avg))l.avg=+avg.toFixed(2);
- if(fpy!=null&&isFinite(fpy))l.fpy=+fpy.toFixed(1);
+ const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+ if(rate!=null&&isFinite(rate))l.rate=+clamp(rate,0,100).toFixed(2);
+ if(avg!=null&&isFinite(avg))l.avg=+clamp(avg,0,100).toFixed(2);
+ if(fpy!=null&&isFinite(fpy))l.fpy=+clamp(fpy,0,100).toFixed(1);else l.fpy=+(100-l.rate).toFixed(1);
  if(!l.data||isNew)l.data=series(9000+LINES.length*131,180,l.avg||1,l.rate>2?1:0);
  l.bad=l.rate>2?1:0;
- if(typeof THR!=='undefined'){THR.limits[l.name]=limit&&isFinite(limit)?+limit:(THR.limits[l.name]||2);localStorage.setItem('pqc_thr',JSON.stringify(THR))}
+ if(typeof THR!=='undefined'){THR.limits[l.name]=limit&&isFinite(limit)&&limit>0&&limit<=20?+limit:(THR.limits[l.name]||2);localStorage.setItem('pqc_thr',JSON.stringify(THR))}
  return isNew}
 function importCsv(){if(!canEdit()){toast('View access is read-only');return}
  const f=$('csvImportFile').files[0];if(f&&f.size>2097152){toast('File too large — 2 MB max');return}if(!f){toast('Choose a CSV file first');return}
