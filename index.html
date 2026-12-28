@@ -760,7 +760,7 @@ const _old=USERS[i].role;USERS[i].role=role;saveUsers();audit('Access changed',U
 function removeUser(i){if(USERS[i].email===ADMIN_EMAIL){toast('The main admin cannot be removed');return}
 if(USERS[i].role==='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');return}
 const n=USERS[i].name;const _e=USERS[i].email;USERS.splice(i,1);saveUsers();audit('Access removed',n+' · '+_e);buildUsers();toast(n+' removed')}
-function resetSavedData(){['pqc_whatif','pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_capa_by','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_handover','pqc_calibration','pqc_training','pqc_docs','pqc_suppliers','pqc_lpa'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
+function resetSavedData(){['pqc_whatif','pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_capa_by','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_detected','pqc_sla_breached','pqc_handover','pqc_calibration','pqc_training','pqc_docs','pqc_suppliers','pqc_lpa'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
 function signIn(){const email=($('passForm').classList.contains('hidden')?$('otpEmail').value:$('uid').value);
 CURRENT=roleOf(email);localStorage.setItem('pqc_session',CURRENT.email);
 $('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();audit('Signed in',CURRENT.role+' access'+(CURRENT.guest?' · not on admin list, view-only':''));
@@ -952,10 +952,12 @@ function fallbackCopy(txt,done,fail){const ta=document.createElement('textarea')
 
 function selectIncident(i){curIncident=i;const inc=INCIDENTS[i];
 $('incidentList').innerHTML=INCIDENTS.map((n,k)=>`<div class="inc ${k===i?'sel':''}" role="button" tabindex="0" aria-label="Open ${escHtml(n.id)} ${escHtml(n.title)}" onclick="selectIncident(${k})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectIncident(${k})}"><div class="row"><b>${escHtml(n.id)} · ${escHtml(n.title)}</b><span class="spacer"></span><span class="pill ${escHtml(n.cls)}">${escHtml(n.sev)}</span></div><div class="muted small" style="margin-top:5px">${escHtml(n.meta)}</div><div style="margin-top:7px"><span class="slaChip ${slaState(n).cls}" data-sla-chip="${n.id}">${slaState(n).label}</span></div></div>`).join('');
-$('timeline').innerHTML=`<div><b>Detected — ${escHtml(inc.id)}</b><br><span class="muted">${escHtml(inc.meta)}. Case opened and routed to the ${escHtml(inc.line)} line owner (Kotesh Avvari + Bharath K).</span></div>
-<div><b>Copilot draft ready</b><br><span class="muted">Records, failure tree and the matching SOP pulled together for review.</span></div>
-<div><b>Awaiting containment</b><br><span class="muted">Owner to record the hold reference for stock since the last good check.</span></div>
-<div><b>Quality review</b><br><span class="muted">Cause confirmed against evidence, then the lesson is saved for the next shift.</span></div>`;
+const _w=wf(inc),_cd=_w.contain.filter(Boolean).length;
+$('timeline').innerHTML=`<div><b>Detected — ${escHtml(inc.id)}</b><br><span class="muted">${escHtml(inc.meta)}. Routed to ${escHtml(inc.line)} line owner (Kotesh Avvari + Bharath K).</span></div>
+<div><b>${_w.ack?'Acknowledged':'Awaiting acknowledgement'}</b><br><span class="muted">${_w.ack?escHtml(_w.ackAt||'Recorded'):'Owner to acknowledge within the SLA.'}</span></div>
+<div><b>Containment ${_cd} of 4</b><br><span class="muted">${_cd===4?'All four items recorded.':'Hold stock since last good check and record each item.'}</span></div>
+<div><b>8D / CAPA ${_w.capa?'complete':'in progress'}</b><br><span class="muted">Cause confirmed against evidence, D1–D8 recorded.</span></div>
+<div><b>Lesson ${_w.lesson?'saved to knowledge base':'pending'}</b><br><span class="muted">${isClosed(inc)?'Loop closed.':'Closes only when acknowledgement, containment, 8D and lesson are all done.'}</span></div>`;
 $('treeIntro').textContent=inc.intro;$('tree').innerHTML=treeSvg(failureTreeFor(inc));$('treeText').textContent=treeReading(inc);
 $('mailTo').value=ALERT_RECIPIENTS;$('mailSubject').value=`[${inc.id}] ${inc.title} — containment requested`;$('mailBody').value=buildMailBody(inc);$('mailNote').textContent='';
 const pp=$('prioPill');if(pp){pp.textContent=inc.id+' · '+inc.sev;pp.className='pill '+(inc.cls||'red');
@@ -1501,7 +1503,9 @@ function toggleNotifs(e){if(e)e.stopPropagation();$('notifPanel').classList.togg
 function markAllRead(){NOTIFS.forEach(n=>n.read=true);saveNotifs();buildNotifs();toast('All notifications marked read')}
 function openNotif(i){const n=NOTIFS[i];if(!n)return;n.read=true;saveNotifs();buildNotifs();$('notifPanel').classList.add('hidden');if(typeof n.inc==='number'&&INCIDENTS[n.inc]){selectIncident(n.inc);showPage('incidents')}}
 document.addEventListener('click',e=>{const p=$('notifPanel');if(p&&!p.classList.contains('hidden')&&!e.target.closest('.bellWrap'))p.classList.add('hidden')});
-function detectedAt(inc){if(inc.detectedAt)return inc.detectedAt;if(!inc._detectedAt)inc._detectedAt=Date.now()-(inc.detectedMinsAgo||0)*60000;return inc._detectedAt}
+let DETECTED=null;function detectedMap(){if(DETECTED)return DETECTED;try{DETECTED=JSON.parse(localStorage.getItem('pqc_detected')||'{}')}catch(e){DETECTED={}}if(!DETECTED||typeof DETECTED!=='object'||Array.isArray(DETECTED))DETECTED={};return DETECTED}
+function saveDetected(){try{localStorage.setItem('pqc_detected',JSON.stringify(detectedMap()))}catch(e){}}
+function detectedAt(inc){const m=detectedMap(),now=Date.now();let t=+inc.detectedAt||+m[inc.id];if(!isFinite(t)||t<=0||t>now+60000)t=now-(+inc.detectedMinsAgo||0)*60000;if(m[inc.id]!==t){m[inc.id]=t;saveDetected()}inc.detectedAt=t;return t}
 function slaSteps(inc){const w=wf(inc),ackMin=(typeof THR!=='undefined'&&THR.ack)?THR.ack:30;
  return[{key:'ack',label:'Acknowledge',owner:inc.line+' line owner',dueMins:ackMin,done:w.ack},
  {key:'contain',label:'Containment',owner:'Shift quality lead',dueMins:240,done:w.contain.filter(Boolean).length===4},
@@ -1541,7 +1545,7 @@ function createIncident(){if(!canEdit()){toast('View access is read-only');retur
   intro:'Top event: '+title+' on '+line+' at '+checkpoint+'. Each branch below is a possible cause that still has to be checked against evidence.',
   text:'',tree:null,mail:''};
  INCIDENTS.push(inc);
- const custom=INCIDENTS.filter(n=>n.detectedAt);localStorage.setItem('pqc_incidents',JSON.stringify(custom));
+ const custom=INCIDENTS.filter(n=>!['INC-001','INC-002','INC-003'].includes(n.id));localStorage.setItem('pqc_incidents',JSON.stringify(custom));
  const idx=INCIDENTS.length-1;selectIncident(idx);updateIncBadge();applyRole();
  notify((sev==='High'?'🔴 ':'🟠 ')+id+' created · '+title,inc.meta+' — routed to Kotesh Avvari + Bharath K. Acknowledge within '+(typeof THR!=='undefined'?THR.ack:30)+' min.',idx,'');
  audit('Incident created',id+' · '+title+' · '+line+' '+checkpoint+' · '+sev);
@@ -1612,7 +1616,7 @@ function downloadCsvTemplate(){downloadCsv('line-import-template.csv',[['line','
  ['FS2','OP10 Load;OP20 Fit;OP30 Check;OP40 Pack','OP30','1.40','1.20','97.5','2'],
  ['SPR10','OP10 Load;OP20 Press;OP30 Weld;OP40 Check;OP50 Pack','OP40','0.85','0.90','98.1','2']]);
  audit('CSV template downloaded','line-import-template.csv');toast('Template downloaded — fill it and import it back')}
-const BACKUP_KEYS=['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_capa_by','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_sla_breached','pqc_whatif','pqc_theme','pqc_sidebar','pqc_dense','pqc_handover','pqc_calibration','pqc_training','pqc_docs','pqc_suppliers','pqc_lpa'];
+const BACKUP_KEYS=['pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_capa_by','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_detected','pqc_sla_breached','pqc_whatif','pqc_theme','pqc_sidebar','pqc_dense','pqc_handover','pqc_calibration','pqc_training','pqc_docs','pqc_suppliers','pqc_lpa'];
 function backupJson(){if(CURRENT.role!=='admin'&&!REAL_CURRENT){toast('Only admin can download a backup');return}
  const data={app:'Plant Quality Copilot',version:1,exportedAt:new Date().toISOString(),exportedBy:CURRENT.email,keys:{}};
  BACKUP_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)data.keys[k]=v});
