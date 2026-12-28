@@ -1,6 +1,7 @@
 # Plant Quality Copilot v2
-Hybrid RAG (BM25 + dense embeddings) + reranking + guardrail + citations over 6 SOPs, SQL route for quality data. Synthetic data. Run: python3 copilot_v2.py
-Next: replace hashing embeddings with sentence-transformers, Chroma vector DB, LangGraph router, LLM generation, Ragas eval, FastAPI.
+Live dashboard: https://kotesh-avvari.github.io/Plant-quality-copilot/ (hard-refresh Ctrl+Shift+R after updates)
+Hybrid RAG (BM25 + dense embeddings) + reranking + guardrail + citations over 10 synthetic SOPs, SQL route for quality data, LangGraph agent (runs without LangGraph installed), Chroma/sentence-transformers in `requirements-rag.txt`. Synthetic data only — no real ZF SOPs.
+Run: `python3 copilot_v2.py` · API: `python3 app.py` (`/`, `/health`, `/ask?q=...`) · Tests: `python3 test_copilot.py`, backend: `pip install -r backend/requirements.txt && python3 backend/test_backend.py`
 
 ## Architecture
 Question -> Router -> SQL route (quality_records) OR RAG route (chunk -> embed+BM25 hybrid -> rerank -> guardrail -> cited answer)
@@ -190,3 +191,10 @@ Repo: https://github.com/Kotesh-Avvari/Plant-quality-copilot
 - Dark mode: kbd/modal/pills/tree/search/notifications/SLA surfaces themed; toggle shows current mode; charts redraw with dark axes.
 - Data explorer on Overview: the full 180-day, 12,960-row dataset (4 lines × 3 shifts × 6 defects) with line/defect/shift/date filters, summary stats, daily-defects chart, paginated table (25/page) and filtered/full CSV download; repo CSV at `data/quality_records.csv`.
 - Service worker cache bumped to pqc-shell-v2 so browsers pick up the fixed shell.
+
+## Functionality loops 13–17 (2026-12-28)
+- 13: `demo.py` runs on a core install (agent falls back without LangGraph); PLC ingest idempotent (re-runs do not duplicate parts).
+- 14–15: Copilot Pareto/OEE/shift/downtime/scratch/radar/SPC/acknowledgement answers are computed from the live dataset, thresholds and workflow state — no static numbers.
+- 16: `test_copilot.py` actually executes its tests when run directly; backend test prints the exact install command when FastAPI is missing.
+- 17: `app.py` API precision — `/health`, 404 for unknown paths, 400 for empty/over-long questions, threaded server with a fresh DB connection per request.
+Honest limits unchanged: demo/localStorage auth, email is mailto/Gmail press-Send until backend SMTP + org chart + hosting, in-page Copilot is keyword-matched (RAG engine in repo), data/PLC are synthetic/simulated.
