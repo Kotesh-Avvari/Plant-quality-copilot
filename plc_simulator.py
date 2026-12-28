@@ -8,7 +8,7 @@ def stream(n=200,seed=1):
   ok=23<=torque<=27
   yield {"part":i+1,"station":"OP12","torque":round(torque,2),"ok":ok,"defect":None if ok else "torque_failure"}
 def ingest(db="plant.db"):
- con=sqlite3.connect(db); con.execute("CREATE TABLE IF NOT EXISTS parts(part INT,station TEXT,torque REAL,ok INT,defect TEXT)")
+ con=sqlite3.connect(db); con.execute("CREATE TABLE IF NOT EXISTS parts(part INT,station TEXT,torque REAL,ok INT,defect TEXT)"); con.execute("DELETE FROM parts")  # idempotent re-ingest, no duplicate parts
  rows=[(p["part"],p["station"],p["torque"],int(p["ok"]),p["defect"]) for p in stream()]
  con.executemany("INSERT INTO parts VALUES(?,?,?,?,?)",rows); con.commit()
  nok=sum(1 for r in rows if not r[3]); print(f"Ingested {len(rows)} parts, NOK {nok} ({100*nok/len(rows):.1f}%), drift detected after part 150")
