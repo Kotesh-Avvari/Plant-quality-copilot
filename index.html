@@ -765,7 +765,7 @@ function buildUsers(){$('userList').innerHTML=USERS.map((u,i)=>`<div class="user
 <select aria-label="Access for ${u.email}" onchange="setRole(${i},this.value)">${['view','edit','admin'].map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select>
 <button class="btn ghost" onclick="removeUser(${i})">Remove</button></div>`).join('')}
 function addUser(){const name=$('newUserName').value.trim(),email=$('newUserEmail').value.trim().toLowerCase(),role=$('newUserRole').value;
-if(!name||!email.includes('@')){toast('Enter a name and a valid work email');return}
+if(!name||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){toast('Enter a name and a valid work email, e.g. name@ranegroup.com');return}
 if(USERS.some(u=>u.email.toLowerCase()===email)){toast('That email is already on the list');return}
 USERS.push({name,email,role});saveUsers();audit('Access added',name+' · '+email+' · '+role);buildUsers();$('newUserName').value='';$('newUserEmail').value='';toast(name+' added with '+role+' access')}
 function setRole(i,role){if(USERS[i].email===ADMIN_EMAIL&&role!=='admin'){toast('The main admin stays admin');buildUsers();return}
@@ -911,7 +911,7 @@ function buildMailBody(inc,headline){return 'Team,\n\n'+(headline?headline+'\n\n
 let WORKFLOW=safeGet('pqc_workflow',{},'object');
 function wf(inc){if(!WORKFLOW[inc.id])WORKFLOW[inc.id]={ack:false,ackAt:'',contain:[false,false,false,false],capa:false,lesson:false};return WORKFLOW[inc.id]}
 function saveWf(){localStorage.setItem('pqc_workflow',JSON.stringify(WORKFLOW))}
-function containDone(inc){const w=wf(inc),h=w.hold||{};return w.contain.every(Boolean)&&!!h.lot&&+h.qty>0}
+function containDone(inc){const w=wf(inc),h=w.hold||{};return w.contain.every(Boolean)&&!!h.lot&&+h.qty>0&&!(typeof holdError==='function'&&holdError(h))}
 function workflowSteps(inc){const w=wf(inc),done=w.contain.filter(Boolean).length;
  return [
  {key:'detected',label:'Detected & routed',owner:inc.line+' line owner ('+ALERT_NAMES+')',done:true,detail:inc.meta+' · case opened, owner alerted'},
@@ -919,7 +919,7 @@ function workflowSteps(inc){const w=wf(inc),done=w.contain.filter(Boolean).lengt
  {key:'contain',label:'Containment checklist',owner:'Shift quality lead ('+ALERT_NAMES+')',done:containDone(inc),detail:done+' of 4 recorded'+(done===4&&!containDone(inc)?' — record hold lot + quantity held to complete':done===4?' · '+holdText(inc):' — hold stock, inspect '+inc.checkpoint+', clean, first-piece check'),action:'goContainment()',actionLabel:'Open checklist'},
  {key:'capa',label:'8D / CAPA',owner:'Quality engineer ('+ALERT_NAMES+')',done:w.capa,detail:w.capa?'8D complete and saved':'Root cause, corrective action, prevention — D1 to D8',action:'openCapa()',actionLabel:'Open 8D'},
  {key:'lesson',label:'Lesson to knowledge base',owner:'Quality manager ('+ALERT_NAMES+')',done:w.lesson,detail:w.lesson?'Lesson saved and searchable':'Save cause → fix so the next shift starts from evidence',action:'openLessons()',actionLabel:'Add lesson'},
- {key:'closed',label:'Closure & review',owner:'Quality manager ('+ALERT_NAMES+')',done:w.lesson&&w.capa,detail:(w.lesson&&w.capa)?'Loop closed — ready for quality review sign-off':'Closes when 8D and lesson are both recorded'}]}
+ {key:'closed',label:'Closure & review',owner:'Quality manager ('+ALERT_NAMES+')',done:isClosed(inc),detail:isClosed(inc)?'Loop closed — ready for quality review sign-off':'Closes when acknowledgement, containment, 8D and lesson are all recorded'}]}
 function nextStep(inc){return workflowSteps(inc).find(st=>!st.done)||null}
 function containmentLabels(inc){
  if(inc.type==='torque')return['Hold stock since the last good torque check and record the hold reference','Check tool calibration and socket condition at '+inc.checkpoint,'Re-torque a sample of five parts and record the readings','First-piece torque check passed before restart'];
@@ -994,13 +994,21 @@ function syncHold(){const inc=INCIDENTS[curIncident];if(!inc)return;const h=hold
 $('holdLot').value=h.lot;$('holdQty').value=h.qty;$('holdSorted').value=h.sorted;$('holdRejected').value=h.rejected;$('holdDispo').value=h.dispo;
 document.querySelectorAll('.holdField').forEach(e=>e.disabled=!canEdit());
 $('holdNote').textContent=holdText(inc)+' Saved per case in this browser.'}
-function saveHold(){if(!canEdit())return;const inc=INCIDENTS[curIncident],h=holdOf(inc);
+function holdError(h){const n=v=>v===''||v==null?null:+v,q=n(h.qty),so=n(h.sorted),rj=n(h.rejected);
+ if([q,so,rj].some(v=>v!==null&&(!isFinite(v)||v<0||Math.floor(v)!==v)))return 'Quantities must be whole numbers, 0 or more.';
+ if(q!==null&&so!==null&&so>q)return 'Quantity sorted cannot be more than quantity held ('+q+').';
+ if(so!==null&&rj!==null&&rj>so)return 'Rejected in sorting cannot be more than quantity sorted ('+so+').';
+ if(rj!==null&&q!==null&&rj>q)return 'Rejected in sorting cannot be more than quantity held ('+q+').';return ''}
+function saveHold(){if(!canEdit())return;const inc=INCIDENTS[curIncident],h=holdOf(inc),wasDone=containDone(inc);
 h.lot=$('holdLot').value.trim();h.qty=$('holdQty').value;h.sorted=$('holdSorted').value;h.rejected=$('holdRejected').value;h.dispo=$('holdDispo').value;
-saveWf();$('holdNote').textContent=holdText(inc)+' Saved per case in this browser.';
-if(wf(inc).contain.every(Boolean)&&h.lot&&+h.qty>0){$('checkNote').textContent='Containment complete — '+holdText(inc);audit('Containment hold recorded',inc.id+' · '+holdText(inc));advanceLoop('Containment checklist')}}
+const err=holdError(h);saveWf();
+$('holdNote').textContent=err?('⚠ '+err+' Fix the numbers — containment cannot complete with impossible quantities.'):(holdText(inc)+' Saved per case in this browser.');
+if(!err&&!wasDone&&containDone(inc)){$('checkNote').textContent='Containment complete — '+holdText(inc);audit('Containment hold recorded',inc.id+' · '+holdText(inc));advanceLoop('Containment checklist')}
+else if(!err)buildWorkflow()}
 function checklist(){if(!canEdit()){buildWorkflow();return}const inc=INCIDENTS[curIncident],w=wf(inc);
 w.contain=[...document.querySelectorAll('.containBox')].map(b=>b.checked);const done=w.contain.filter(Boolean).length;
 if(done===4){const h=holdOf(inc);
+if(holdError(h)){$('checkNote').textContent='4 of 4 ticked — but '+holdError(h);saveWf();buildWorkflow();toast(holdError(h));return}
 if(!h.lot||!(+h.qty>0)){$('checkNote').textContent='4 of 4 ticked — now record the hold lot reference and quantity held below to complete containment.';saveWf();buildWorkflow();toast('Record hold lot + quantity held to complete containment');$('holdLot').focus();return}
 $('timeline').innerHTML+=`<div><b>Containment recorded</b><br><span class="muted">All four items done on ${escHtml(inc.id)}. ${escHtml(holdText(inc))} 8D owner: quality engineer.</span></div>`;audit('Containment hold recorded',inc.id+' · '+holdText(inc));advanceLoop('Containment checklist')}
 else{saveWf();buildWorkflow();audit('Containment checklist',done+' of 4 done on '+inc.id)}}
@@ -1176,8 +1184,10 @@ function buildThresholds(){$('thrForm').innerHTML=Object.keys(THR.limits).map(l=
 $('thrAck').value=THR.ack;$('thrEsc').value=THR.esc;
 $('thrNote').textContent='Current: '+Object.entries(THR.limits).map(([l,v])=>l+' > '+v+'%').join(' · ')+' · escalate after '+THR.ack+' min to '+THR.esc+'.'}
 function saveThresholds(){if(CURRENT.role!=='admin'){toast('Only admin can change thresholds');return}
-Object.keys(THR.limits).forEach(l=>THR.limits[l]=parseFloat($('thr_'+l).value)||2);
-THR.ack=+$('thrAck').value||30;THR.esc=$('thrEsc').value.trim()||'Quality manager';
+const newLimits={};for(const l of Object.keys(THR.limits)){const v=parseFloat($('thr_'+l).value);
+ if(!isFinite(v)||v<=0||v>20){toast(l+' limit must be between 0 and 20%');$('thr_'+l).focus();return}newLimits[l]=Math.round(v*100)/100}
+const ackV=+$('thrAck').value;if(!isFinite(ackV)||ackV<1||ackV>1440){toast('Escalation time must be 1 to 1440 minutes');$('thrAck').focus();return}
+THR.limits=newLimits;THR.ack=Math.round(ackV);THR.esc=$('thrEsc').value.trim()||'Quality manager';
 localStorage.setItem('pqc_thr',JSON.stringify(THR));buildThresholds();buildAndon();buildLines();bindLineTips();drawTrend();buildForecast();generateWeekly(true);audit('Thresholds changed',JSON.stringify(THR));toast('Alert thresholds saved — andon updated')}
 
 
@@ -1733,7 +1743,9 @@ function buildCalibration(){const b=$('calBody');if(!b)return;
  <td>${canEdit()?`<button class="btn ghost" onclick="markCalibrated(${i})">✓ Calibrated today</button> <button class="btn ghost" onclick="removeCalibration(${i})" aria-label="Remove ${escHtml(c.name)}">✕</button>`:''}</td></tr>`}).join('')
  :'<tr><td colspan="8"><div class="emptyState"><span class="eico">🧭</span><b>No instruments tracked</b><span class="muted small">Add the first torque tool or gauge below.</span></div></td></tr>'}
 function addCalibration(){if(!canEdit()){toast('View access is read-only');return}
- const name=$('calName').value.trim(),station=$('calStation').value.trim(),last=$('calLast').value||isoDay(new Date()),interval=Math.max(1,+$('calInterval').value||90),owner=$('calOwner').value.trim()||CURRENT.name;
+ const name=$('calName').value.trim(),station=$('calStation').value.trim(),last=$('calLast').value||isoDay(new Date()),interval=+$('calInterval').value||90,owner=$('calOwner').value.trim()||CURRENT.name;
+ if(interval<1||interval>3650){toast('Calibration interval must be 1 to 3650 days');return}
+ if(last>isoDay(new Date())){toast('Last calibration date cannot be in the future');return}
  if(!name){toast('Name the instrument first');return}
  if(CALS.some(c=>c.name.toLowerCase()===name.toLowerCase())){toast(name+' is already tracked');return}
  CALS.push({name,station:station||'—',last,interval,owner});saveCals();buildCalibration();
