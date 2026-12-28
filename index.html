@@ -278,6 +278,12 @@ html[data-theme=dark] .dataTableWrap th{background:#1d3557}
 .dataTableWrap td{padding:8px 12px;border-top:1px solid #eef2f7}
 html[data-theme=dark] .dataTableWrap td{border-color:#1d3557}
 #dataChart{height:220px}
+
+/* header fit + sidenav leak fix */
+#sideNav{display:none}
+@media(max-width:1650px){.roleBadge{display:none}.top{gap:10px}nav{gap:16px}.brand{font-size:19px}.top .btn{padding:8px 10px;font-size:14px}}
+@media(max-width:1350px){.top{gap:8px}nav{gap:12px;font-size:14.5px}.brand{font-size:17px}.top .btn{padding:8px 8px;font-size:13.5px}.avatar{width:34px;height:34px}}
+.avatar{margin-left:auto}
 </style></head><body><a class="skip" href="#overview" onclick="return showPage('overview')">Skip to quality overview</a>
 <section id="login" class="login"><div class="loginCard">
 <div class="brand" style="color:#14243d"><span class="mark" style="color:#fff">◆</span> Plant Quality Copilot</div>
@@ -846,7 +852,7 @@ function treeSvg(node){
   boxes+=`<g class="treeNode" data-tree-node="${escHtml(n.t)}" tabindex="0" role="button" aria-label="Check branch ${escHtml(n.t)}" onclick="treeNodeClick(this)"><rect class="${n.bad?'bad':''}" x="${n.x-boxW/2}" y="${n.y-26}" width="${boxW}" height="52" rx="11" fill="${n.bad?'#fff1f0':'#f5f9ff'}" stroke="${n.bad?'#f04438':'#b9cdf0'}" stroke-width="1.6"/><text text-anchor="middle" font-size="11.5" font-weight="700" fill="#14243d">${lines.map((ln,i)=>`<tspan x="${n.x}" y="${y0+4+i*14}">${escHtml(ln)}${n.bad&&i===lines.length-1?' ★':''}</tspan>`).join('')}</text></g>`;
   (n.c||[]).forEach(c=>{edges+=`<path d="M${n.x} ${n.y+26} C ${n.x} ${n.y+60}, ${c.x} ${c.y-60}, ${c.x} ${c.y-26}" fill="none" stroke="#98a2b3" stroke-width="1.6"/>`;walk(c)})
  })(node);
- return `<svg width="100%" height="auto" viewBox="0 0 ${W} 340" preserveAspectRatio="xMidYMid meet" style="display:block" role="img" aria-label="Failure tree">${edges}${boxes}</svg>`}
+ return `<svg width="100%" viewBox="0 0 ${W} 340" preserveAspectRatio="xMidYMid meet" style="display:block" role="img" aria-label="Failure tree">${edges}${boxes}</svg>`}
 function treeNodeClick(el){document.querySelectorAll('.treeNode').forEach(n=>n.classList.remove('sel'));el.classList.add('sel');
  const inc=INCIDENTS[curIncident],name=el.dataset.treeNode,note=$('treeNodeNote');
  if(note)note.textContent='Checking “'+name+'” on '+inc.id+' ('+inc.line+' '+inc.checkpoint+'): record the evidence for this branch, then tick containment. Procedure: '+inc.sop+'.';
