@@ -481,7 +481,7 @@ html[data-theme=dark] .dataTableWrap td{border-color:#1d3557}
 <div><label for="newIncTitle">Title</label><input id="newIncTitle" placeholder="e.g. SPR8 dent cluster at OP20"></div>
 <div><label for="newIncLine">Line</label><select id="newIncLine"></select></div>
 <div><label for="newIncCheckpoint">Checkpoint</label><input id="newIncCheckpoint" placeholder="e.g. OP20"></div>
-<div><label for="newIncType">Defect type</label><select id="newIncType"><option value="scratch">Scratch</option><option value="torque">Torque</option><option value="contamination">Contamination</option><option value="other">Other</option></select></div>
+<div><label for="newIncType">Defect type</label><select id="newIncType"><option value="scratch">Scratch</option><option value="torque">Torque</option><option value="contamination">Contamination</option><option value="crack">Crack</option><option value="dent">Dent</option><option value="misalignment">Misalignment</option><option value="other">Other</option></select></div>
 <div><label for="newIncSev">Severity</label><select id="newIncSev"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
 <div><label for="newIncMeta">What was observed</label><input id="newIncMeta" placeholder="e.g. dent rejects 0.4% → 1.9% this shift"></div>
 <button class="btn" onclick="createIncident()">Create incident →</button></div>
@@ -774,7 +774,7 @@ const _old=USERS[i].role;USERS[i].role=role;saveUsers();audit('Access changed',U
 function removeUser(i){if(USERS[i].email===ADMIN_EMAIL){toast('The main admin cannot be removed');return}
 if(USERS[i].role==='admin'&&USERS.filter(u=>u.role==='admin').length<2){toast('Keep at least one admin');return}
 const n=USERS[i].name;const _e=USERS[i].email;USERS.splice(i,1);saveUsers();audit('Access removed',n+' · '+_e);buildUsers();toast(n+' removed')}
-function resetSavedData(){['pqc_whatif','pqc_users','pqc_bharath_seeded','pqc_lines','pqc_workflow','pqc_lessons','pqc_capa','pqc_capa_by','pqc_thr','pqc_audit','pqc_notifs','pqc_incidents','pqc_detected','pqc_sla_breached','pqc_handover','pqc_calibration','pqc_training','pqc_docs','pqc_suppliers','pqc_lpa'].forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
+function resetSavedData(){if(!confirm('Clear ALL saved data in this browser (people, lines, incidents, lessons, thresholds, theme, session) and reload to the starting state?'))return;Object.keys(localStorage).filter(k=>k.startsWith('pqc_')).forEach(k=>localStorage.removeItem(k));toast('Saved data cleared — reloading');setTimeout(()=>location.reload(),900)}
 function signIn(){const email=($('passForm').classList.contains('hidden')?$('otpEmail').value:$('uid').value);
 CURRENT=roleOf(email);localStorage.setItem('pqc_session',CURRENT.email);
 $('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();audit('Signed in',CURRENT.role+' access'+(CURRENT.guest?' · not on admin list, view-only':''));
@@ -885,6 +885,18 @@ function failureTreeFor(inc){
   {t:'Filtration',bad:1,c:[{t:'Filter change overdue',bad:1},{t:'Filter damage'}]},
   {t:'Discipline',c:[{t:'Glove changes'},{t:'Wipe-down schedule'}]},
   {t:'Material',c:[{t:'Packaging fibres'},{t:'Uncovered WIP'}]}]};
+ if(inc.type==='crack')return{t:'Crack found on '+inc.line+' at '+inc.checkpoint,c:[
+  {t:'Material',bad:1,c:[{t:'Brittle / wrong grade',bad:1},{t:'Heat-treatment variation'}]},
+  {t:'Process load',c:[{t:'Press / forming force high'},{t:'Tool edge damage'}]},
+  {t:'Handling',c:[{t:'Drop / impact damage'},{t:'Tray stacking load'}]}]};
+ if(inc.type==='dent')return{t:'Dent rejects on '+inc.line+' at '+inc.checkpoint,c:[
+  {t:'Handling',bad:1,c:[{t:'Tray condition / stacking',bad:1},{t:'Manual handling drops'}]},
+  {t:'Fixture',c:[{t:'Contact point damage'},{t:'Debris on nest'}]},
+  {t:'Incoming part',c:[{t:'Packaging protection'},{t:'Transit damage'}]}]};
+ if(inc.type==='misalignment')return{t:'Misalignment at '+inc.checkpoint+' on '+inc.line,c:[
+  {t:'Datum / location',bad:1,c:[{t:'Datum pin wear',bad:1},{t:'Part not seated'}]},
+  {t:'Clamping',c:[{t:'Clamp pressure low'},{t:'Tightening sequence'}]},
+  {t:'Measurement',c:[{t:'Gauge repeatability'},{t:'Cpk below 1.33'}]}]};
  if(inc.type==='other')return{t:inc.title+' at '+inc.checkpoint,c:[
   {t:'Process',bad:1,c:[{t:'Setting / program drift',bad:1},{t:'Tooling wear'}]},
   {t:'Material',c:[{t:'Incoming variation'},{t:'Handling damage'}]},
@@ -895,7 +907,7 @@ function failureTreeFor(inc){
   {t:'Incoming part',c:[{t:'Surface finish variation'},{t:'Packaging damage'}]}]}}
 function treePlain(node,branch,indent){branch=branch||'';indent=indent||'';let out=indent+branch+(node.bad?'★ ':'')+node.t+(node.bad?'  ← check first':'')+'\n';
  (node.c||[]).forEach((c,i)=>{const last=i===node.c.length-1;out+=treePlain(c,last?'└─ ':'├─ ',indent+(branch?(branch.startsWith('└')?'   ':'│  '):''))});return out}
-function treeReading(inc){const suspect=inc.type==='other'?'the process branch — setting and tooling first':inc.type==='torque'?'the tool branch — calibration first, then socket':inc.type==='contamination'?'the filtration branch — filter change date first':'the fixture branch at '+inc.checkpoint+' — padding and conveyor guides first';
+function treeReading(inc){const suspect={other:'the process branch — setting and tooling first',torque:'the tool branch — calibration first, then socket',contamination:'the filtration branch — filter change date first',crack:'the material branch — grade and heat treatment first; cracks are never sort-and-release',dent:'the handling branch — trays and stacking first',misalignment:'the datum branch — pin wear and seating first'}[inc.type]||('the fixture branch at '+inc.checkpoint+' — padding and conveyor guides first');
  return 'Read it top-down. The top box is what was observed on '+inc.line+'. Each branch is a possible cause that must be checked against evidence, starting with '+suspect+' (marked ★). A branch closes only when its check is recorded, not when it sounds plausible. Procedure: '+inc.sop+'.'}
 function incidentSummary(inc){
  if(inc.detectedAt)return inc.title+' on '+inc.line+' at '+inc.checkpoint+'. Observed: '+inc.meta+'. Severity: '+inc.sev+'.';
@@ -903,6 +915,9 @@ function incidentSummary(inc){
  if(inc.type==='contamination')return 'Contamination rejects on '+inc.line+' remain inside the limit but have risen for two weeks.';
  return inc.line+' scratch rejects have risen from 0.65% to 2.81%, above the 2% critical limit. 194 defects were recorded in the last week, first seen at checkpoint '+inc.checkpoint+'.'}
 function requestedActions(inc){
+ if(inc.type==='crack')return 'Requested actions ('+inc.sop+'): STOP and hold all stock since the last good check, escalate to the shift quality lead at once (SOP-05). Cracked parts are scrap unless the quality manager gives a written concession — never sort-and-release.';
+ if(inc.type==='dent')return 'Requested actions ('+inc.sop+'): hold and sort stock since the last good check, inspect trays, stacking and fixture contact points, record hold lot and quantities, first-piece check before restart.';
+ if(inc.type==='misalignment')return 'Requested actions ('+inc.sop+'): verify datum pins, part seating and clamp pressure, check tightening sequence, measure ten parts; if Cpk is below 1.33 notify process engineering before running.';
  if(inc.type==='other')return 'Requested actions ('+inc.sop+'): record containment for stock since the last good check, check setting/program and tooling at '+inc.checkpoint+', verify measurement, then run a first-piece check before restart.';
  if(inc.type==='torque')return 'Requested actions ('+inc.sop+'): stop the station, verify calibration and socket condition, inspect bolt and joint surface, re-torque a sample of five and measure. If failures repeat, quarantine parts since the last good check.';
  if(inc.type==='contamination')return 'Requested actions ('+inc.sop+'): check filter dates and wipe-down records this week; quarantine and re-inspect only if the rate crosses the limit.';
@@ -925,6 +940,9 @@ function nextStep(inc){return workflowSteps(inc).find(st=>!st.done)||null}
 function containmentLabels(inc){
  if(inc.type==='torque')return['Hold stock since the last good torque check and record the hold reference','Check tool calibration and socket condition at '+inc.checkpoint,'Re-torque a sample of five parts and record the readings','First-piece torque check passed before restart'];
  if(inc.type==='contamination')return['Quarantine affected lots and record the hold reference','Check filter change dates and condition on '+inc.line,'Glove change and wipe-down completed at '+inc.checkpoint,'Re-inspection passed before release'];
+ if(inc.type==='crack')return['STOP — hold all stock since the last good check and record the hold reference','Escalate to shift quality lead at once (SOP-05)','Segregate cracked parts for scrap / written concession only','Quality manager disposition recorded before any release'];
+ if(inc.type==='dent')return['Hold and sort stock since the last good check and record the hold reference','Inspect trays, stacking and handling at '+inc.checkpoint,'Check fixture contact points and nest debris','First-piece check passed before restart'];
+ if(inc.type==='misalignment')return['Hold stock since the last good measurement and record the hold reference','Verify datum pins, seating and clamp pressure at '+inc.checkpoint,'Measure ten parts and record Cpk','First-piece approval signed before restart (SOP-09)'];
  if(inc.type==='other')return['Hold stock since the last good check and record the hold reference','Inspect setting, program and tooling at '+inc.checkpoint,'Check incoming material and handling for this case','First-piece check passed before restart'];
  return['Hold stock since the last good check and record the hold reference','Inspect fixture padding and conveyor guides at '+inc.checkpoint,'Clean contact surfaces and check the last tooling change','First-piece check passed before restart']}
 function buildWorkflow(){const inc=INCIDENTS[curIncident],steps=workflowSteps(inc),nx=nextStep(inc);
@@ -1588,9 +1606,11 @@ function fillIncidentLines(){const sel=$('newIncLine');if(!sel)return;const cur=
 function createIncident(){if(!canEdit()){toast('View access is read-only');return}
  const title=$('newIncTitle').value.trim(),line=$('newIncLine').value,checkpoint=$('newIncCheckpoint').value.trim()||'OP—',type=$('newIncType').value,sev=$('newIncSev').value,metaObs=$('newIncMeta').value.trim();
  if(!title){toast('Give the incident a title');$('newIncTitle').focus();return}
+ const dup=openIncidents().find(x=>x.line===line&&x.title.toLowerCase()===title.toLowerCase());
+ if(dup){toast(dup.id+' already covers this on '+line+' — opening it instead');selectIncident(INCIDENTS.indexOf(dup));showPage('incidents');return}
  const num=Math.max(0,...INCIDENTS.map(n=>parseInt((n.id.match(/\d+/)||[0])[0],10)||0))+1;
  const id='INC-'+String(num).padStart(3,'0');
- const sop=type==='torque'?'SOP-06':type==='contamination'?'SOP-04':'SOP-01';
+ const sop={scratch:'SOP-01',misalignment:'SOP-03',contamination:'SOP-04',torque:'SOP-06',crack:'SOP-07',dent:'SOP-08'}[type]||'SOP-10';
  const inc={id,type,line,checkpoint,sop,title,sev,cls:sev==='High'?'red':sev==='Medium'?'amber':'green',
   meta:line+' · '+checkpoint+' · '+(metaObs||title),detectedAt:Date.now(),
   intro:'Top event: '+title+' on '+line+' at '+checkpoint+'. Each branch below is a possible cause that still has to be checked against evidence.',
