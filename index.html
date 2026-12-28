@@ -826,8 +826,8 @@ let curIncident=0;
 function ctx(c){const d=devicePixelRatio||1,w=Math.max(280,c.clientWidth||280),h=c.clientHeight||+c.getAttribute('height');c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);return[x,w,h]}
 function axes(x,w,h,max,unit){const dark=document.documentElement.dataset.theme==='dark';x.strokeStyle=dark?'#27405f':'#e2e9f2';x.fillStyle=dark?'#a9bdd4':'#98a2b3';x.font='11px Inter,system-ui';for(let i=0;i<=4;i++){const y=14+(h-44)*i/4;x.beginPath();x.moveTo(42,y);x.lineTo(w-10,y);x.stroke();x.fillText((max*(1-i/4)).toFixed(1)+unit,4,y+4)}}
 let RANGE=180;function setRange(n){RANGE=n;document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('on',+b.dataset.range===n));drawTrend();audit('Trend range changed','Last '+n+' days')}
-function drawTrend(){const[x,w,h]=ctx($('trend'));axes(x,w,h,3.2,'%');const yLim=14+(h-44)*(1-2/3.2);x.strokeStyle='#d92d20';x.setLineDash([6,5]);x.beginPath();x.moveTo(42,yLim);x.lineTo(w-10,yLim);x.stroke();x.setLineDash([]);x.fillStyle='#d92d20';x.fillText('Critical limit 2%',w-118,yLim-6);
-LINES.forEach(l=>{const d=l.data.slice(-RANGE);x.strokeStyle=l.color;x.lineWidth=l.bad?2.6:1.8;x.beginPath();d.forEach((v,i)=>{const px=42+(w-52)*i/(d.length-1),py=14+(h-44)*(1-v/3.2);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
+function drawTrend(){const[x,w,h]=ctx($('trend'));const lims=[...new Set(LINES.map(lineLimit))],lim=lims.length===1?lims[0]:Math.min(...lims);const maxY=Math.max(3.2,lim*1.4,...LINES.map(l=>l.rate*1.15));axes(x,w,h,maxY,'%');const yLim=14+(h-44)*(1-lim/maxY);x.strokeStyle='#d92d20';x.setLineDash([6,5]);x.beginPath();x.moveTo(42,yLim);x.lineTo(w-10,yLim);x.stroke();x.setLineDash([]);x.fillStyle='#d92d20';x.fillText(lims.length===1?'Critical limit '+lim+'%':'Lowest limit '+lim+'%',w-140,yLim-6);
+LINES.forEach(l=>{const d=l.data.slice(-RANGE);x.strokeStyle=l.color;x.lineWidth=isBad(l)?2.6:1.8;x.beginPath();d.forEach((v,i)=>{const px=42+(w-52)*i/(d.length-1),py=14+(h-44)*(1-v/maxY);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
 $('trendLegend').innerHTML=LINES.map(l=>`<span><i style="background:${l.color}"></i>${l.name} · ${l.rate}%</span>`).join('')}
 function drawLine(l,i){const c=document.querySelector(`canvas[data-line="${i}"]`);if(!c)return;const[x,w,h]=ctx(c);axes(x,w,h,3.2,'%');
 const wk=[];for(let k=0;k<26;k++){const sl=l.data.slice(Math.max(0,l.data.length-(26-k)*7),l.data.length-(25-k)*7);wk.push(sl.length?sl.reduce((a,b)=>a+b,0)/sl.length:0)}
@@ -844,17 +844,18 @@ return `<section class="card kpi"><div class="ring"><svg width="94" height="94">
 function isClosed(n){const w=wf(n);return w.ack&&containDone(n)&&w.capa&&w.lesson}function openIncidents(){return INCIDENTS.filter(n=>!isClosed(n))}
 function buildKpis(){const open=openIncidents(),acked=open.filter(n=>wf(n).ack).length,ackPct=open.length?Math.round(acked/open.length*100):100,high=open.filter(n=>n.sev==='High').length;
 const fpy=LINES.reduce((a,l)=>a+(100-l.rate),0)/LINES.length,stations=LINES.reduce((a,l)=>a+l.ops.length,0),chks=LINES.reduce((a,l)=>a+(l.checkpoints||[l.chk]).length,0);$('kpis').innerHTML=ring(fpy,'First-pass yield',fpy.toFixed(1)+'%','Mean of '+LINES.length+' lines · worst '+Math.max(...LINES.map(l=>l.rate)).toFixed(2)+'% rejects','#2865fa')+ring(ackPct,'Open incidents',String(open.length),open.length?ackPct+'% acknowledged · '+high+' high':'All loops closed','#d92d20')+ring(100,'SOP search check','1.00','10 SOPs · 8 of 8 test questions','#12b76a')+ring(chks/stations*100,'Checkpoints reporting',String(chks),'of '+stations+' stations are checkpoints','#7a5af8')}
-function buildLines(){$('lineCards').innerHTML=LINES.map((l,i)=>`<article class="card">
-<div class="row"><h2>${l.name}</h2><span class="spacer"></span><span class="pill ${l.bad?'red':'green'}">${l.bad?'Above critical limit':'In control'}</span></div>
+function buildLines(){$('lineCards').innerHTML=LINES.map((l,i)=>{const bad=isBad(l),lim=lineLimit(l);return `<article class="card">
+<div class="row"><h2>${l.name}</h2><span class="spacer"></span><span class="pill ${bad?'red':'green'}">${bad?'Above '+lim+'% limit':'In control'}</span></div>
 <div class="metrics"><div><b>${l.fpy}%</b><span class="muted small">first-pass yield</span></div><div><b>${l.rate}%</b><span class="muted small">rejects now</span></div><div><b>${l.avg}%</b><span class="muted small">180-day average</span></div></div>
 <canvas data-line="${i}" height="190" role="img" aria-label="${l.name} rejection chart"></canvas>
-<p class="small muted">Weekly bars with the daily rejection rate over them. Dashed line: 2% critical limit. <span id="live${i}"></span></p>
+<p class="small muted">Weekly bars with the daily rejection rate over them. Dashed line: ${lim}% limit for ${l.name}. <span id="live${i}"></span></p>
 <div class="bar"><i style="width:${l.fpy}%"></i></div>
-<div class="layout"><h3>${l.name} line layout</h3><div class="flow">${l.ops.map((op,k)=>`${k?'<span class="arr">→</span>':''}<div class="op ${l.bad&&k===l.chk?'bad':(l.checkpoints||[l.chk]).includes(k)?'chk':''}">${op.split(' ')[0]}<span>${op.split(' ').slice(1).join(' ')}${(l.checkpoints||[l.chk]).includes(k)?' · checkpoint':''}</span></div>`).join('')}</div>
-<p class="small muted" style="margin:8px 0 0">${l.bad?'The rise was first seen at OP12. Start the checks there.':'Checkpoint is reporting normally.'} </p><div class="chkChips">${(l.checkpoints||[l.chk]).map(k=>`<span>✓ ${l.ops[k]}</span>`).join('')}</div>
-<div class="row editOnly" style="margin-top:10px"><input id="chkInput${i}" style="flex:1;min-width:180px" placeholder="New checkpoint, e.g. OP25 Vision check"><button class="btn ghost" onclick="addCheckpoint(${i})">Add checkpoint</button></div></div></article>`).join('');
+<div class="layout"><h3>${l.name} line layout</h3><div class="flow">${l.ops.map((op,k)=>`${k?'<span class="arr">→</span>':''}<div class="op ${bad&&k===l.chk?'bad':(l.checkpoints||[l.chk]).includes(k)?'chk':''}">${op.split(' ')[0]}<span>${op.split(' ').slice(1).join(' ')}${(l.checkpoints||[l.chk]).includes(k)?' · checkpoint':''}</span></div>`).join('')}</div>
+<p class="small muted" style="margin:8px 0 0">${bad?'Above the '+lim+'% limit. Start the checks at '+(l.ops[l.chk]||'the checkpoint')+'.':'Checkpoint is reporting normally, inside the '+lim+'% limit.'} </p><div class="chkChips">${(l.checkpoints||[l.chk]).map(k=>`<span>✓ ${l.ops[k]}</span>`).join('')}</div>
+<div class="row editOnly" style="margin-top:10px"><input id="chkInput${i}" style="flex:1;min-width:180px" placeholder="New checkpoint, e.g. OP25 Vision check"><button class="btn ghost" onclick="addCheckpoint(${i})">Add checkpoint</button></div></div></article>`}).join('');
 LINES.forEach(drawLine)}
-function lineLimit(l){return (typeof THR!=='undefined'&&THR.limits&&THR.limits[l.name])||2}
+function lineLimit(l){try{return (THR&&THR.limits&&THR.limits[l.name])||2}catch(e){return 2}}
+function isBad(l){return l.rate>lineLimit(l)}
 function buildAndon(){const bad=LINES.filter(l=>l.rate>lineLimit(l)),hr=new Date().getHours(),sh=hr>=6&&hr<14?'Shift A':hr>=14&&hr<22?'Shift B':'Shift C';if($('pillAttention')){$('pillAttention').textContent=bad.length?'● '+bad.map(l=>l.name).join(', ')+' needs attention':'● All lines in control';$('pillAttention').className='pill '+(bad.length?'red':'green');$('pillControl').textContent=(LINES.length-bad.length)+' of '+LINES.length+' lines in control';$('pillShift').textContent=sh}const a=$('andon');if(a)a.innerHTML=LINES.map(l=>{const lim=lineLimit(l),bad=l.rate>lim;return `<div style="background:${bad?'#b42318':'#067647'}">${l.name} · ${bad?'Attention':'Running'}<span>${l.rate}% rejects · ${bad?'above '+lim+'% limit':'in control'}</span></div>`}).join('')}
 function treeSvg(node){
  function leaves(n){return n.c?n.c.reduce((a,c)=>a+leaves(c),0):1}
@@ -1032,12 +1033,14 @@ const PRESETS=[
 ['Which line is worst this week?','FS1, at 2.81% rejects — the only line above the 2% critical limit.\n\nSPR4.1 is at 1.18%, SPR8 at 1.03% and ESA4.0 at 0.69%. All three are in control.'],
 ['What is the salary policy?','That is not covered in the plant SOPs, so I will not guess. For anything outside quality procedures, please check with HR or your shift lead.']];
 function addMsg(t,me){const d=document.createElement('div');d.className='msg '+(me?'me':'bot');d.textContent=t;$('chat').appendChild(d);$('chat').scrollTop=1e6}
-function askPreset(i){showPage('copilot');addMsg(PRESETS[i][0],1);setTimeout(()=>addMsg(PRESETS[i][1]),350)}
+function worstLineAnswer(){const sorted=[...LINES].sort((a,b)=>b.rate-a.rate),w=sorted[0],lim=lineLimit(w);
+ return w.name+' is highest at '+w.rate.toFixed(2)+'% rejects'+(w.rate>lim?', above its '+lim+'% limit.':' , inside its '+lim+'% limit.')+'\n\n'+sorted.slice(1).map(l=>l.name+' '+l.rate.toFixed(2)+'% (limit '+lineLimit(l)+'%, '+(isBad(l)?'above limit':'in control')+')').join(' · ')+'.'}
+function askPreset(i){showPage('copilot');addMsg(PRESETS[i][0],1);setTimeout(()=>addMsg(i===2?worstLineAnswer():PRESETS[i][1]),350)}
 function ask(){const q=$('q').value.trim();if(!q)return;$('q').value='';addMsg(q,1);const s=q.toLowerCase();
 let a='I can answer from the inspection records and SOP-01 to SOP-10. Try asking about a line, a defect, or a procedure — for example, “What should we check when torque fails?”';
 if(s.includes('torque')||s.includes('bolt'))a=PRESETS[1][1];
 else if(s.includes('scratch'))a=PRESETS[0][1];
-else if(s.includes('worst')||s.includes('which line'))a=PRESETS[2][1];
+else if(s.includes('worst')||s.includes('which line'))a=worstLineAnswer();
 else if(s.includes('crack'))a='SOP-07: any crack is customer-critical — stop, hold stock since the last good check, and escalate to the shift quality lead at once (SOP-05). Do not sort-and-release cracked parts; disposition is scrap unless the quality manager gives a written concession.';
 else if(s.includes('dent'))a='SOP-08: check handling and tray condition first, then fixture contact points. Hold and sort stock since the last good check, record the hold lot and quantity, and run a first-piece check before restart.';
 else if(s.includes('first-piece')||s.includes('first piece'))a='SOP-09: after any tooling change, adjustment or restart, the first piece is checked against every critical characteristic and signed off before the line runs. No sign-off, no production.';
@@ -1204,9 +1207,10 @@ const lines=[`WEEKLY QUALITY REPORT — Plant Quality Copilot`,`Generated ${toda
 `HEADLINE`,`${worst.l.name} needs attention first at ${worst.cur.toFixed(2)}% rejects (${worst.delta>=0?'+':''}${worst.delta.toFixed(2)} pts vs previous period, limit ${worst.lim}%). ${best.l.name} is the steadiest line at ${best.cur.toFixed(2)}%.`,'',
 `LINE BY LINE`];
 rows.forEach(r=>lines.push(`- ${r.l.name}: ${r.cur.toFixed(2)}% rejects (was ${r.prev.toFixed(2)}%, ${r.delta>=0?'+':''}${r.delta.toFixed(2)} pts) · first-pass yield ${r.l.fpy}% · ${r.cur>r.lim?'ABOVE '+r.lim+'% LIMIT — case open':'inside limit'}`));
-lines.push('',`OPEN INCIDENTS (${INCIDENTS.length})`);
-INCIDENTS.forEach(i=>lines.push(`- ${i.id} [${i.sev}] ${i.title} — ${i.meta} · ${i.sop}`));
-lines.push('',`TOP DEFECTS (180 days)`,`- ${PARETO[0][0]} ${PARETO[0][1]} and ${PARETO[1][0]} ${PARETO[1][1]} lead the Pareto — fix these two first.`,'',
+const openInc=openIncidents();lines.push('',`OPEN INCIDENTS (${openInc.length})`);
+if(!openInc.length)lines.push('- None. All loops closed.');
+openInc.forEach(i=>lines.push(`- ${i.id} [${i.sev}] ${i.title} — ${i.meta} · ${i.sop} · next: ${nextStep(i)?nextStep(i).label:'closure review'}`));
+lines.push('',`TOP DEFECTS (last 30 days)`,`- ${PARETO[0][0]} ${PARETO[0][1]} and ${PARETO[1][0]} ${PARETO[1][1]} lead the Pareto — fix these two first.`,'',
 `TOP DOWNTIME REASON (30 days)`,`- ${dt[0]} on ${dt[1]}: ${dt[3]} minutes across ${dt[2]} stops.`,'',
 `ACTIONS FOR NEXT WEEK`,
 `1. ${worst.l.name}: record containment, complete the failure-tree checks at the checkpoint, first-piece check before restart.`,
@@ -1699,9 +1703,10 @@ function buildHandover(){const l=$('handoverList');if(!l)return;const pend=HANDO
  :canEdit()?`<div class="row" style="margin-top:10px"><button class="btn" onclick="ackHandover(${i})">✓ Acknowledge as incoming shift</button></div>`:'<p class="small muted">Incoming lead acknowledges this on sign-in (edit access).</p>'}
  </article>`).join('')
  :'<div class="emptyState"><span class="eico">🔁</span><b>No handovers yet</b><span class="muted small">Record the first one above — it takes 30 seconds and saves the next shift an hour.</span></div>'}
-function draftHandover(){const open=(typeof INCIDENTS!=='undefined'?INCIDENTS:[]).map(x=>x.id+' '+x.title+' ('+x.line+', '+x.sev+')').join('; ');
- $('hoSummary').value=open?('Open cases: '+open+'. FS1 scratch 2.81% above 2% limit.'):'No open incidents. All lines in control.';
- $('hoWatch').value='Check FS1 OP12 first-piece, confirm containment on INC-001, watch torque drift at OP12 (INC-002).';
+function draftHandover(){const open=openIncidents(),bad=LINES.filter(isBad);
+ $('hoSummary').value=(open.length?'Open cases: '+open.map(x=>x.id+' '+x.title+' ('+x.line+', '+x.sev+')').join('; ')+'. ':'No open incidents. ')+(bad.length?bad.map(l=>l.name+' '+l.rate.toFixed(2)+'% above '+lineLimit(l)+'% limit').join('; ')+'.':'All lines inside their limits.');
+ const nx=open.map(x=>({x,n:nextStep(x)})).find(o=>o.n);
+ $('hoWatch').value=nx?('Next: '+nx.x.id+' — '+nx.n.label+' ('+nx.n.owner+'). First-piece check at '+nx.x.checkpoint+' before restart.'):'Routine first-piece checks at each checkpoint.';
  $('hoNote').textContent='Draft filled from open incidents — edit, then Record handover.';toast('Handover draft filled from open incidents')}
 function addHandover(){if(!canEdit()){toast('View access is read-only');return}
  const from=$('hoFrom').value.trim()||CURRENT.name,to=$('hoTo').value.trim()||'Incoming lead',summary=$('hoSummary').value.trim(),watch=$('hoWatch').value.trim();
