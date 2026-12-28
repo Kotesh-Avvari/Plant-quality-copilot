@@ -707,8 +707,14 @@ html[data-theme=dark] .dataTableWrap td{border-color:#1d3557}
 
 const $=id=>document.getElementById(id);
 let toastTimer=null;function toast(m){const t=$('toast');if(!t)return;t.textContent=m;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',4200)}
+/* Corrupt-storage guard: never let a bad saved value kill the console.
+   Wrong JSON or wrong shape -> drop that key and fall back to defaults. */
+function safeGet(key,fallback,want){try{const raw=localStorage.getItem(key);if(raw===null)return fallback;const v=JSON.parse(raw);
+ if(want==='array'&&!Array.isArray(v))throw 0;if(want==='object'&&(!v||typeof v!=='object'||Array.isArray(v)))throw 0;return v}
+ catch(e){try{localStorage.removeItem(key)}catch(_){}return fallback}}
+function safeSet(key,v){try{localStorage.setItem(key,typeof v==='string'?v:JSON.stringify(v))}catch(e){}}
 /* ---------- audit log ---------- */
-let AUDIT=[];try{AUDIT=JSON.parse(localStorage.getItem('pqc_audit')||'[]')}catch(e){}
+let AUDIT=safeGet('pqc_audit',[],'array');
 function audit(action,detail){AUDIT.unshift({t:new Date().toLocaleString(),who:(typeof CURRENT!=='undefined'&&CURRENT?CURRENT.email:'—'),action,detail:detail||''});AUDIT=AUDIT.slice(0,200);localStorage.setItem('pqc_audit',JSON.stringify(AUDIT));buildAudit()}
 function buildAudit(){const b=$('auditBody');if(!b)return;b.innerHTML=AUDIT.length?AUDIT.map(a=>`<tr><td>${escHtml(a.t)}</td><td>${escHtml(a.who)}</td><td><b>${escHtml(a.action)}</b></td><td>${escHtml(a.detail)}</td></tr>`).join(''):'<tr><td colspan="4"><div class="emptyState"><span class="eico">🧾</span><b>Nothing recorded yet</b><span class="muted small">Sign in, acknowledge an incident or tick containment and it will appear here.</span></div></td></tr>'}
 function clearAudit(){AUDIT=[];localStorage.removeItem('pqc_audit');buildAudit();toast('Audit log cleared')}
@@ -734,7 +740,8 @@ $('otpNote').innerHTML='Your mail app is opening with the code addressed to '+es
 mailto(to,'Plant Quality Copilot — your one-time code','Your one-time sign-in code is '+otpCode+'. It expires in 10 minutes.');toast('Mail app opening with your code')}
 function verifyOtp(){const v=[0,1,2,3,4,5].map(i=>$('otp'+i).value).join('');if(!otpCode){toast('Send the code first');return}if(v!==otpCode){toast('That code does not match. Check and try again.');return}signIn()}
 const ADMIN_EMAIL='avvari.kotesh@ranegroup.com';const BHARATH_EMAIL='k.bharath-contr@ranegroup.com';const ALERT_RECIPIENTS=ADMIN_EMAIL+','+BHARATH_EMAIL;const ALERT_NAMES='Kotesh Avvari + Bharath K';
-let USERS=JSON.parse(localStorage.getItem('pqc_users')||'null')||[{name:'Kotesh Avvari',email:ADMIN_EMAIL,role:'admin'},{name:'Bharath K',email:BHARATH_EMAIL,role:'admin'}];
+let USERS=safeGet('pqc_users',null,'array')||[{name:'Kotesh Avvari',email:ADMIN_EMAIL,role:'admin'},{name:'Bharath K',email:BHARATH_EMAIL,role:'admin'}];
+USERS=USERS.filter(u=>u&&u.email&&u.name&&['view','edit','admin'].includes(u.role));if(!USERS.length)USERS=[{name:'Kotesh Avvari',email:ADMIN_EMAIL,role:'admin'},{name:'Bharath K',email:BHARATH_EMAIL,role:'admin'}];
 if(!localStorage.getItem('pqc_bharath_seeded')){if(!USERS.some(u=>u.email.toLowerCase()===BHARATH_EMAIL))USERS.push({name:'Bharath K',email:BHARATH_EMAIL,role:'admin'});localStorage.setItem('pqc_users',JSON.stringify(USERS));localStorage.setItem('pqc_bharath_seeded','1')}
 let CURRENT=USERS[0];
 function saveUsers(){localStorage.setItem('pqc_users',JSON.stringify(USERS))}
@@ -774,7 +781,7 @@ let LINES=[
 {name:'ESA4.0',color:'#7a5af8',fpy:99.3,rate:0.69,avg:0.74,ops:['OP10 Load','OP20 Crimp','OP30 Test','OP40 Check','OP50 Pack'],chk:3}];
 function series(seed,n,base,drift){let s=seed,out=[];for(let i=0;i<n;i++){s=(s*1103515245+12345)%2147483648;const r=s/2147483648;out.push(Math.min(3.05,Math.max(.25,base+(r-.5)*.34+(drift&&i>n-28?(i-(n-28))*.045:0))))}return out}
 LINES.forEach(l=>l.checkpoints=[l.chk]);
-try{(JSON.parse(localStorage.getItem('pqc_lines')||'[]')).forEach(l=>{if(!LINES.some(x=>x.name===l.name))LINES.push(l)})}catch(e){}
+safeGet('pqc_lines',[],'array').forEach(l=>{if(l&&l.name&&Array.isArray(l.ops)&&!LINES.some(x=>x.name===l.name))LINES.push(l)});
 LINES.forEach((l,i)=>l.data=series(1234+i*777,180,l.avg,l.bad));
 function saveLines(){localStorage.setItem('pqc_lines',JSON.stringify(LINES.map(({data,...rest})=>rest)))}
 function addLine(){if(!canEdit()){toast('View access is read-only');return}
@@ -806,7 +813,7 @@ const INCIDENTS=[
  text:'This one is a watch, not an alarm. Filter change dates and wipe-down discipline are the usual causes, and both are cheap to check now while the rate is still low.',
  tree:{t:'Contamination trending up on ESA4.0',c:[{t:'Filtration',c:[{t:'Filter change overdue'}]},{t:'Discipline',c:[{t:'Glove changes'},{t:'Wipe-down schedule'}]},{t:'Material',c:[{t:'Packaging fibres'}]}]},
  mail:'Team,\n\nContamination rejects on ESA4.0 remain inside the limit but have risen for two weeks.\n\nFailure tree summary: filtration (filter change date), discipline (gloves, wipe-down), material (packaging fibres).\n\nRequested actions (SOP-04): check filter dates and wipe-down records this week; quarantine and re-inspect only if the rate crosses the limit.\n\n— Plant Quality Copilot'}];
-try{(JSON.parse(localStorage.getItem('pqc_incidents')||'[]')).forEach(n=>{if(!INCIDENTS.some(x=>x.id===n.id))INCIDENTS.push(n)})}catch(e){}
+safeGet('pqc_incidents',[],'array').forEach(n=>{if(n&&n.id&&n.title&&!INCIDENTS.some(x=>x.id===n.id))INCIDENTS.push(n)});
 let curIncident=0;
 /* ---------- charts ---------- */
 function ctx(c){const d=devicePixelRatio||1,w=Math.max(280,c.clientWidth||280),h=c.clientHeight||+c.getAttribute('height');c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);return[x,w,h]}
@@ -894,7 +901,7 @@ function requestedActions(inc){
  return 'Requested actions ('+inc.sop+'): record containment for stock since the last good check, inspect fixture padding and conveyor guides, clean contact surfaces, and run a first-piece check before restart.'}
 function buildMailBody(inc,headline){return 'Team,\n\n'+(headline?headline+'\n\n':'')+incidentSummary(inc)+'\n\nFAILURE TREE — '+inc.id+' '+inc.title+'\n'+treePlain(failureTreeFor(inc))+'\nReading the tree: '+treeReading(inc)+'\n\n'+requestedActions(inc)+'\n\nPlease confirm on '+inc.id+' in the quality console.\n\n— Plant Quality Copilot'}
 /* ---------- escalation loop: acknowledge -> containment -> 8D -> knowledge base ---------- */
-let WORKFLOW={};try{WORKFLOW=JSON.parse(localStorage.getItem('pqc_workflow')||'{}')}catch(e){}
+let WORKFLOW=safeGet('pqc_workflow',{},'object');
 function wf(inc){if(!WORKFLOW[inc.id])WORKFLOW[inc.id]={ack:false,ackAt:'',contain:[false,false,false,false],capa:false,lesson:false};return WORKFLOW[inc.id]}
 function saveWf(){localStorage.setItem('pqc_workflow',JSON.stringify(WORKFLOW))}
 function workflowSteps(inc){const w=wf(inc),done=w.contain.filter(Boolean).length;
@@ -1094,7 +1101,7 @@ audit('Export downloaded',kind+' CSV');toast(kind+' CSV downloaded — opens in 
 function printReport(){audit('Print / PDF','Report printed or saved as PDF');toast('Opening print — choose “Save as PDF” for a file');setTimeout(()=>window.print(),350)}
 
 /* ---------- lessons learnt (searchable) ---------- */
-let LESSONS=JSON.parse(localStorage.getItem('pqc_lessons')||'null')||[
+let LESSONS=safeGet('pqc_lessons',null,'array')||[
 {line:'FS1',title:'Scratch rise traced to worn fixture padding at OP12',body:'Padding worn thin → metal contact → scratch 0.65% to 2.81%. Fix: replace padding, add weekly padding check to TPM. Held 6 weeks.',date:'Knowledge base'},
 {line:'FS1',title:'Torque drift after tool change',body:'New tool not re-qualified → torque fell below 23 Nm after part 35. Fix: first-piece + 5-part torque study after every tool change (SOP-06).',date:'Knowledge base'},
 {line:'SPR4.1',title:'Contamination from uncovered WIP trolley',body:'Dust settle during break → contamination rejects. Fix: covers on WIP, 5S audit point. Rejects back under 1%.',date:'Knowledge base'},
@@ -1112,8 +1119,8 @@ $('timeline').innerHTML+=`<div><b>Lesson saved to knowledge base</b><br><span cl
 else{audit('Lesson added',t);toast('Lesson saved — searchable now')}}
 /* ---------- 8D / CAPA ---------- */
 const CAPA_D=[['D1 Team','Names / roles'],['D2 Problem description','What, where, when, how many'],['D3 Containment','Stock held, sorting, customer protection'],['D4 Root cause','Verified cause, evidence (5 Why / fishbone)'],['D5 Corrective action','Chosen fix and why it removes the cause'],['D6 Implementation & validation','Done date, effectiveness check result'],['D7 Prevent recurrence','SOP / control plan / TPM updated'],['D8 Closure & recognition','Quality review sign-off']];
-let CAPA=JSON.parse(localStorage.getItem('pqc_capa')||'null')||{'D1 Team':'Line owner FS1, shift quality lead, OP12 operator','D2 Problem description':'FS1 scratch rejects 0.65% → 2.81%, above 2% limit, OP12','D3 Containment':'Hold stock since last good check; inspect padding/guides'};
-let CAPA_BY={};try{CAPA_BY=JSON.parse(localStorage.getItem('pqc_capa_by')||'{}')}catch(e){}
+let CAPA=safeGet('pqc_capa',null,'object')||{'D1 Team':'Line owner FS1, shift quality lead, OP12 operator','D2 Problem description':'FS1 scratch rejects 0.65% → 2.81%, above 2% limit, OP12','D3 Containment':'Hold stock since last good check; inspect padding/guides'};
+let CAPA_BY=safeGet('pqc_capa_by',{},'object');
 function capaFor(){const id=INCIDENTS[curIncident].id;if(!CAPA_BY[id])CAPA_BY[id]=(id==='INC-001'?Object.assign({},CAPA):{});return CAPA_BY[id]}
 function buildCapa(){const cur=capaFor();$('capaForm').innerHTML=CAPA_D.map(([k,h])=>`<div><label for="capa_${k}">${k}</label><input id="capa_${k}" placeholder="${h}" value="${escHtml(cur[k]||'')}" ${canEdit()?'':'disabled'} oninput="capaPct()"></div>`).join('');capaPct()}
 function capaPct(){const done=CAPA_D.filter(([k])=>($('capa_'+k)&&$('capa_'+k).value.trim())).length;
@@ -1134,7 +1141,7 @@ $('copqOut').innerHTML=`<div class="grid" style="grid-template-columns:repeat(au
 rows.map(([l,v])=>`<article class="card" style="box-shadow:none"><p class="small muted">${l}</p><h2>${inr(v)}</h2><div class="dtBar"><i style="width:${v/rows[0][1]*100}%"></i></div><p class="small muted">${(v/tot*100).toFixed(0)}% of plant COPQ</p></article>`).join('')+
 `</div><p class="small muted" style="margin-top:10px">Scrap + rework + sorting hours + downtime. Halving FS1 rejects saves about ${inr(rows[0][1]/2)} a month — that pays for the trial many times over.</p>`}
 /* ---------- alert thresholds (admin) ---------- */
-let THR=JSON.parse(localStorage.getItem('pqc_thr')||'null')||{limits:{'SPR4.1':2,'SPR8':2,'FS1':2,'ESA4.0':2},ack:30,esc:'Quality manager — Kotesh Avvari + Bharath K'};
+let THR=safeGet('pqc_thr',null,'object')||{limits:{'SPR4.1':2,'SPR8':2,'FS1':2,'ESA4.0':2},ack:30,esc:'Quality manager — Kotesh Avvari + Bharath K'};if(!THR.limits||typeof THR.limits!=='object')THR.limits={'SPR4.1':2,'SPR8':2,'FS1':2,'ESA4.0':2};if(!(THR.ack>0))THR.ack=30;
 function buildThresholds(){$('thrForm').innerHTML=Object.keys(THR.limits).map(l=>`<div><label for="thr_${l}">${l} limit — open case above (%)</label><input id="thr_${l}" type="number" step="0.1" value="${THR.limits[l]}"></div>`).join('');
 $('thrAck').value=THR.ack;$('thrEsc').value=THR.esc;
 $('thrNote').textContent='Current: '+Object.entries(THR.limits).map(([l,v])=>l+' > '+v+'%').join(' · ')+' · escalate after '+THR.ack+' min to '+THR.esc+'.'}
@@ -1270,7 +1277,7 @@ function emailWhatif(){audit('What-if emailed','Kotesh Avvari + Bharath K');loca
 /* ---------- training matrix + document control ---------- */
 function _dstr(d){return d.toISOString().slice(0,10)}
 function _plusDays(n){const d=new Date();d.setDate(d.getDate()+n);return _dstr(d)}
-let TRAIN=JSON.parse(localStorage.getItem('pqc_training')||'null');
+let TRAIN=safeGet('pqc_training',null,'object');if(TRAIN&&(!Array.isArray(TRAIN.skills)||!Array.isArray(TRAIN.people)))TRAIN=null;
 if(!TRAIN){const mk=(l,days)=>({l,exp:l>=2?_plusDays(days):''});
 TRAIN={skills:['SOP-01 Scratch','SOP-06 Torque','SOP-05 Escalation','SPC p-chart','8D / CAPA','SOP-09 First-piece','SOP-10 Containment','OP12 vision check'],
 people:[{name:'Kotesh Avvari',cells:[mk(3,300),mk(3,280),mk(3,320),mk(2,240),mk(2,200),mk(2,260),mk(3,310),mk(2,180)]},
@@ -1300,7 +1307,7 @@ return lines.length?lines.join('\n'):'No overdue refreshers and no coverage gaps
 function exportTrainingCsv(){const rows=[['person'].concat(TRAIN.skills)];TRAIN.people.forEach(pn=>rows.push([pn.name].concat(TRAIN.skills.map((sk,si)=>{const c=pn.cells[si]||{l:0};return TRAIN_LBL[c.l]+(c.exp?' (refresher '+c.exp+')':'')}))));
 downloadCsv('training-matrix.csv',rows);audit('Training matrix exported','CSV');toast('Training matrix CSV downloaded')}
 function emailTrainingGaps(){const body='Training matrix — gaps and refreshers\n\n'+trainingGapsText()+'\n\nConsole: https://kotesh-avvari.github.io/Plant-quality-copilot/#admin';location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('Training matrix — gaps & overdue refreshers')+'&body='+encodeURIComponent(body);audit('Training gaps email opened','mailto to Kotesh Avvari + Bharath K')}
-let DOCS=JSON.parse(localStorage.getItem('pqc_docs')||'null');
+let DOCS=safeGet('pqc_docs',null,'object');if(DOCS&&(!Array.isArray(DOCS.docs)||!Array.isArray(DOCS.history)))DOCS=null;
 if(!DOCS){const seed=(no,title,ver,effAgo,revIn,owner)=>({no,title,ver,effective:_plusDays(-effAgo),review:_plusDays(revIn),owner,obsolete:false});
 DOCS={docs:[seed('SOP-01','Scratch defects — response','3.1',210,155,'Kotesh Avvari'),seed('SOP-02','Control limits & SPC reaction','2.0',400,-18,'Kotesh Avvari'),seed('SOP-03','Misalignment — checks','1.4',300,65,'Bharath K'),seed('SOP-04','Contamination control','2.2',260,105,'Bharath K'),seed('SOP-05','Escalation & acknowledgement','4.0',120,245,'Kotesh Avvari'),seed('SOP-06','Torque failure response','2.3',353,12,'Kotesh Avvari'),seed('SOP-07','Crack defect — disposition','1.1',180,185,'Bharath K'),seed('SOP-08','Dent defect — disposition','1.0',150,215,'Bharath K'),seed('SOP-09','First-piece approval','3.0',90,275,'Kotesh Avvari'),seed('SOP-10','Containment & suspect stock','2.1',140,225,'Kotesh Avvari')],history:[]};
 localStorage.setItem('pqc_docs',JSON.stringify(DOCS))}
@@ -1324,7 +1331,7 @@ function emailDocsDue(){const body='SOP document control — reviews due\n\n'+do
 
 
 /* ---------- supplier quality + LPA ---------- */
-let SUP=JSON.parse(localStorage.getItem('pqc_suppliers')||'null');
+let SUP=safeGet('pqc_suppliers',null,'array');
 if(!SUP){SUP=[
 {code:'SUP-01',part:'Return springs',line:'SPR4.1',ppm:180,target:500,rej:0,recd:42,q:96,d:94,r:92,status:'Approved',scar:0,audit:_plusDays(74)},
 {code:'SUP-02',part:'Spool / valve body',line:'SPR8',ppm:640,target:500,rej:2,recd:38,q:78,d:88,r:80,status:'Watch',scar:1,audit:_plusDays(21)},
@@ -1350,7 +1357,7 @@ function supplierText(){const w=SUP.filter(supWatch);return 'Supplier quality: '
 function exportSuppliersCsv(){downloadCsv('supplier-scorecard.csv',[['supplier','part','line','ppm','ppm_target','lots_rejected','lots_received','quality','delivery','responsiveness','score','grade','status','open_scars','next_audit']].concat(SUP.map(x=>[x.code,x.part,x.line,x.ppm,x.target,x.rej,x.recd,x.q,x.d,x.r,supScore(x),supGrade(x),x.status,x.scar,x.audit])));audit('Supplier scorecard exported','CSV');toast('Supplier scorecard CSV downloaded')}
 function emailSupplierWatch(){location.href='mailto:'+ALERT_RECIPIENTS+'?subject='+encodeURIComponent('Supplier quality — watchlist & open SCARs')+'&body='+encodeURIComponent(supplierText()+'\n\nConsole: https://kotesh-avvari.github.io/Plant-quality-copilot/#admin');audit('Supplier watchlist email opened','mailto to Kotesh Avvari + Bharath K')}
 
-let LPA=JSON.parse(localStorage.getItem('pqc_lpa')||'null');
+let LPA=safeGet('pqc_lpa',null,'array');
 if(!LPA){LPA=[
 {due:_plusDays(-2),layer:'Team leader — weekly',station:'FS1 · OP12',auditor:'Bharath K',focus:'Fixture padding, guides & first-piece',status:'Scheduled',findings:''},
 {due:_plusDays(0),layer:'Operator — daily',station:'FS1 · OP12',auditor:'Shift B operator',focus:'Error-proofing & containment tags',status:'Scheduled',findings:''},
@@ -1466,7 +1473,7 @@ function showTour(){if(TOUR[tourI][0]==='admin'&&!canEdit()){endTour();toast('To
 function tourMove(d){tourI+=d;if(tourI<0)tourI=0;if(tourI>=TOUR.length){endTour();toast('Tour done');return}showTour()}
 function endTour(){$('tour').classList.add('hidden');document.querySelectorAll('.tourHi').forEach(e=>e.classList.remove('tourHi'))}
 function showKeys(){$('keys').classList.remove('hidden')}function hideKeys(){$('keys').classList.add('hidden')}
-document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();
+document.addEventListener('keydown',e=>{if($('app').classList.contains('hidden'))return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();
 if(k==='escape'){hideKeys();endTour()}else if(k==='d')toggleTheme();else if(k==='t')startTour();else if(k==='?')showKeys();
 else if(k==='p'&&typeof printReport==='function')printReport();
 else if(k==='/'){e.preventDefault();const q=$('q')||document.querySelector('#copilot input,#copilot textarea');showPage('copilot');if(q)setTimeout(()=>q.focus(),80)}
@@ -1488,11 +1495,11 @@ box.innerHTML=hits.length?hits.map(r=>`<button role="option" onclick="goSearch('
 box.classList.remove('hidden')}
 function goSearch(page,inc){$('globalQ').value='';globalSearch('');if(inc!==null&&typeof selectIncident==='function')selectIncident(inc);showPage(page)}
 document.addEventListener('click',e=>{if(!e.target.closest('.searchBar')){const b=$('searchResults');if(b)b.classList.add('hidden')}});
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();const q=$('globalQ');if(q){q.focus();q.select()}}});
+document.addEventListener('keydown',e=>{if($('app').classList.contains('hidden'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();const q=$('globalQ');if(q){q.focus();q.select()}}});
 
 /* ---------- notifications bell + SLA timers + create incident ---------- */
-let NOTIFS=[];try{NOTIFS=JSON.parse(localStorage.getItem('pqc_notifs')||'[]')}catch(e){}
-let SLA_BREACHED={};try{SLA_BREACHED=JSON.parse(localStorage.getItem('pqc_sla_breached')||'{}')}catch(e){}
+let NOTIFS=safeGet('pqc_notifs',[],'array');
+let SLA_BREACHED=safeGet('pqc_sla_breached',{},'object');
 function saveNotifs(){localStorage.setItem('pqc_notifs',JSON.stringify(NOTIFS.slice(0,60)))}
 function notify(title,body,incIdx,kind){NOTIFS.unshift({id:Date.now()+Math.random(),t:new Date().toLocaleString(),title,body:body||'',inc:(typeof incIdx==='number'?incIdx:null),kind:kind||'',read:false});saveNotifs();buildNotifs()}
 function seedNotifs(){if(NOTIFS.length)return;INCIDENTS.forEach((n,i)=>{NOTIFS.push({id:Date.now()-i*60000,t:new Date(Date.now()-(n.detectedMinsAgo||0)*60000).toLocaleString(),title:(n.sev==='High'?'🔴 ':'🟠 ')+n.id+' · '+n.title,body:n.meta+' — routed to Kotesh Avvari + Bharath K. Acknowledge within '+(typeof THR!=='undefined'?THR.ack:30)+' min.',inc:i,kind:'',read:false})});saveNotifs()}
@@ -1638,7 +1645,7 @@ function restoreJson(){if(CURRENT.role!=='admin'&&!REAL_CURRENT){toast('Only adm
 
 /* ---------- shift handover log + calibration due tracker ---------- */
 function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-let HANDOVERS=[];try{HANDOVERS=JSON.parse(localStorage.getItem('pqc_handover')||'[]')}catch(e){}
+let HANDOVERS=safeGet('pqc_handover',[],'array');
 if(!HANDOVERS.length){HANDOVERS=[{id:Date.now()-3600000,t:new Date(Date.now()-3600000).toLocaleString(),shift:'Shift A → B',line:'FS1',from:'Shift A lead',to:'Shift B lead',summary:'FS1 scratch 2.81% above 2% limit, INC-001 containment started, stock since last good check held.',watch:'Inspect OP12 fixture padding + conveyor guides, first-piece check before restart (SOP-01).',ackBy:'',ackAt:''}];localStorage.setItem('pqc_handover',JSON.stringify(HANDOVERS))}
 function saveHandover(){localStorage.setItem('pqc_handover',JSON.stringify(HANDOVERS.slice(0,60)))}
 function buildHandover(){const l=$('handoverList');if(!l)return;const pend=HANDOVERS.filter(h=>!h.ackBy).length;
@@ -1675,7 +1682,7 @@ function emailHandover(){const h=HANDOVERS[0];if(!h){toast('Record a handover fi
  toast('Mail app opening with the handover to Kotesh + Bharath')}
 function isoDay(d){return d.toISOString().slice(0,10)}
 function dayOffset(n){const d=new Date();d.setDate(d.getDate()+n);return isoDay(d)}
-let CALS=[];try{CALS=JSON.parse(localStorage.getItem('pqc_calibration')||'[]')}catch(e){}
+let CALS=safeGet('pqc_calibration',[],'array');
 if(!CALS.length){CALS=[
  {name:'Torque tool TT-OP12',station:'FS1 · OP12',last:dayOffset(-87),interval:90,owner:'Kotesh Avvari'},
  {name:'Torque wrench TW-114',station:'SPR8 · OP30',last:dayOffset(-96),interval:90,owner:'Bharath K'},
@@ -1718,6 +1725,12 @@ function emailCalibration(){audit('Calibration list emailed','Kotesh Avvari + Bh
 
 function toggleSidebar(){document.body.classList.toggle('sidebar');localStorage.setItem('pqc_sidebar',document.body.classList.contains('sidebar')?'1':'0');toast(document.body.classList.contains('sidebar')?'Sidebar nav on (desktop)':'Top nav');setTimeout(()=>{if(typeof drawTrend==='function'){drawTrend();LINES.forEach(drawLine)}},60)}
 function toggleDense(){document.body.classList.toggle('dense');localStorage.setItem('pqc_dense',document.body.classList.contains('dense')?'1':'0');toast(document.body.classList.contains('dense')?'Dense table mode on':'Comfortable tables')}
+/* Session restore: a refresh returns to the console, not the login screen.
+   Only for an email still on the access list; sign-out clears it. */
+(function(){try{const em=(localStorage.getItem('pqc_session')||'').trim().toLowerCase();if(!em)return;
+ const u=USERS.find(x=>x.email.toLowerCase()===em);if(!u){localStorage.removeItem('pqc_session');return}
+ CURRENT=u;$('login').classList.add('hidden');$('app').classList.remove('hidden');init();applyRole();
+ toast('Welcome back, '+u.name+' · '+u.role+' access')}catch(e){}})();
 try{if(localStorage.getItem('pqc_sidebar')==='1')document.body.classList.add('sidebar');if(localStorage.getItem('pqc_dense')==='1')document.body.classList.add('dense')}catch(e){}
 </script>
 <script>
